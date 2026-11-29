@@ -11,6 +11,9 @@
       currentTurnHeroDamage: 0,
       currentTurnUnitDamage: 0,
       currentTurnBurnKills: 0,
+      maxTurnBurnKills: 0,
+      taoyuanTrio: false,
+      luanwuEmptyHandHit: false,
       maxTurnDamage: 0,
       maxTurnDamageTurn: 0,
       maxTurnHeroDamage: 0,
@@ -158,6 +161,7 @@
 
     if (m.killed && m.isBurn && G.activePlayer === sourceOwner) {
       ps.currentTurnBurnKills += 1;
+      if (ps.currentTurnBurnKills > (ps.maxTurnBurnKills || 0)) ps.maxTurnBurnKills = ps.currentTurnBurnKills;
     }
   }
 

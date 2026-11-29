@@ -140,6 +140,10 @@
       if (u.id === 'wu_luxun' || u.id === 'qun_diaochan') score += 3.2;
       if (u.id === 'qun_zhangren') score += 2.5;
       if (u.id === 'wu_zhanghong') score += 1.8;
+      if (u.id === 'wu_danyang') score += 1.5;
+      if (u.id === 'shu_baier') score += 1.8;
+      if (u.id === 'wu_jinfan') score += 1.4;
+      if (u.id === 'wei_hubao') score += 1.6;
       if (u.id === 'qun_yuanshu') score -= 1.8;
     }
 

@@ -43,7 +43,8 @@
   const BOARD_SIZE = 5;
   const SLOT_NAMES = ['1號位·左翼', '2號位·左輔', '3號位·中軍', '4號位·右輔', '5號位·右翼'];
   const MAX_HAND_SIZE = 8;
-  const MAX_FOOD_CAP = 8; // v3.1: 糧草上限提升為 8
+  const MAX_FOOD_CAP = 8; // 初始個人糧草上限為 8
+  const MAX_EXPANDED_FOOD_CAP = 10; // v3.6: 可透過卡牌擴充至最高 10
   const MAX_RESERVE_FOOD = 3;
   const MAX_SUB_FACTION_CARDS = 10;
   const SUB_FACTION_MAX_COST = 4;
@@ -71,6 +72,7 @@
     SLOT_NAMES,
     MAX_HAND_SIZE,
     MAX_FOOD_CAP,
+    MAX_EXPANDED_FOOD_CAP,
     MAX_RESERVE_FOOD,
     MAX_SUB_FACTION_CARDS,
     SUB_FACTION_MAX_COST,

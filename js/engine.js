@@ -2,7 +2,7 @@
   'use strict';
 
   const {
-    FACTIONS, BOARD_SIZE, SLOT_NAMES, MAX_HAND_SIZE, MAX_FOOD_CAP, MAX_RESERVE_FOOD, INITIAL_HP,
+    FACTIONS, BOARD_SIZE, SLOT_NAMES, MAX_HAND_SIZE, MAX_FOOD_CAP, MAX_EXPANDED_FOOD_CAP, MAX_RESERVE_FOOD, INITIAL_HP,
     getHandLimit, CARD_DB, getDeckForFaction, Sound
   } = global.Sanguo;
 
@@ -44,6 +44,39 @@
       [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
+  }
+
+
+  function shuffleIntoDeck(p, card) {
+    if (!p || !card) return;
+    const pos = Math.floor(Math.random() * (p.deck.length + 1));
+    p.deck.splice(pos, 0, card);
+  }
+
+  function checkBaierLiubeiBond(G, ownerIdx) {
+    const p = G.players[ownerIdx];
+    for (let s = 0; s < BOARD_SIZE; s++) {
+      const u = p.board[s];
+      if (!u || u.id !== 'shu_baier' || isUnitSilenced(u) || u.baierLiubeiBonded) continue;
+      const adjLiubei = (s > 0 && p.board[s - 1] && p.board[s - 1].id === 'shu_liubei')
+        || (s < BOARD_SIZE - 1 && p.board[s + 1] && p.board[s + 1].id === 'shu_liubei');
+      if (adjLiubei) {
+        u.baierLiubeiBonded = true;
+        pushSkillAnim(G, ownerIdx, u, '護駕', '護衛劉備，白毦兵永久獲得 +0/+2！', 'buff');
+        buffUnitStats(G, ownerIdx, s, 0, 2, '【白毦兵·護駕】');
+      }
+    }
+  }
+
+  function checkTaoyuanTrio(G, ownerIdx) {
+    if (G.silent || !G.stats || !G.stats.players || !G.stats.players[ownerIdx]) return;
+    const board = G.players[ownerIdx].board;
+    const hasLB = board.some(u => u && u.id === 'shu_liubei');
+    const hasGY = board.some(u => u && u.id === 'shu_guanyu');
+    const hasZF = board.some(u => u && u.id === 'shu_zhangfei');
+    if (hasLB && hasGY && hasZF) {
+      G.stats.players[ownerIdx].taoyuanTrio = true;
+    }
   }
 
   function createUnitFromCard(card, ownerIdx, slotIdx, playedOnTurn = 0) {
@@ -225,7 +258,7 @@
     if (u.effects.some(e => e.type === 'no_active')) return false;
     if (u.activeSkill.maxUses && (u.activeUsesTotal || 0) >= u.activeSkill.maxUses) return false;
     if (u.id === 'wu_sunquan') {
-      return p.hand.length > 0;
+      return p.hand.length > 0 && p.deck.length > 0;
     }
     if (u.id === 'wei_simayi') {
       if ((u.quanmou || 0) < 2) return false;
@@ -250,7 +283,7 @@
       return p.board.some(au => au !== null);
     }
     if (u.id === 'wu_guyong') {
-      if (p.hand.length === 0) return false;
+      if (p.hand.length === 0 || p.deck.length === 0) return false;
     }
     return getTotalFood(p, 'TACTIC') >= u.activeSkill.cost;
   }
@@ -267,6 +300,7 @@
         faction: p0Faction,
         hp: INITIAL_HP,
         maxHp: INITIAL_HP,
+        foodCap: MAX_FOOD_CAP,
         maxFood: 0,
         food: 0,
         tempFood: 0,
@@ -290,6 +324,7 @@
         faction: p1Faction,
         hp: INITIAL_HP,
         maxHp: INITIAL_HP,
+        foodCap: MAX_FOOD_CAP,
         maxFood: 0,
         food: 0,
         tempFood: 0,
@@ -556,11 +591,12 @@
     p.cardsPlayedThisTurn = 0;
     p.tacticPlayedThisTurn = false;
 
-    // v3.1 food curve: T1-T5 +1 each turn; T6+ +1 every 2 turns (T7, T9, T11), cap 8
-    const shouldGrow = p.turnsTaken <= 5 || (p.turnsTaken % 2 === 1);
+    // v3.6 food curve: 1->2->3->4->5->6->6->7->7->8 (T1-T6 +1 each turn; T7+ +1 on even turns T8, T10, T12...)
+    const shouldGrow = p.turnsTaken <= 6 || (p.turnsTaken % 2 === 0);
+    const pFoodCap = typeof p.foodCap === 'number' ? p.foodCap : MAX_FOOD_CAP;
     if (global.Sanguo && global.Sanguo.Stats) { global.Sanguo.Stats.onTurnStart(G, pIdx); }
-    if (shouldGrow && p.maxFood < MAX_FOOD_CAP) {
-      p.maxFood = Math.min(MAX_FOOD_CAP, p.maxFood + 1);
+    if (shouldGrow && p.maxFood < pFoodCap) {
+      p.maxFood = Math.min(pFoodCap, p.maxFood + 1);
     }
     const penalty = p.nextTurnFoodPenalty || 0;
     p.nextTurnFoodPenalty = 0;
@@ -581,6 +617,8 @@
           u.lubuExtraUsedThisTurn = false;
           u.guzhengUsedThisTurn = false;
           u.weiwuCountThisTurn = 0;
+          u.baierSkillReducedThisTurn = false;
+          u.jinfanDrawUsedThisTurn = false;
         }
       }
     }
@@ -750,6 +788,19 @@
     if (!isNormalAttack && !opts.isDot && totalDmg > 1) {
       const hasHuanshi = G.players[targetOwner].board.some((u, idx) => u && idx !== targetSlot && u.id === 'wu_zhugejin' && !isUnitSilenced(u));
       if (hasHuanshi) totalDmg = Math.max(1, totalDmg - 1);
+    }
+
+    // v3.6 白毦兵【護駕】：相鄰蜀將每回合首次受到的技能／謀略傷害 -1
+    if (!isNormalAttack && !opts.isDot && totalDmg > 0 && unit.faction === 'SHU' && !unit.baierSkillReducedThisTurn) {
+      const board = G.players[targetOwner].board;
+      const hasAdjBaier = (targetSlot > 0 && board[targetSlot - 1] && board[targetSlot - 1].id === 'shu_baier' && !isUnitSilenced(board[targetSlot - 1]))
+        || (targetSlot < BOARD_SIZE - 1 && board[targetSlot + 1] && board[targetSlot + 1].id === 'shu_baier' && !isUnitSilenced(board[targetSlot + 1]));
+      if (hasAdjBaier) {
+        unit.baierSkillReducedThisTurn = true;
+        totalDmg = Math.max(0, totalDmg - 1);
+        pushVfx(G, `unit-${targetOwner}-${targetSlot}`, '🛡️護駕-1', 'text-amber-300');
+        addLog(G, `🛡️【白毦兵·護駕】替【${unit.name}】抵消 1 點技能／謀略傷害！`);
+      }
     }
 
     // v3.3 小喬【天香】：受到普通攻擊傷害時，傷害 -1（最低 0），對敵最高攻施加灼燒（2回合），場上有周瑜抽 1 牌
@@ -972,6 +1023,20 @@
           p.board[unit.slot] = reborn;
         }
         break;
+      case 'wei_qingzhou': {
+        addReserveFood(G, ownerIdx, 1, '【青州兵·屯戍】');
+        const allies = [];
+        for (let s = 0; s < BOARD_SIZE; s++) {
+          if (p.board[s] && p.board[s].hp > 0) allies.push(s);
+        }
+        if (allies.length > 0) {
+          const pickSlot = allies[Math.floor(Math.random() * allies.length)];
+          applyEffect(G, ownerIdx, pickSlot, { type: 'armor_buff', val: 1, halfTurns: 2, label: '+1甲' });
+          pushVfx(G, `unit-${ownerIdx}-${pickSlot}`, '+1🛡️(屯戍)', 'text-sky-300');
+          addLog(G, `🌾【青州兵·屯戍】存入 1 糧倉，並使【${p.board[pickSlot].name}】獲得 +1 臨時護甲！`);
+        }
+        break;
+      }
       case 'qun_tianfeng':
         if (p.hand.length === 0) {
           drawCard(G, ownerIdx, '田豐·死諫');
@@ -1332,8 +1397,11 @@
       case 'qun_xiliang':
         if (p.reserveFood >= 1) {
           p.reserveFood -= 1;
-          pushSkillAnim(G, ownerIdx, unit, '奔襲', '消耗 1 點糧倉，獲得 +1/+1！', 'buff');
-          buffUnitStats(G, ownerIdx, slotIdx, 1, 1, '【西涼鐵騎·奔襲】');
+          const hasMateng = p.board.some(u => u && u.id === 'qun_mateng');
+          const atkGain = hasMateng ? 2 : 1;
+          if (!unit.keywords.includes('PIERCE')) unit.keywords.push('PIERCE');
+          pushSkillAnim(G, ownerIdx, unit, '奔襲', hasMateng ? '馬騰策應！消耗 1 糧倉獲 +2/+1 與破甲！' : '消耗 1 糧倉獲 +1/+1 與破甲！', 'buff');
+          buffUnitStats(G, ownerIdx, slotIdx, atkGain, 1, '【西涼鐵騎·奔襲】');
         }
         break;
       case 'qun_jiaxu':
@@ -1390,9 +1458,14 @@
         }
         break;
       }
-      case 'neu_gongbing':
-        pushSkillAnim(G, ownerIdx, unit, '齊射', '對敵方國力造成 1 點傷害！', 'slash');
-        dealDamageToHero(G, enemyIdx, 1, '【強弩手·齊射】');
+      case 'shu_baier':
+        checkBaierLiubeiBond(G, ownerIdx);
+        break;
+      case 'shu_wudang':
+        if (p.board.some(u => u && u.id === 'shu_wangping')) {
+          pushSkillAnim(G, ownerIdx, unit, '飛矢', '王平在場！無當飛軍抽 1 張牌！', 'skill');
+          drawCard(G, ownerIdx, '無當飛軍·飛矢');
+        }
         break;
       case 'wei_xiahouyuan': {
         const enemyCount = enemy.board.filter(u => u !== null).length;
@@ -1645,6 +1718,7 @@
 
       if (enemy.hand.length === 0) {
         pushSkillAnim(G, pIdx, u, '亂武', '敵方無手牌！對敵全體造成 2 點傷害！', 'poison');
+          if (!G.silent && G.stats && G.stats.players && G.stats.players[pIdx]) G.stats.players[pIdx].luanwuEmptyHandHit = true;
         for (let s = 0; s < BOARD_SIZE; s++) {
           if (enemy.board[s]) dealDamageToUnit(G, enemyIdx, s, 2, '【賈詡·亂武】');
         }
@@ -1856,11 +1930,12 @@
       G.actedThisTurn = true;
       const dropSet = new Set(uids.slice(0, x));
       const kept = [];
-      let dropped = 0;
+      const droppedCards = [];
       for (const c of p.hand) {
-        if (dropSet.has(c.uid)) { p.graveyard.push(c); dropped++; }
+        if (dropSet.has(c.uid)) droppedCards.push(c);
         else kept.push(c);
       }
+      const dropped = droppedCards.length;
       p.hand = kept;
       if (dropped > 0) triggerGuzhengOnDiscard(G, pIdx);
       for (let i = 0; i < dropped; i++) drawCard(G, pIdx, '孫權·制衡');
@@ -1868,6 +1943,8 @@
         drawCard(G, pIdx, '孫權·制衡額外');
         addReserveFood(G, pIdx, 1, '【孫權·制衡】');
       }
+      for (const dc of droppedCards) shuffleIntoDeck(p, dc);
+      if (dropped > 0) addLog(G, `♻️【孫權·制衡】已將 ${dropped} 張棄牌洗回牌庫。`);
       triggerSimayiFanshi(G, pIdx);
       G.pendingPrompt = null;
       checkVictory(G);
@@ -1887,11 +1964,12 @@
       u.activeUsesTotal = (u.activeUsesTotal || 0) + 1;
       G.actedThisTurn = true;
       const [dropped] = p.hand.splice(idx, 1);
-      p.graveyard.push(dropped);
       triggerGuzhengOnDiscard(G, pIdx);
       addReserveFood(G, pIdx, 1, '【顧雍·慎行】');
       drawCard(G, pIdx, '顧雍·慎行');
       if (dropped.type === 'TACTIC') drawCard(G, pIdx, '顧雍·慎行');
+      shuffleIntoDeck(p, dropped);
+      addLog(G, `♻️【顧雍·慎行】已將【${dropped.name}】洗回牌庫。`);
       triggerSimayiFanshi(G, pIdx);
       G.pendingPrompt = null;
       checkVictory(G);
@@ -1905,9 +1983,10 @@
       const idx = p.hand.findIndex(c => c.uid === cardUid);
       if (idx === -1) return true;
       const [dropped] = p.hand.splice(idx, 1);
-      p.graveyard.push(dropped);
       triggerGuzhengOnDiscard(G, pIdx);
       drawCard(G, pIdx, '張昭·固政');
+      shuffleIntoDeck(p, dropped);
+      addLog(G, `♻️【張昭·固政】已將【${dropped.name}】洗回牌庫。`);
       return true;
     }
 
@@ -2253,6 +2332,8 @@
     if (global.Sanguo && global.Sanguo.Stats) global.Sanguo.Stats.recordUnitDeploy(G, pIdx, unit);
     addLog(G, `${p.name} 消耗 ${card.cost} 糧草，將【${unit.name}】部署於 ${SLOT_NAMES[slotIdx]}（${unit.isPrep ? '整備中' : '突襲就緒'}）。`);
     triggerOnPlay(G, pIdx, slotIdx, unit);
+    checkBaierLiubeiBond(G, pIdx);
+    checkTaoyuanTrio(G, pIdx);
     triggerJianyingOnCardPlay(G, pIdx);
     return true;
   }
@@ -2306,6 +2387,15 @@
       if (u && u.id === 'wu_zhanghong' && !isUnitSilenced(u)) {
         pushSkillAnim(G, pIdx, u, '文采', '感應謀略，獲得 +1/+1！', 'buff');
         buffUnitStats(G, pIdx, s, 1, 1, '【張紘·文采】');
+      }
+    }
+    // v3.6 丹陽兵【死士】：每當我方打出謀略牌時，本回合獲得 +1 攻並獲得「護衛」
+    for (let s = 0; s < BOARD_SIZE; s++) {
+      const u = p.board[s];
+      if (u && u.id === 'wu_danyang' && !isUnitSilenced(u)) {
+        applyEffect(G, pIdx, s, { type: 'atk_buff', val: 1, halfTurns: 1, label: '死士+1攻' });
+        applyEffect(G, pIdx, s, { type: 'guard_buff', val: 1, halfTurns: 1, label: '護衛' });
+        pushVfx(G, `unit-${pIdx}-${s}`, '+1攻🛡️(死士)', 'text-emerald-300');
       }
     }
 
@@ -2578,11 +2668,15 @@
         }
         dealDamageToHero(G, enemyIdx, 2, '【焚城掠地】');
         break;
-      case 'neu_tuntian':
-        // v3.1: 回復國力改為 +1
-        drawCard(G, pIdx, '屯田積糧');
-        healHero(G, pIdx, 1, '【屯田積糧】');
+      case 'neu_tuntian': {
+        const hardCap = typeof MAX_EXPANDED_FOOD_CAP === 'number' ? MAX_EXPANDED_FOOD_CAP : 10;
+        const prevCap = typeof p.foodCap === 'number' ? p.foodCap : MAX_FOOD_CAP;
+        p.foodCap = Math.min(hardCap, prevCap + 1);
+        p.maxFood = Math.min(p.foodCap, p.maxFood + 1);
+        pushVfx(G, `hero-${pIdx}`, `糧上限 ${p.maxFood}/${p.foodCap}`, 'text-amber-300');
+        addLog(G, `🌾【屯田積糧】${p.name} 個人糧草上限提升至 ${p.foodCap}，當前最大糧草提升至 ${p.maxFood}！`);
         break;
+      }
       case 'neu_huanwei': {
         const moving = p.board[targetSlot];
         if (moving) {
@@ -2732,6 +2826,11 @@
         applyEffect(G, pIdx, attackerSlot, { type: 'atk_buff', val: 2, halfTurns: 1, label: '短兵+2攻' });
         extraPierce = true;
       }
+      // v3.6 無當飛軍【飛矢】：攻擊擁有護甲的敵將時本次攻擊獲得破甲
+      if (attacker.id === 'shu_wudang' && !isUnitSilenced(attacker) && defender.armor > 0) {
+        extraPierce = true;
+        pushVfx(G, `unit-${pIdx}-${attackerSlot}`, '🏹飛矢破甲', 'text-amber-300');
+      }
 
       let atkDmg = getUnitAtk(attacker, G);
       const defDmg = getUnitAtk(defender, G);
@@ -2750,6 +2849,11 @@
       // v3.3 高順【陷陣】：攻擊護衛武將傷害 +1
       if (attacker.id === 'qun_gaoshun' && !isUnitSilenced(attacker) && unitHasGuard(defender)) {
         atkDmg += 1;
+      }
+      // v3.6 虎豹騎【鐵騎突陣】：攻擊正處於減攻狀態的敵方武將時，本次傷害 +2
+      if (attacker.id === 'wei_hubao' && !isUnitSilenced(attacker) && defender.effects.some(e => e.type === 'atk_buff' && e.val < 0)) {
+        atkDmg += 2;
+        pushSkillAnim(G, pIdx, attacker, '鐵騎突陣', '乘虛突襲減攻敵將，傷害 +2！', 'slash');
       }
 
       if (defender.id === 'wei_zhangliao' && !isUnitSilenced(defender)) {
@@ -2797,6 +2901,18 @@
       }
       if (defender.id === 'shu_weiyan' && !isUnitSilenced(defender) && defRes.actualHpLoss > 0 && defender.hp > 0) {
         healUnit(G, enemyIdx, targetSlot, 1, '【魏延·狂骨】');
+      }
+
+      // v3.6 錦帆賊【劫掠】：造成傷害後，若目標帶有「灼燒」，抽 1 張牌（每回合限 1 次）
+      if (attacker.id === 'wu_jinfan' && !isUnitSilenced(attacker) && !attacker.jinfanDrawUsedThisTurn && atkRes.actualHpLoss > 0 && defender.effects.some(e => e.type === 'burn')) {
+        attacker.jinfanDrawUsedThisTurn = true;
+        pushSkillAnim(G, pIdx, attacker, '劫掠', '趁火劫掠，抽 1 張牌！', 'skill');
+        drawCard(G, pIdx, '錦帆賊·劫掠');
+      }
+      if (defender.id === 'wu_jinfan' && !isUnitSilenced(defender) && !defender.jinfanDrawUsedThisTurn && defRes.actualHpLoss > 0 && attacker.effects.some(e => e.type === 'burn')) {
+        defender.jinfanDrawUsedThisTurn = true;
+        pushSkillAnim(G, enemyIdx, defender, '劫掠', '趁火劫掠，抽 1 張牌！', 'skill');
+        drawCard(G, enemyIdx, '錦帆賊·劫掠');
       }
 
       // v3.3 紀靈【雙刃】：主動攻擊敵將時，對相鄰敵將造 1 傷；主目標陣亡對敵國力造 1 傷
@@ -3037,6 +3153,10 @@
       G.winner = 'DRAW';
       G.winReason = '雙方國力同時歸零，平局！';
       addLog(G, `🏆 ${G.winReason}`);
+      if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
+        const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
+        global.Sanguo.Profile.recordMatchResult(G, humanIdx);
+      }
       playSound(G, 'playVictory');
       return true;
     }
@@ -3045,6 +3165,10 @@
       G.winner = 0;
       G.winReason = `${p1.name} 國力降至 ${p1.hp}，${p0.name} 獲得勝利！`;
       addLog(G, `🏆 ${G.winReason}`);
+      if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
+        const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
+        global.Sanguo.Profile.recordMatchResult(G, humanIdx);
+      }
       playSound(G, 'playVictory');
       return true;
     }
@@ -3053,6 +3177,10 @@
       G.winner = 1;
       G.winReason = `${p0.name} 國力降至 ${p0.hp}，${p1.name} 獲得勝利！`;
       addLog(G, `🏆 ${G.winReason}`);
+      if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
+        const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
+        global.Sanguo.Profile.recordMatchResult(G, humanIdx);
+      }
       playSound(G, 'playVictory');
       return true;
     }
@@ -3067,6 +3195,10 @@
       G.winner = 1;
       G.winReason = `${p0.name} 牌庫耗盡且無任何武將可用，${p1.name} 憑藉存續兵力直接獲勝！`;
       addLog(G, `🏆 ${G.winReason}`);
+      if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
+        const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
+        global.Sanguo.Profile.recordMatchResult(G, humanIdx);
+      }
       playSound(G, 'playVictory');
       return true;
     }
@@ -3075,6 +3207,10 @@
       G.winner = 0;
       G.winReason = `${p1.name} 牌庫耗盡且無任何武將可用，${p0.name} 憑藉存續兵力直接獲勝！`;
       addLog(G, `🏆 ${G.winReason}`);
+      if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
+        const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
+        global.Sanguo.Profile.recordMatchResult(G, humanIdx);
+      }
       playSound(G, 'playVictory');
       return true;
     }

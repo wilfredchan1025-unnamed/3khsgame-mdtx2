@@ -4,7 +4,7 @@
   const {
     FACTIONS, FACTION_LIST, BOARD_SIZE, SLOT_NAMES, MAX_HAND_SIZE, MAX_FOOD_CAP, MAX_RESERVE_FOOD, MAX_SUB_FACTION_CARDS, SUB_FACTION_MAX_COST, DECK_SIZE, MAX_COPIES, getHandLimit,
     CARD_DB, STARTER_DECKS, RECOMMENDED_DECKS, buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots, saveDeckToSlot, deleteDeckSlot, validateDeck,
-    getDeckForFaction, saveCustomDeck, Sound, Stats, VFX,
+    getDeckForFaction, saveCustomDeck, Sound, Stats, VFX, Profile,
     isUnitSilenced, getUnitAtk, getUnitMaxAttacks, unitHasGuard, unitHasSnipe, isProtectedByAdjacentGuard, canUnitAttack, canUseActiveSkill, createGameState,
     getTotalFood, performMulligan, getValidAttackTargets, canPlayCard,
     playGeneral, playTactic, activateUnitSkill, resolvePendingPrompt, executeAttack, endTurn,
@@ -39,13 +39,22 @@
     compFaction: 'ALL',
     compType: 'ALL',
     guideTab: 'TUTORIAL',
+    profileTab: 'ACHIEVEMENTS',
     onlineRole: null,
     onlineRoomCode: '',
     onlineInputCode: '',
     onlineStatus: 'IDLE',
+    onlineHint: '',
     onlineError: '',
-    onlinePeer: null,
-    onlineConn: null,
+    onlineClient: null,
+    onlineBrokerId: '',
+    onlineBrokerName: '',
+    onlinePreferredBroker: '',
+    onlineSessionId: '',
+    onlineGuestId: '',
+    onlineHandshakeTimer: null,
+    onlineReconnecting: false,
+    onlineReconnectTimer: null,
     onlineGuestFaction: null,
     onlineGuestDeck: null
   };
@@ -461,48 +470,218 @@
     setTimeout(() => { if (el.parentNode) el.remove(); }, 1450);
   }
 
-  // --- Online 1v1 Multiplayer (PeerJS WebRTC, Host-Authoritative) ---
-  const PEER_PREFIX = 'sanguo-mdtx-room-';
-  let peerJsPromise = null;
+  // --- Online 1v1 Multiplayer (Multi-Broker MQTT over WSS, Host-Authoritative) ---
+  // 改用多節點 WSS MQTT 中繼（含 443 埠節點），免後端、免 API Key，可穿透行動網路與嚴格防火牆，避開單一 0.peerjs.com 故障
+  const ONLINE_TOPIC_PREFIX = 'sanguo-mdtx-v35/room/';
+  const MQTT_BROKERS = [
+    { id: 'E', name: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
+    { id: 'C', name: 'Eclipse-443', url: 'wss://mqtt.eclipseprojects.io:443/mqtt' },
+    { id: 'H', name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' }
+  ];
+  let mqttLoadPromise = null;
+  let onlineConnectSeq = 0;
 
-  function ensurePeerJsLoaded() {
-    if (global.Peer) return Promise.resolve(global.Peer);
-    if (peerJsPromise) return peerJsPromise;
-    peerJsPromise = new Promise((resolve, reject) => {
+  function ensureMqttLoaded() {
+    if (global.mqtt && typeof global.mqtt.connect === 'function') {
+      return Promise.resolve(global.mqtt);
+    }
+    if (mqttLoadPromise) return mqttLoadPromise;
+    mqttLoadPromise = new Promise((resolve, reject) => {
       const urls = [
-        'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
-        'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
+        'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
+        'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
+        'https://unpkg.com/mqtt/dist/mqtt.min.js'
       ];
       let idx = 0;
       function tryLoad() {
         if (idx >= urls.length) {
-          peerJsPromise = null;
-          reject(new Error('無法載入連線模組（請確認網路連線正常）'));
+          mqttLoadPromise = null;
+          reject(new Error('無法載入線上連線模組（請確認網路連線或稍後重試）'));
           return;
         }
         const s = document.createElement('script');
         s.src = urls[idx++];
         s.async = true;
-        s.onload = () => global.Peer ? resolve(global.Peer) : tryLoad();
+        s.onload = () => (global.mqtt && typeof global.mqtt.connect === 'function') ? resolve(global.mqtt) : tryLoad();
         s.onerror = () => tryLoad();
         document.head.appendChild(s);
       }
       tryLoad();
     });
-    return peerJsPromise;
+    return mqttLoadPromise;
   }
 
-  function cleanupOnlineSession() {
-    try { if (UI.onlineConn) UI.onlineConn.close(); } catch (_) {}
-    try { if (UI.onlinePeer) UI.onlinePeer.destroy(); } catch (_) {}
-    UI.onlineConn = null;
-    UI.onlinePeer = null;
+  function genOnlineUid(prefix) {
+    return prefix + '_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+  }
+
+  function getOnlineTopic(code, channel) {
+    return `${ONLINE_TOPIC_PREFIX}${code}/${channel}`;
+  }
+
+  function getSelectedOnlineDeck(faction) {
+    const slot = UI.selectedSavedSlot !== null ? savedDeckSlots[UI.selectedSavedSlot] : null;
+    const rec = UI.selectedRecommendedFaction && RECOMMENDED_DECKS[UI.selectedRecommendedFaction];
+    if (slot && slot.faction === faction && Array.isArray(slot.cards)) return slot.cards.slice();
+    if (rec && rec.faction === faction && Array.isArray(rec.cards)) return rec.cards.slice();
+    return getDeckForFaction(faction);
+  }
+
+  function clearOnlineHandshakeTimer() {
+    if (UI.onlineHandshakeTimer) {
+      clearTimeout(UI.onlineHandshakeTimer);
+      UI.onlineHandshakeTimer = null;
+    }
+  }
+
+  function clearOnlineReconnectTimer() {
+    if (UI.onlineReconnectTimer) {
+      clearTimeout(UI.onlineReconnectTimer);
+      UI.onlineReconnectTimer = null;
+    }
+  }
+
+  function sendOnlineMessage(channel, payload) {
+    if (!UI.onlineClient || !UI.onlineClient.connected || !UI.onlineRoomCode) return false;
+    try {
+      const topic = getOnlineTopic(UI.onlineRoomCode, channel);
+      UI.onlineClient.publish(topic, JSON.stringify(payload), { qos: 1, retain: false });
+      return true;
+    } catch (err) {
+      console.error('Online publish failed:', err);
+      return false;
+    }
+  }
+
+  function cleanupOnlineSession(notifyPeer = false) {
+    onlineConnectSeq += 1;
+    clearOnlineHandshakeTimer();
+    clearOnlineReconnectTimer();
+    if (notifyPeer && UI.onlineClient && UI.onlineClient.connected && UI.onlineRoomCode) {
+      try {
+        if (UI.onlineRole === 'HOST') {
+          sendOnlineMessage('h2c', { type: 'LEAVE', hostId: UI.onlineSessionId, guestId: UI.onlineGuestId });
+        } else if (UI.onlineRole === 'GUEST') {
+          sendOnlineMessage('c2h', { type: 'LEAVE', guestId: UI.onlineSessionId });
+        }
+      } catch (_) {}
+    }
+    try {
+      if (UI.onlineClient) {
+        if (typeof UI.onlineClient.removeAllListeners === 'function') UI.onlineClient.removeAllListeners();
+        UI.onlineClient.end(true);
+      }
+    } catch (_) {}
+    UI.onlineClient = null;
     UI.onlineRole = null;
     UI.onlineRoomCode = '';
     UI.onlineStatus = 'IDLE';
+    UI.onlineReconnecting = false;
+    UI.onlineHint = '';
     UI.onlineError = '';
+    UI.onlineBrokerId = '';
+    UI.onlineBrokerName = '';
+    UI.onlineSessionId = '';
+    UI.onlineGuestId = '';
     UI.onlineGuestFaction = null;
     UI.onlineGuestDeck = null;
+  }
+
+  function connectMqttBroker(mqttLib, broker, subscribeTopic, timeoutMs = 5500) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const clientId = genOnlineUid('sg');
+      const client = mqttLib.connect(broker.url, {
+        clientId,
+        clean: true,
+        connectTimeout: timeoutMs,
+        reconnectPeriod: 0,
+        keepalive: 30
+      });
+
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        try { client.end(true); } catch (_) {}
+        reject(new Error(`${broker.name} 連線逾時`));
+      }, timeoutMs + 400);
+
+      client.on('connect', () => {
+        if (settled) return;
+        client.subscribe(subscribeTopic, { qos: 1 }, (err) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (err) {
+            try { client.end(true); } catch (_) {}
+            reject(err);
+          } else {
+            // 首次連線成功後啟用自動重連（2.5 秒間隔），避免對戰中途網路波動直接斷局
+            if (client.options) client.options.reconnectPeriod = 2500;
+            resolve(client);
+          }
+        });
+      });
+
+      client.on('error', (err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { client.end(true); } catch (_) {}
+        reject(err || new Error(`${broker.name} 連線失敗`));
+      });
+    });
+  }
+
+  function attachOnlineReconnectHandlers(client, subscribeTopic, role) {
+    const startDropWatchdog = () => {
+      if (UI.onlineClient !== client) return;
+      if (UI.onlineStatus !== 'CONNECTED' && UI.onlineStatus !== 'WAITING') return;
+      if (!UI.onlineReconnecting) {
+        UI.onlineReconnecting = true;
+        showToast('⚠️ 網路波動，正在嘗試自動重連…', 'gold');
+        render();
+      }
+      if (!UI.onlineReconnectTimer) {
+        UI.onlineReconnectTimer = setTimeout(() => {
+          UI.onlineReconnectTimer = null;
+          if (UI.onlineClient === client && UI.onlineReconnecting) {
+            showToast('斷線已超過 30 秒，系統仍會持續嘗試重連，或可返回大廳重開房間', 'error');
+          }
+        }, 30000);
+      }
+    };
+
+    client.on('offline', startDropWatchdog);
+    client.on('reconnect', startDropWatchdog);
+    client.on('close', startDropWatchdog);
+
+    client.on('connect', () => {
+      if (UI.onlineClient !== client) return;
+      client.subscribe(subscribeTopic, { qos: 1 }, (err) => {
+        if (err || UI.onlineClient !== client) return;
+        const wasReconnecting = UI.onlineReconnecting;
+        UI.onlineReconnecting = false;
+        clearOnlineReconnectTimer();
+        if (wasReconnecting) {
+          showToast('🔄 連線已恢復！正在同步戰局…', 'success');
+        }
+        if (role === 'HOST') {
+          if (UI.G && UI.onlineGuestId) {
+            UI.onlineStatus = 'CONNECTED';
+            syncOnlineStateAndRender();
+          } else {
+            render();
+          }
+        } else if (role === 'GUEST') {
+          if (UI.G) {
+            UI.onlineStatus = 'CONNECTED';
+            sendOnlineMessage('c2h', { type: 'SYNC_REQ', guestId: UI.onlineSessionId });
+          }
+          render();
+        }
+      });
+    });
   }
 
   function maskStateForGuest(G) {
@@ -514,27 +693,33 @@
   }
 
   function syncOnlineStateAndRender() {
-    if (UI.G && UI.G.mode === 'ONLINE' && UI.onlineRole === 'HOST' && UI.onlineConn && UI.onlineConn.open) {
-      try {
-        UI.onlineConn.send({ type: 'STATE', state: maskStateForGuest(UI.G) });
-      } catch (err) {
-        console.error('Online state sync failed:', err);
-      }
+    if (UI.G && UI.G.mode === 'ONLINE' && UI.onlineRole === 'HOST' && UI.onlineClient && UI.onlineClient.connected) {
+      sendOnlineMessage('h2c', {
+        type: 'STATE',
+        hostId: UI.onlineSessionId,
+        guestId: UI.onlineGuestId,
+        state: maskStateForGuest(UI.G)
+      });
     }
     render();
   }
 
   function sendGuestAction(action, payload) {
-    if (!UI.onlineConn || !UI.onlineConn.open) {
+    if (!UI.onlineClient || !UI.onlineClient.connected) {
       showToast('連線已中斷，無法傳送指令', 'error');
       return false;
     }
-    UI.onlineConn.send({ type: 'ACTION', action, payload });
-    return true;
+    return sendOnlineMessage('c2h', {
+      type: 'ACTION',
+      guestId: UI.onlineSessionId,
+      action,
+      payload
+    });
   }
 
   function startOnlineHostMatch() {
     clearAiTimer();
+    if (VFX && typeof VFX.clear === 'function') VFX.clear();
     let first = 0;
     if (UI.firstChoice === 'RANDOM') first = Math.random() < 0.5 ? 0 : 1;
     else if (UI.firstChoice === 'P1') first = 1;
@@ -544,7 +729,7 @@
       p0Faction: UI.p0Faction,
       p1Faction: UI.onlineGuestFaction || 'WEI',
       firstPlayer: first,
-      p0Deck: getDeckForFaction(UI.p0Faction),
+      p0Deck: getSelectedOnlineDeck(UI.p0Faction),
       p1Deck: UI.onlineGuestDeck || getDeckForFaction(UI.onlineGuestFaction || 'WEI')
     });
     UI.screen = 'GAME';
@@ -559,6 +744,16 @@
   function handleHostIncoming(msg) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'HELLO') {
+      const incomingGuestId = String(msg.guestId || '');
+      if (UI.onlineGuestId && UI.onlineGuestId !== incomingGuestId && UI.G && UI.G.phase !== 'GAMEOVER') {
+        sendOnlineMessage('h2c', { type: 'ROOM_FULL', guestId: incomingGuestId });
+        return;
+      }
+      if (UI.onlineGuestId && UI.onlineGuestId === incomingGuestId && UI.G) {
+        syncOnlineStateAndRender();
+        return;
+      }
+      UI.onlineGuestId = incomingGuestId || genOnlineUid('g');
       UI.onlineGuestFaction = FACTION_LIST.includes(msg.faction) ? msg.faction : 'WEI';
       UI.onlineGuestDeck = Array.isArray(msg.deck) && validateDeck(UI.onlineGuestFaction, msg.deck).valid
         ? msg.deck
@@ -566,6 +761,18 @@
       UI.onlineStatus = 'CONNECTED';
       showToast('好友已加入房間，對戰開始！', 'success');
       startOnlineHostMatch();
+      return;
+    }
+    if (UI.onlineGuestId && msg.guestId && msg.guestId !== UI.onlineGuestId) return;
+    if (msg.type === 'SYNC_REQ') {
+      if (UI.G) syncOnlineStateAndRender();
+      return;
+    }
+    if (msg.type === 'LEAVE') {
+      showToast('好友已離開房間', 'error');
+      UI.onlineGuestId = '';
+      UI.onlineStatus = 'WAITING';
+      render();
       return;
     }
     if (msg.type === 'REMATCH_REQ') {
@@ -603,12 +810,31 @@
 
   function handleGuestIncoming(msg) {
     if (!msg || typeof msg !== 'object') return;
+    if (msg.guestId && UI.onlineSessionId && msg.guestId !== UI.onlineSessionId) return;
+    if (msg.type === 'ROOM_FULL') {
+      clearOnlineHandshakeTimer();
+      UI.onlineStatus = 'ERROR';
+      UI.onlineError = '該房間目前已有其他玩家對戰中，請請房主建立新房間';
+      render();
+      return;
+    }
+    if (msg.type === 'LEAVE') {
+      clearOnlineHandshakeTimer();
+      showToast('房主已關閉房間或離開對戰', 'error');
+      UI.onlineStatus = 'ERROR';
+      UI.onlineError = '房主已關閉房間或離開對戰';
+      render();
+      return;
+    }
     if (msg.type === 'STATE' && msg.state) {
+      clearOnlineHandshakeTimer();
       const prevPhase = UI.G ? UI.G.phase : null;
       const prevTurn = UI.G ? UI.G.turnNumber : 0;
       UI.G = msg.state;
       UI.screen = 'GAME';
       UI.onlineStatus = 'CONNECTED';
+      UI.onlineHint = '';
+      UI.onlineError = '';
       if (prevPhase !== 'GAME' && UI.G.turnNumber !== prevTurn) {
         Sound.playTurn();
       }
@@ -621,43 +847,67 @@
   }
 
   async function hostOnlineRoom() {
-    cleanupOnlineSession();
+    cleanupOnlineSession(true);
+    const seq = ++onlineConnectSeq;
     UI.onlineRole = 'HOST';
     UI.onlineStatus = 'LOADING';
+    UI.onlineHint = '正在載入連線模組…';
     UI.onlineError = '';
     render();
     try {
-      const Peer = await ensurePeerJsLoaded();
+      const mqttLib = await ensureMqttLoaded();
+      if (seq !== onlineConnectSeq) return;
       const code = String(Math.floor(1000 + Math.random() * 9000));
-      UI.onlineRoomCode = code;
-      const peer = new Peer(PEER_PREFIX + code);
-      UI.onlinePeer = peer;
+      const hostId = genOnlineUid('h');
+      const subTopic = getOnlineTopic(code, 'c2h');
 
-      peer.on('open', () => {
-        UI.onlineStatus = 'WAITING';
+      let client = null;
+      let chosenBroker = null;
+      let lastErr = null;
+      for (const broker of MQTT_BROKERS) {
+        if (seq !== onlineConnectSeq) return;
+        UI.onlineHint = `正在連線至中繼節點（${broker.name}）…`;
         render();
-      });
-      peer.on('connection', (conn) => {
-        if (UI.onlineConn && UI.onlineConn.open) {
-          conn.close();
-          return;
+        try {
+          client = await connectMqttBroker(mqttLib, broker, subTopic, 5500);
+          chosenBroker = broker;
+          break;
+        } catch (err) {
+          lastErr = err;
         }
-        UI.onlineConn = conn;
-        conn.on('data', handleHostIncoming);
-        conn.on('close', () => {
-          showToast('好友已離開房間或連線中斷', 'error');
-          UI.onlineStatus = 'WAITING';
-          render();
-        });
+      }
+      if (seq !== onlineConnectSeq) {
+        if (client) try { client.end(true); } catch (_) {}
+        return;
+      }
+      if (!client || !chosenBroker) {
+        throw lastErr || new Error('所有中繼節點均無法連線，請確認目前網路未封鎖 WebSocket');
+      }
+
+      UI.onlineRoomCode = code;
+      UI.onlineSessionId = hostId;
+      UI.onlineClient = client;
+      UI.onlineBrokerId = chosenBroker.id;
+      UI.onlineBrokerName = chosenBroker.name;
+      UI.onlineStatus = 'WAITING';
+      UI.onlineHint = '';
+      UI.onlineError = '';
+
+      client.on('message', (_topic, payloadBuf) => {
+        try {
+          const msg = JSON.parse(payloadBuf.toString());
+          handleHostIncoming(msg);
+        } catch (err) {
+          console.error('Host parse message failed:', err);
+        }
       });
-      peer.on('error', (err) => {
-        UI.onlineStatus = 'ERROR';
-        UI.onlineError = '建立房間失敗：' + (err && err.type ? err.type : '連線異常，請重試');
-        render();
-      });
+      attachOnlineReconnectHandlers(client, subTopic, 'HOST');
+      render();
     } catch (err) {
+      if (seq !== onlineConnectSeq) return;
       UI.onlineStatus = 'ERROR';
-      UI.onlineError = err.message || '無法載入連線服務';
+      UI.onlineHint = '';
+      UI.onlineError = '建立房間失敗：' + (err && err.message ? err.message : '網路連線異常，請重試');
       render();
     }
   }
@@ -668,50 +918,105 @@
       showToast('請輸入 4 位數字房號', 'error');
       return;
     }
-    cleanupOnlineSession();
+    const preferred = UI.onlinePreferredBroker;
+    cleanupOnlineSession(true);
+    const seq = ++onlineConnectSeq;
     UI.onlineRole = 'GUEST';
     UI.onlineRoomCode = code;
     UI.onlineInputCode = code;
+    UI.onlinePreferredBroker = preferred;
     UI.onlineStatus = 'CONNECTING';
+    UI.onlineHint = '正在載入連線模組…';
     UI.onlineError = '';
     render();
     try {
-      const Peer = await ensurePeerJsLoaded();
-      const peer = new Peer();
-      UI.onlinePeer = peer;
-      peer.on('open', () => {
-        const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
-        UI.onlineConn = conn;
-        conn.on('open', () => {
-          conn.send({
-            type: 'HELLO',
-            faction: UI.p0Faction,
-            deck: getDeckForFaction(UI.p0Faction)
-          });
-        });
-        conn.on('data', handleGuestIncoming);
-        conn.on('close', () => {
-          showToast('與房主的連線已中斷', 'error');
+      const mqttLib = await ensureMqttLoaded();
+      if (seq !== onlineConnectSeq) return;
+      const guestId = genOnlineUid('g');
+      UI.onlineSessionId = guestId;
+      const subTopic = getOnlineTopic(code, 'h2c');
+
+      // 若邀請連結指定了中繼節點則優先嘗試，否則依序探測所有節點
+      const orderedBrokers = preferred
+        ? [
+            ...MQTT_BROKERS.filter(b => b.id === preferred),
+            ...MQTT_BROKERS.filter(b => b.id !== preferred)
+          ]
+        : MQTT_BROKERS.slice();
+
+      const attemptBroker = async (idx) => {
+        if (seq !== onlineConnectSeq) return;
+        if (idx >= orderedBrokers.length) {
           UI.onlineStatus = 'ERROR';
-          UI.onlineError = '與房主的連線已中斷';
+          UI.onlineHint = '';
+          UI.onlineError = `找不到房號 ${code}，請確認房主已建立房間且未關閉分頁`;
           render();
-        });
-        conn.on('error', () => {
-          UI.onlineStatus = 'ERROR';
-          UI.onlineError = '無法連接至該房號，請確認房號是否正確';
-          render();
-        });
-      });
-      peer.on('error', (err) => {
-        UI.onlineStatus = 'ERROR';
-        UI.onlineError = err && err.type === 'peer-unavailable'
-          ? `找不到房號 ${code}，請確認房主已建立房間`
-          : '連線發生錯誤，請重新嘗試';
+          return;
+        }
+        const broker = orderedBrokers[idx];
+        UI.onlineHint = `正在透過 ${broker.name} 尋找房號 ${code}…`;
         render();
-      });
+
+        let client = null;
+        try {
+          client = await connectMqttBroker(mqttLib, broker, subTopic, 5000);
+        } catch (_) {
+          return attemptBroker(idx + 1);
+        }
+        if (seq !== onlineConnectSeq) {
+          try { client.end(true); } catch (_) {}
+          return;
+        }
+
+        UI.onlineClient = client;
+        UI.onlineBrokerId = broker.id;
+        UI.onlineBrokerName = broker.name;
+
+        let gotResponse = false;
+        client.on('message', (_topic, payloadBuf) => {
+          try {
+            const msg = JSON.parse(payloadBuf.toString());
+            if (msg && (!msg.guestId || msg.guestId === guestId)) {
+              gotResponse = true;
+            }
+            handleGuestIncoming(msg);
+          } catch (err) {
+            console.error('Guest parse message failed:', err);
+          }
+        });
+        attachOnlineReconnectHandlers(client, subTopic, 'GUEST');
+
+        const sendHello = () => sendOnlineMessage('c2h', {
+          type: 'HELLO',
+          guestId,
+          faction: UI.p0Faction,
+          deck: getSelectedOnlineDeck(UI.p0Faction)
+        });
+        sendHello();
+
+        // 若 2.2 秒無回應先補送一次 HELLO，4.2 秒無回應則自動切換下一個中繼節點
+        clearOnlineHandshakeTimer();
+        UI.onlineHandshakeTimer = setTimeout(() => {
+          if (seq !== onlineConnectSeq || gotResponse || UI.onlineStatus === 'CONNECTED') return;
+          sendHello();
+          UI.onlineHandshakeTimer = setTimeout(() => {
+            if (seq !== onlineConnectSeq || gotResponse || UI.onlineStatus === 'CONNECTED') return;
+            try {
+              if (typeof client.removeAllListeners === 'function') client.removeAllListeners();
+              client.end(true);
+            } catch (_) {}
+            if (UI.onlineClient === client) UI.onlineClient = null;
+            attemptBroker(idx + 1);
+          }, 2200);
+        }, 2000);
+      };
+
+      await attemptBroker(0);
     } catch (err) {
+      if (seq !== onlineConnectSeq) return;
       UI.onlineStatus = 'ERROR';
-      UI.onlineError = err.message || '無法載入連線服務';
+      UI.onlineHint = '';
+      UI.onlineError = err && err.message ? err.message : '無法載入連線服務';
       render();
     }
   }
@@ -1312,7 +1617,7 @@
         <div class="w-full max-w-4xl bg-[#131822]/92 ink-surface gold-border rounded-2xl shadow-2xl overflow-hidden backdrop-blur-xs">
           <div class="relative px-6 py-7 sm:py-9 text-center border-b border-amber-500/25 lobby-ink-hero">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium mb-3">
-              <span>完整規則 v3.4</span>
+              <span>完整規則 v3.6</span>
               <span>•</span>
               <span>1v1 策略卡牌對戰</span>
             </div>
@@ -1327,7 +1632,7 @@
               <span class="text-blue-300 font-bold">魏</span>
               <span class="text-emerald-300 font-bold">吳</span>
               <span class="text-purple-300 font-bold">群</span>
-              <span class="text-slate-300">• 104張卡池 • 4組自訂卡組 • 國力防線補償</span>
+              <span class="text-slate-300">• 107張卡池 • 陣營精銳兵種 • 成就外觀藏館 • 糧草擴容至10</span>
             </div>
           </div>
 
@@ -1413,7 +1718,7 @@
                     ${UI.onlineRole === 'HOST' && UI.onlineStatus === 'WAITING' ? `
                       <div class="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/50 space-y-2">
                         <div class="flex items-center justify-between">
-                          <span class="text-xs text-emerald-200">房間已建立！等待好友加入…</span>
+                          <span class="text-xs text-emerald-200">房間已建立！等待好友加入…${UI.onlineBrokerName ? ` <span class="text-[10px] text-emerald-300/80">(${UI.onlineBrokerName})</span>` : ''}</span>
                           <span class="font-mono text-lg font-black tracking-widest text-amber-300">${UI.onlineRoomCode}</span>
                         </div>
                         <div class="flex gap-2">
@@ -1430,7 +1735,7 @@
                       <button type="button" data-action="online-join" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm">加入</button>
                     </div>
                   </div>
-                  ${UI.onlineStatus === 'LOADING' || UI.onlineStatus === 'CONNECTING' ? `<div class="text-xs text-amber-300 font-medium">⏳ ${UI.onlineStatus === 'LOADING' ? '正在載入連線模組並建立房間…' : `正在連線至房號 ${UI.onlineRoomCode}…`}</div>` : ''}
+                  ${UI.onlineStatus === 'LOADING' || UI.onlineStatus === 'CONNECTING' ? `<div class="text-xs text-amber-300 font-medium">⏳ ${UI.onlineHint || (UI.onlineStatus === 'LOADING' ? '正在載入連線模組並建立房間…' : `正在連線至房號 ${UI.onlineRoomCode}…`)}</div>` : ''}
                   ${UI.onlineError ? `<div class="text-xs text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-lg px-3 py-2">⚠️ ${UI.onlineError}</div>` : ''}
                 </div>
               ` : `
@@ -1448,6 +1753,7 @@
                 <button type="button" data-action="open-guide" class="px-3.5 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-100 text-sm font-semibold transition">🎓 教學與 FAQ</button>
                 <button type="button" data-action="open-deckbuilder" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">🃏 組牌工坊</button>
                 <button type="button" data-action="open-compendium" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">📚 卡牌圖鑑</button>
+                <button type="button" data-action="open-profile" class="px-3.5 py-2.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">🏆 成就藏館${Profile ? ` (${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length})` : ''}</button>
                 <button type="button" data-action="open-rules" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">📜 規則手冊</button>
                 <button type="button" data-action="toggle-theme" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">${UI.theme === 'dark' ? '🌙 深墨夜戰' : '☀️ 宣紙水墨'}</button>
                 <button type="button" data-action="toggle-mute" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">${Sound.muted ? '🔇 靜音' : '🔊 音效'}</button>
@@ -1697,7 +2003,7 @@
 
     return `
       <div data-unit-click="${ownerIdx}:${slotIdx}"
-        class="ink-card-unit relative w-full h-full min-h-[112px] sm:min-h-[122px] rounded-xl bg-gradient-to-b from-[#1e2536]/95 to-[#121722]/95 border p-2.5 flex flex-col justify-between transition select-none ${stateClasses} ${animClasses} ${u.isPrep ? 'opacity-85' : ''}">
+        class="ink-card-unit relative w-full h-full min-h-[112px] sm:min-h-[122px] unit-card-frame rounded-xl bg-gradient-to-b from-[#1e2536]/95 to-[#121722]/95 border p-2.5 flex flex-col justify-between transition select-none ${stateClasses} ${animClasses} ${u.isPrep ? 'opacity-85' : ''}">
         <div class="flex items-start justify-between gap-1">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="text-base leading-none">${u.icon}</span>
@@ -1821,7 +2127,7 @@
 
         <div class="flex items-center gap-2 sm:gap-3 text-xs">
           <div class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 font-bold">
-            🌾 糧草 ${p.food}/${p.maxFood}${p.tempFood > 0 ? ` <span class="text-yellow-300">(+${p.tempFood}臨)</span>` : ''}
+            🌾 糧草 ${p.food}/${p.maxFood}${(p.foodCap && p.foodCap > MAX_FOOD_CAP) ? ` <span class="text-amber-300 text-[10px]">(上限${p.foodCap})</span>` : ''}${p.tempFood > 0 ? ` <span class="text-yellow-300">(+${p.tempFood}臨)</span>` : ''}
           </div>
           <div class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 border border-orange-500/35 text-orange-200 font-bold" title="糧倉：回合結束自動儲存未用完的普通糧草（上限 3），僅可用於謀略牌與主動技">
             🏯 糧倉 ${p.reserveFood || 0}/${p.board.some(u => u && u.id === 'shu_liyan' && !isUnitSilenced(u)) ? MAX_RESERVE_FOOD + 1 : MAX_RESERVE_FOOD}
@@ -2318,6 +2624,14 @@
           <h2 class="font-serif-tc text-3xl font-black text-amber-300">${title}</h2>
           <p class="text-sm text-slate-200 mt-2 leading-relaxed">${G.winReason}</p>
           ${highlightHtml}
+          ${(G._newAchievements && G._newAchievements.length > 0) ? `
+            <div class="mt-3 p-3 rounded-xl bg-amber-950/60 border border-amber-400/60 text-left">
+              <div class="text-xs font-extrabold text-amber-300 mb-1.5">🏅 本局新解鎖成就（已自動存入外觀藏館）</div>
+              <div class="flex flex-wrap gap-2">
+                ${G._newAchievements.map(a => `<span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-amber-400/50 text-xs text-amber-100"><b>${a.name}</b>・${a.rewardLabel}</span>`).join('')}
+              </div>
+            </div>
+          ` : ''}
           <div class="grid grid-cols-2 gap-3 mt-3 text-xs bg-slate-900/80 p-3 rounded-xl border border-slate-800">
             <div>
               <div class="text-slate-400">${G.players[0].name}</div>
@@ -2384,9 +2698,9 @@
             <span class="font-serif-tc font-bold text-base sm:text-lg text-amber-300">三國·謀定天下</span>
             <span class="px-2 py-0.5 rounded bg-slate-800 text-xs text-slate-200 font-semibold">第 ${roundNum} 大回合</span>
             ${G.mode === 'AI' ? `<span class="px-2 py-0.5 rounded bg-indigo-950/90 text-indigo-200 border border-indigo-500/40 text-xs font-bold">🧠 ${diffCfg.name}</span>` : ''}
-            ${G.mode === 'ONLINE' ? `<span class="px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 text-xs font-bold">🌐 房號 ${UI.onlineRoomCode}（${UI.onlineRole === 'HOST' ? '房主' : '客軍'}）</span>` : ''}
+            ${G.mode === 'ONLINE' ? `<span class="px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 text-xs font-bold">🌐 房號 ${UI.onlineRoomCode}（${UI.onlineRole === 'HOST' ? '房主' : '客軍'}）</span>${UI.onlineReconnecting ? `<span class="px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-400/60 text-xs font-bold animate-pulse">🔄 自動重連中…</span>` : ''}` : ''}
             <span class="hidden md:inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
-              v3.5 • 糧草上限 ${MAX_FOOD_CAP} + 糧倉 ${MAX_RESERVE_FOOD} • 防線≤20
+              v3.6 • 糧草上限 ${MAX_FOOD_CAP}→10 + 糧倉 ${MAX_RESERVE_FOOD} • 防線≤20
             </span>
           </div>
           <div class="flex items-center gap-1.5 sm:gap-2">
@@ -2552,6 +2866,155 @@
     });
   }
 
+
+  function renderProfileGallery() {
+    if (!Profile) return '<div class="p-8 text-center text-slate-300">個人檔案模組未載入</div>';
+    const prof = Profile.load();
+    const unlockedCount = Profile.getUnlockedCount();
+    const totalCount = Profile.ACHIEVEMENTS.length;
+    const winRate = prof.lifetime.totalMatches > 0
+      ? Math.round((prof.lifetime.totalWins / prof.lifetime.totalMatches) * 100)
+      : 0;
+    const categories = ['勢力精通', '極限操作', '北伐制霸', '累積里程'];
+
+    const achTabHtml = categories.map(cat => {
+      const list = Profile.ACHIEVEMENTS.filter(a => a.category === cat);
+      return `
+        <div class="space-y-2.5">
+          <h3 class="font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">${cat}</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            ${list.map(a => {
+              const unlocked = Boolean(prof.achievements[a.id]);
+              const val = Math.min(a.target, a.getVal(prof));
+              const pct = Math.round((val / a.target) * 100);
+              return `
+                <div class="p-3 rounded-xl border ${unlocked ? 'bg-amber-950/35 border-amber-400/60' : 'bg-slate-900/75 border-slate-700/80'}">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="font-bold text-sm ${unlocked ? 'text-amber-200' : 'text-slate-200'}">${unlocked ? '🏅 ' : '🔒 '}${a.name}</div>
+                      <div class="text-xs text-slate-400 mt-0.5">${a.desc}</div>
+                    </div>
+                    <span class="shrink-0 text-[11px] px-2 py-0.5 rounded-full border ${unlocked ? 'bg-emerald-900/80 border-emerald-400/60 text-emerald-200 font-bold' : 'bg-slate-800 border-slate-600 text-slate-400'}">${unlocked ? '已達成' : `${val}/${a.target}`}</span>
+                  </div>
+                  <div class="mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full ${unlocked ? 'bg-amber-400' : 'bg-indigo-400/80'}" style="width:${pct}%"></div>
+                  </div>
+                  <div class="mt-1.5 text-[11px] text-amber-300/90">獎勵：${a.rewardLabel}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const cosmeticsTabHtml = `
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="space-y-3">
+          <h3 class="font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">🎴 水墨卡背（點擊裝備）</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${Profile.CARD_BACKS.map(cb => {
+              const unlocked = prof.cosmetics.unlockedCardBacks.includes(cb.id);
+              const equipped = prof.cosmetics.equippedCardBack === cb.id;
+              return `
+                <div class="p-3 rounded-xl border ${equipped ? 'border-amber-400 bg-amber-950/35 ring-1 ring-amber-400/40' : 'border-slate-700 bg-slate-900/75'} flex gap-3 items-center">
+                  <div class="w-12 h-16 rounded-lg border shrink-0 ${cb.previewClass}"></div>
+                  <div class="min-w-0 flex-1">
+                    <div class="font-bold text-sm text-amber-100 truncate">${cb.name}</div>
+                    <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${cb.desc}</div>
+                    <div class="mt-2">
+                      ${equipped
+                        ? '<span class="text-[11px] font-bold text-emerald-300">✓ 裝備中</span>'
+                        : unlocked
+                          ? `<button type="button" data-equip-cardback="${cb.id}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">裝備</button>`
+                          : `<span class="text-[10px] text-slate-500">🔒 ${cb.unlockText}</span>`}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <h3 class="font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">🖼️ 武將邊框（點擊裝備）</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${Profile.UNIT_FRAMES.map(uf => {
+              const unlocked = prof.cosmetics.unlockedFrames.includes(uf.id);
+              const equipped = prof.cosmetics.equippedFrame === uf.id;
+              return `
+                <div class="p-3 rounded-xl border ${equipped ? 'border-amber-400 bg-amber-950/35 ring-1 ring-amber-400/40' : 'border-slate-700 bg-slate-900/75'} flex gap-3 items-center">
+                  <div class="w-12 h-16 rounded-lg border-2 bg-slate-800/90 shrink-0 flex items-center justify-center text-lg ${uf.previewClass}">⚔️</div>
+                  <div class="min-w-0 flex-1">
+                    <div class="font-bold text-sm text-amber-100 truncate">${uf.name}</div>
+                    <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${uf.desc}</div>
+                    <div class="mt-2">
+                      ${equipped
+                        ? '<span class="text-[11px] font-bold text-emerald-300">✓ 裝備中</span>'
+                        : unlocked
+                          ? `<button type="button" data-equip-frame="${uf.id}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">裝備</button>`
+                          : `<span class="text-[10px] text-slate-500">🔒 ${uf.unlockText}</span>`}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    return `
+      <div class="min-h-screen p-4 sm:p-6 flex justify-center">
+        <div class="w-full max-w-5xl bg-[#131822]/94 ink-surface gold-border rounded-2xl shadow-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif-tc text-2xl font-black text-amber-300">🏆 成就圖鑑與外觀藏館</h2>
+              <p class="text-xs text-slate-400 mt-0.5">每場對戰自動累積永久戰績，解鎖限定水墨卡背與武將邊框（localStorage 本地存檔）</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-action="export-profile" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-semibold">📤 匯出存檔</button>
+              <button type="button" data-action="import-profile" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-semibold">📥 匯入存檔</button>
+              <button type="button" data-action="back-lobby" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">← 返回大廳</button>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div class="text-[11px] text-slate-400">總對戰／勝率</div>
+                <div class="text-base font-extrabold text-amber-200 mt-0.5">${prof.lifetime.totalMatches} 場（${winRate}%）</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div class="text-[11px] text-slate-400">四勢力勝場</div>
+                <div class="text-xs font-bold text-slate-200 mt-1">蜀${prof.factionWins.SHU} 魏${prof.factionWins.WEI} 吳${prof.factionWins.WU} 群${prof.factionWins.QUN}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div class="text-[11px] text-slate-400">單回合最高傷害</div>
+                <div class="text-base font-extrabold text-rose-300 mt-0.5">${prof.lifetime.maxTurnDamageEver || 0}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div class="text-[11px] text-slate-400">成就進度</div>
+                <div class="text-base font-extrabold text-emerald-300 mt-0.5">${unlockedCount} / ${totalCount}</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div class="text-[11px] text-slate-400">稱號印記</div>
+                <div class="text-sm font-extrabold text-amber-300 mt-0.5">${prof.cosmetics.equippedTitle || '尚未解鎖'}</div>
+              </div>
+            </div>
+
+            <div class="flex gap-2 border-b border-slate-800 pb-2">
+              <button type="button" data-profile-tab="ACHIEVEMENTS" class="px-4 py-2 rounded-xl text-sm font-bold transition ${UI.profileTab === 'ACHIEVEMENTS' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">🏅 成就圖鑑 (${unlockedCount}/${totalCount})</button>
+              <button type="button" data-profile-tab="COSMETICS" class="px-4 py-2 rounded-xl text-sm font-bold transition ${UI.profileTab === 'COSMETICS' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">🎨 外觀藏館</button>
+            </div>
+
+            ${UI.profileTab === 'COSMETICS' ? cosmeticsTabHtml : achTabHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function render() {
     ensureFxStyles();
     if (document.body) {
@@ -2560,8 +3023,10 @@
     }
     const app = document.getElementById('app');
     if (!app) return;
+    if (Profile) Profile.applyCosmeticsToDOM();
     if (UI.screen === 'LOBBY') app.innerHTML = renderLobby();
     else if (UI.screen === 'DECKBUILDER') app.innerHTML = renderDeckBuilder();
+    else if (UI.screen === 'PROFILE') app.innerHTML = renderProfileGallery();
     else if (UI.screen === 'GAME') {
       const tacticEvts = (UI.G && UI.G.animEvents) ? UI.G.animEvents.filter(a => a.kind === 'tactic') : [];
       const skillEvts = (UI.G && UI.G.animEvents) ? UI.G.animEvents.filter(a => a.kind === 'skill') : [];
@@ -2585,6 +3050,28 @@
   }
 
   document.addEventListener('click', (e) => {
+    const profTabBtn = e.target.closest('[data-profile-tab]');
+    if (profTabBtn) {
+      UI.profileTab = profTabBtn.getAttribute('data-profile-tab') || 'ACHIEVEMENTS';
+      render();
+      return;
+    }
+    const cbBtn = e.target.closest('[data-equip-cardback]');
+    if (cbBtn && Profile) {
+      if (Profile.equipCardBack(cbBtn.getAttribute('data-equip-cardback'))) {
+        showToast('已更換水墨卡背！', 'success');
+        render();
+      }
+      return;
+    }
+    const ufBtn = e.target.closest('[data-equip-frame]');
+    if (ufBtn && Profile) {
+      if (Profile.equipFrame(ufBtn.getAttribute('data-equip-frame'))) {
+        showToast('已更換武將邊框！', 'success');
+        render();
+      }
+      return;
+    }
     if (e.target.hasAttribute('data-close-backdrop') || e.target.closest('[data-close-modal]')) {
       closeModal();
       return;
@@ -2971,7 +3458,8 @@
         return;
       }
       if (action === 'copy-invite-link') {
-        const url = `${location.origin}${location.pathname}?room=${UI.onlineRoomCode}`;
+        const bParam = UI.onlineBrokerId ? `&b=${UI.onlineBrokerId}` : '';
+        const url = `${location.origin}${location.pathname}?room=${UI.onlineRoomCode}${bParam}`;
         if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
         showToast('已複製好友邀請連結！直接傳給好友即可加入', 'success');
         return;
@@ -2991,18 +3479,44 @@
       if (action === 'rematch') {
         if (UI.G && UI.G.mode === 'ONLINE') {
           if (UI.onlineRole === 'HOST') startOnlineHostMatch();
-          else if (UI.onlineConn && UI.onlineConn.open) {
-            UI.onlineConn.send({ type: 'REMATCH_REQ' });
+          else if (sendOnlineMessage('c2h', { type: 'REMATCH_REQ', guestId: UI.onlineSessionId })) {
             showToast('已向房主發送再戰請求…');
+          } else {
+            showToast('連線已中斷，無法發送再戰請求', 'error');
           }
           return;
         }
         startNewMatch();
         return;
       }
+      if (action === 'open-profile') {
+        UI.screen = 'PROFILE';
+        render();
+        return;
+      }
+      if (action === 'export-profile' && Profile) {
+        const code = Profile.exportSaveCode();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(() => showToast('存檔代碼已複製至剪貼簿！', 'success')).catch(() => {
+            window.prompt('請複製以下存檔代碼：', code);
+          });
+        } else {
+          window.prompt('請複製以下存檔代碼：', code);
+        }
+        return;
+      }
+      if (action === 'import-profile' && Profile) {
+        const code = window.prompt('請貼上先前匯出的存檔代碼：');
+        if (code) {
+          const res = Profile.importSaveCode(code);
+          if (res.ok) { showToast('存檔匯入成功！', 'success'); render(); }
+          else showToast(res.error || '匯入失敗', 'error');
+        }
+        return;
+      }
       if (action === 'back-lobby') {
         clearAiTimer();
-        if (UI.G && UI.G.mode === 'ONLINE') cleanupOnlineSession();
+        if (UI.G && UI.G.mode === 'ONLINE') cleanupOnlineSession(true);
         UI.screen = 'LOBBY';
         UI.G = null;
         render();
@@ -3286,8 +3800,33 @@
     if (room) {
       UI.lobbyMode = 'ONLINE';
       UI.onlineInputCode = room.replace(/[^0-9]/g, '').slice(0, 6);
+      const b = (params.get('b') || '').toUpperCase();
+      if (['E', 'C', 'H'].includes(b)) UI.onlinePreferredBroker = b;
     }
   } catch (_) {}
+
+  // 手機鎖屏喚醒、切換分頁或網路恢復時，立即觸發重連與戰局狀態補同步
+  function handleOnlineResume() {
+    if (!UI.onlineClient || (UI.onlineStatus !== 'CONNECTED' && UI.onlineStatus !== 'WAITING')) return;
+    if (!UI.onlineClient.connected) {
+      if (typeof UI.onlineClient.reconnect === 'function') {
+        try { UI.onlineClient.reconnect(); } catch (_) {}
+      }
+    } else if (UI.onlineRole === 'GUEST' && UI.G) {
+      sendOnlineMessage('c2h', { type: 'SYNC_REQ', guestId: UI.onlineSessionId });
+    }
+  }
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') handleOnlineResume();
+    });
+  }
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('online', handleOnlineResume);
+    global.addEventListener('beforeunload', () => {
+      if (UI.onlineClient && UI.onlineClient.connected) cleanupOnlineSession(true);
+    });
+  }
 
   render();
 })(window);

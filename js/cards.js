@@ -270,7 +270,7 @@
       id: 'wu_sunquan', name: '孫權', type: 'GENERAL', faction: 'WU', cost: 5, atk: 3, hp: 5, armor: 1,
       keywords: ['ARMOR'], icon: '🐯', skillName: '制衡・坐斷東南',
       activeSkill: { name: '制衡', cost: 0, desc: '0糧：選棄1~3張手牌並摸等量牌（棄≥2張額外多抽1牌並存1糧倉）' },
-      text: '【制衡】主動(0糧，每回合限 1 次)：選棄 1～3 張手牌並摸等量牌；若棄 ≥ 2 張，額外多抽 1 張牌並存 1 點糧倉。【坐斷東南】回合結束時，若我方手牌 ≥ 敵方，回國力 2 點並使相鄰友軍 +1 攻（1大回合）；若手牌 ≥ 6 張，額外打敵國力 2 傷。'
+      text: '【制衡】主動(0糧，每回合限 1 次)：選棄 1～3 張手牌（洗回牌庫）並摸等量牌；若棄 ≥ 2 張，額外多抽 1 張牌並存 1 點糧倉。【坐斷東南】回合結束時，若我方手牌 ≥ 敵方，回國力 2 點並使相鄰友軍 +1 攻（1大回合）；若手牌 ≥ 6 張，額外打敵國力 2 傷。'
     },
     wu_zhoutai: {
       id: 'wu_zhoutai', name: '周泰', type: 'GENERAL', faction: 'WU', cost: 5, atk: 2, hp: 8, armor: 0,
@@ -340,7 +340,7 @@
     qun_xiliang: {
       id: 'qun_xiliang', name: '西涼鐵騎', type: 'GENERAL', faction: 'QUN', cost: 3, atk: 3, hp: 2, armor: 0,
       keywords: ['RUSH'], icon: '🐎', skillName: '奔襲',
-      text: '【奔襲】登場：若己方糧倉 ≥ 1，消耗 1 點糧倉並獲得 +1/+1。'
+      text: '【奔襲】突襲。登場：若己方糧倉 ≥ 1，消耗 1 點糧倉並獲得 +1/+1 與破甲；若我方場上有「馬騰」，額外獲得 +1 攻。'
     },
     qun_jiaxu: {
       id: 'qun_jiaxu', name: '賈詡', type: 'GENERAL', faction: 'QUN', cost: 4, atk: 2, hp: 4, armor: 0,
@@ -419,11 +419,6 @@
     // ==========================================
     // 中立 NEUTRAL (6 Generals + 7 Tactics = 13 cards)
     // ==========================================
-    neu_bubing: {
-      id: 'neu_bubing', name: '精銳步卒', type: 'GENERAL', faction: 'NEU', cost: 1, atk: 1, hp: 2, armor: 1,
-      keywords: ['ARMOR'], icon: '🛡️', skillName: '列陣',
-      text: '【列陣】穩健的前期基礎步兵。'
-    },
 
     // ==========================================
     // v3.3 NEW GENERALS (18 Cards)
@@ -491,7 +486,7 @@
       id: 'wu_guyong', name: '顧雍', type: 'GENERAL', faction: 'WU', cost: 2, atk: 1, hp: 4, armor: 0,
       keywords: [], icon: '📖', skillName: '慎行',
       activeSkill: { name: '慎行', cost: 1, desc: '棄1手牌，存1糧倉抽1牌（棄謀略改抽2牌）' },
-      text: '【慎行】主動(1糧)：棄 1 張手牌，往己方糧倉存入 1 點糧草並抽 1 張牌；若棄置的是謀略牌，改為抽 2 張牌。'
+      text: '【慎行】主動(1糧)：棄 1 張手牌（洗回牌庫），往己方糧倉存入 1 點糧草並抽 1 張牌；若棄置的是謀略牌，改為抽 2 張牌。'
     },
     wu_xiaoqiao: {
       id: 'wu_xiaoqiao', name: '小喬', type: 'GENERAL', faction: 'WU', cost: 3, atk: 1, hp: 4, armor: 0,
@@ -501,7 +496,7 @@
     wu_zhangzhao: {
       id: 'wu_zhangzhao', name: '張昭', type: 'GENERAL', faction: 'WU', cost: 3, atk: 1, hp: 5, armor: 1,
       keywords: ['ARMOR'], icon: '🏛️', skillName: '固政',
-      text: '【固政】每當我方棄置手牌時，回復己方國力 1 點並往己方糧倉存入 1 點糧草（每回合限 1 次）。登場：可棄 1 張牌並抽 1 張牌；若我方場上有「張紘」，抽 1 張牌。'
+      text: '【固政】每當我方棄置手牌時，回復己方國力 1 點並往己方糧倉存入 1 點糧草（每回合限 1 次）。登場：可棄 1 張牌（洗回牌庫）並抽 1 張牌；若我方場上有「張紘」，抽 1 張牌。'
     },
 
     qun_jiling: {
@@ -524,26 +519,44 @@
       keywords: [], icon: '🧭', skillName: '漸營',
       text: '【漸營】每當我方在單一回合內打出第 2 張牌時，抽 1 張牌並獲得 1 點臨時糧草；在單一回合內打出第 3 張牌時，使全友軍 +0/+1。'
     },
+    // ==========================================
+    // v3.6 陣營精銳兵種 (6張)
+    // ==========================================
+    shu_baier: {
+      id: 'shu_baier', name: '白毦兵', type: 'GENERAL', faction: 'SHU', cost: 2, atk: 2, hp: 3, armor: 1,
+      keywords: ['ARMOR', 'GUARD'], icon: '🛡️', skillName: '護駕',
+      text: '【護駕】護衛。相鄰蜀將每回合首次受到的技能／謀略傷害 -1；若相鄰為「劉備」，白毦兵永久 +0/+2。'
+    },
+    shu_wudang: {
+      id: 'shu_wudang', name: '無當飛軍', type: 'GENERAL', faction: 'SHU', cost: 2, atk: 2, hp: 2, armor: 0,
+      keywords: ['SNIPE'], icon: '🏹', skillName: '飛矢',
+      text: '【飛矢】狙擊。攻擊擁有護甲的敵將時本次攻擊獲得破甲；若場上有「王平」，登場抽 1 張牌。'
+    },
+    wei_qingzhou: {
+      id: 'wei_qingzhou', name: '青州兵', type: 'GENERAL', faction: 'WEI', cost: 1, atk: 1, hp: 3, armor: 0,
+      keywords: ['DEATHRATTLE'], icon: '🌾', skillName: '屯戍',
+      text: '【屯戍】遺計：往己方糧倉存入 1 點糧草，並使隨機一名友軍獲得 +1 臨時護甲（1大回合）。'
+    },
+    wei_hubao: {
+      id: 'wei_hubao', name: '虎豹騎', type: 'GENERAL', faction: 'WEI', cost: 3, atk: 3, hp: 3, armor: 1,
+      keywords: ['RUSH', 'ARMOR'], icon: '🐎', skillName: '鐵騎突陣',
+      text: '【鐵騎突陣】突襲、護甲。攻擊正處於減攻狀態的敵方武將時，本次傷害 +2。'
+    },
+    wu_jinfan: {
+      id: 'wu_jinfan', name: '錦帆賊', type: 'GENERAL', faction: 'WU', cost: 2, atk: 2, hp: 2, armor: 0,
+      keywords: ['RUSH'], icon: '⛵', skillName: '劫掠',
+      text: '【劫掠】突襲。造成傷害後，若目標帶有「灼燒」，抽 1 張牌（每回合限 1 次）。'
+    },
+    wu_danyang: {
+      id: 'wu_danyang', name: '丹陽兵', type: 'GENERAL', faction: 'WU', cost: 2, atk: 2, hp: 3, armor: 1,
+      keywords: ['ARMOR'], icon: '⚔️', skillName: '死士',
+      text: '【死士】護甲。每當我方打出謀略牌時，丹陽兵本回合獲得 +1 攻並獲得「護衛」。'
+    },
 
-    neu_gongbing: {
-      id: 'neu_gongbing', name: '強弩手', type: 'GENERAL', faction: 'NEU', cost: 2, atk: 2, hp: 2, armor: 0,
-      keywords: [], icon: '🏹', skillName: '齊射',
-      text: '【齊射】登場：對敵方國力造成 1 點傷害。'
-    },
-    neu_qibing: {
-      id: 'neu_qibing', name: '輕騎兵', type: 'GENERAL', faction: 'NEU', cost: 2, atk: 3, hp: 2, armor: 0,
-      keywords: ['RUSH'], icon: '🐎', skillName: '遊擊',
-      text: '【遊擊】高機動突襲先鋒。'
-    },
     neu_chengong: {
       id: 'neu_chengong', name: '陳宮', type: 'GENERAL', faction: 'NEU', cost: 2, atk: 2, hp: 3, armor: 0,
       keywords: [], icon: '📜', skillName: '明策',
       text: '【明策】登場（二選一）：① 指定一名其他友方武將，本回合獲得 +1 攻且本次攻擊獲得破甲（無其他友軍則不可選）；② 自選「往己方糧倉存入 1 點糧草」或「消耗 1 點糧倉抽 1 張牌」。'
-    },
-    neu_dunbing: {
-      id: 'neu_dunbing', name: '重甲盾衛', type: 'GENERAL', faction: 'NEU', cost: 3, atk: 1, hp: 5, armor: 2,
-      keywords: ['ARMOR', 'GUARD'], icon: '🛡️', skillName: '鐵壁',
-      text: '【鐵壁】重甲護衛相鄰友軍。'
     },
     neu_huatuo: {
       id: 'neu_huatuo', name: '華佗', type: 'GENERAL', faction: 'NEU', cost: 4, atk: 1, hp: 4, armor: 0,
@@ -552,9 +565,9 @@
       text: '【青囊】主動(1糧，二選一)：回復己方國力 2 點／回復所有友方武將 2 點生命（回復生命，不超過生命上限）。'
     },
     neu_tuntian: {
-      id: 'neu_tuntian', name: '屯田積糧', type: 'TACTIC', faction: 'NEU', cost: 1, target: 'none', icon: '🌾',
-      text: '抽 1 張牌，回復己方國力 1 點。',
-      flavor: '「棗祇、任峻行屯田之制，軍糧充盈而四方漸定。」'
+      id: 'neu_tuntian', name: '屯田積糧', type: 'TACTIC', faction: 'NEU', cost: 2, target: 'none', icon: '🌾',
+      text: '己方糧草上限與當前最大糧草各 +1（個人上限最高 10）。',
+      flavor: '「屯田於許下，歲得穀百萬斛，軍國之資足矣。」'
     },
     neu_huanwei: {
       id: 'neu_huanwei', name: '移形換位', type: 'TACTIC', faction: 'NEU', cost: 1, target: 'ally_general', icon: '🔄',
@@ -602,7 +615,7 @@
       'shu_muniuliuma', 'shu_muniuliuma',
       'shu_taoyuan', 'shu_jushui',
       'shu_kongcheng', 'shu_beifa',
-      'neu_bubing', 'neu_bubing',
+      'shu_baier', 'shu_wudang',
       'shu_guagu', 'neu_fudichouxin',
       'neu_pojia', 'neu_huanwei'
     ],
@@ -653,8 +666,8 @@
       'qun_manli', 'qun_manli',
       'qun_ertao', 'qun_meirenji',
       'qun_huoshao', 'qun_huoshao',
-      'neu_bubing', 'neu_chengong',
-      'neu_dunbing', 'neu_tuntian',
+      'qun_tianfeng', 'neu_chengong',
+      'neu_chengong', 'neu_tuntian',
       'neu_pojia', 'neu_jianyu'
     ]
   };
