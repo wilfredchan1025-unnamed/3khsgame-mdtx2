@@ -2,16 +2,21 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1016" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>《三國·謀定天下》v1.0 — 策略卡牌對戰</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/vfx.css" />
 </head>
-<body class="bg-battlefield min-h-screen flex flex-col">
+<body class="bg-battlefield theme-dark min-h-screen flex flex-col text-slate-100 select-none">
   <div id="app" class="flex-1 flex flex-col w-full max-w-[1400px] mx-auto"></div>
-  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92vw] max-w-md items-center"></div>
   <div id="modal-root"></div>
+  <div id="tactic-banner-root"></div>
+  <div id="skill-banner-root"></div>
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[80] flex flex-col gap-2 pointer-events-none w-[92vw] max-w-md items-center"></div>
 
   <script defer src="js/constants.js"></script>
   <script defer src="js/sound.js"></script>

@@ -346,3 +346,164 @@ body.theme-light .tutorial-coach-bar {
 body.theme-light .tutorial-coach-bar p {
   color: #1f242d !important;
 }
+
+/* ===== v3.7 手機版面、字體與觸控體驗全面優化 ===== */
+html {
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+button, [role="button"], [data-hand-card], [data-unit-click], [data-empty-slot], [data-hero-click] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* 觸控裝置停用殘留 hover 浮起效果 */
+@media (hover: none) {
+  .hand-card:hover { transform: none; }
+  .hand-card.selected:hover { transform: translateY(-10px) scale(1.03); }
+}
+
+/* 手機直式／窄螢幕（<= 640px）字體、按鈕、五格戰場與手牌適配 */
+@media (max-width: 640px) {
+  body {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* 頂部工具列：單列橫向滑動不佔多行高度 */
+  .mobile-header-tools {
+    width: 100%;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-header-tools button {
+    flex-shrink: 0;
+    min-height: 36px;
+    font-size: 12.5px !important;
+    padding: 6px 10px !important;
+  }
+
+  /* 玩家國力與糧草列：更緊湊清晰 */
+  .mobile-player-bar {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+  .mobile-player-bar .mobile-hp-text {
+    font-size: 13px !important;
+  }
+  .mobile-player-bar .mobile-resource-pill {
+    padding: 5px 8px !important;
+    font-size: 12.5px !important;
+  }
+
+  /* 五格戰場容器與武將卡：保留五格相鄰視野，同時放大名稱與數值可讀性 */
+  .board-row-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 0 4px;
+    margin: -6px 0 -4px;
+  }
+  .board-grid-5 {
+    min-width: 344px;
+    gap: 5px !important;
+  }
+  .ink-card-unit {
+    padding: 6px 5px !important;
+    min-height: 112px !important;
+    border-radius: 10px !important;
+  }
+  .ink-card-unit .unit-name-text {
+    font-size: 12.5px !important;
+    line-height: 1.2 !important;
+  }
+  .ink-card-unit .unit-faction-pill {
+    display: none !important;
+  }
+  .ink-card-unit .unit-info-btn {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 12px !important;
+  }
+  .ink-card-unit .unit-stats-row {
+    font-size: 11.5px !important;
+    gap: 2px !important;
+    padding-top: 4px !important;
+  }
+  .ink-card-unit .unit-stats-row span {
+    padding: 1px 3px !important;
+  }
+  .empty-slot-mobile {
+    min-height: 112px !important;
+    padding: 4px !important;
+  }
+  .empty-slot-mobile .slot-label-text {
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+  }
+
+  /* 中央操作列與結束回合按鈕：拇指友善（>= 42px） */
+  .mobile-action-bar {
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+  .mobile-action-bar .action-hint-text {
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+    width: 100%;
+  }
+  .mobile-action-bar button {
+    min-height: 42px !important;
+    font-size: 13.5px !important;
+    padding: 8px 12px !important;
+  }
+
+  /* 手牌橫向滑動卡列：更大字體與更好點擊的 ⓘ 說明鈕 */
+  .mobile-hand-strip {
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    gap: 8px !important;
+    padding: 10px 4px 10px !important;
+  }
+  .mobile-hand-strip .hand-card {
+    scroll-snap-align: start;
+    width: 138px !important;
+    padding: 10px !important;
+  }
+  .mobile-hand-strip .hand-card-name {
+    font-size: 14px !important;
+  }
+  .mobile-hand-strip .hand-info-btn {
+    width: 26px !important;
+    height: 26px !important;
+    font-size: 12px !important;
+  }
+  .mobile-hand-strip .hand-stats-row {
+    font-size: 13px !important;
+  }
+
+  /* 彈窗與教學橫幅：使用 dvh 避免手機瀏覽器網址列遮擋 */
+  .mobile-modal-box {
+    max-height: 90dvh !important;
+    border-radius: 16px !important;
+  }
+  .mobile-modal-close {
+    min-width: 38px !important;
+    min-height: 38px !important;
+    font-size: 16px !important;
+  }
+  .tutorial-coach-bar {
+    padding: 10px 12px !important;
+  }
+  .tutorial-coach-bar p {
+    font-size: 13px !important;
+  }
+  .tutorial-coach-bar button {
+    min-height: 38px !important;
+    font-size: 12.5px !important;
+  }
+}

@@ -27,7 +27,7 @@
     hotseatPrivacyFor: null,
     theme: (function () { try { return localStorage.getItem('sanguo_theme_v34') || 'dark'; } catch (_) { return 'dark'; } })(),
     showLogDrawer: false,
-    showPlayedCol: true,
+    showPlayedCol: (typeof window !== "undefined" ? window.innerWidth >= 1024 : true),
     aiTimer: null,
     selectedSavedSlot: null,
     selectedRecommendedFaction: null,
@@ -1361,13 +1361,13 @@
 
     root.innerHTML = `
       <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" data-close-backdrop="1">
-        <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full mobile-modal-box max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
           <div class="px-5 py-3.5 border-b border-amber-500/25 flex items-center justify-between bg-[#1b2230]">
             <div class="flex items-center gap-2">
               <h2 class="font-serif-tc text-xl font-bold text-amber-300">🎓 基本遊戲教學與 FAQ</h2>
               <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">v3.7</span>
             </div>
-            <button type="button" data-close-modal="1" class="text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800">✕</button>
+            <button type="button" data-close-modal="1" class="mobile-modal-close text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 flex items-center justify-center">✕</button>
           </div>
           <div class="px-5 py-2.5 bg-[#101520] border-b border-slate-800 flex gap-2">
             <button type="button" data-guide-tab="TUTORIAL" class="px-4 py-1.5 rounded-lg text-xs font-bold border transition ${isTut ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'}">
@@ -1393,7 +1393,7 @@
         <div class="bg-[#141923] gold-border rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
           <div class="px-5 py-4 border-b border-amber-500/25 flex items-center justify-between bg-[#1b2230]">
             <h2 class="font-serif-tc text-xl font-bold text-amber-300">《三國·謀定天下》完整遊戲規則手冊（v3.4）</h2>
-            <button type="button" data-close-modal="1" class="text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800">✕</button>
+            <button type="button" data-close-modal="1" class="mobile-modal-close text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 flex items-center justify-center">✕</button>
           </div>
           <div class="p-5 overflow-y-auto space-y-4 text-sm text-slate-200 leading-relaxed">
             <section>
@@ -1516,13 +1516,13 @@
 
     root.innerHTML = `
       <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
-        <div class="bg-[#141923] gold-border rounded-2xl max-w-5xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="bg-[#141923] gold-border rounded-2xl max-w-5xl w-full mobile-modal-box max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
           <div class="px-5 py-3.5 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-2 bg-[#1b2230]">
             <div class="flex items-center gap-2.5">
               <h2 class="font-serif-tc text-lg sm:text-xl font-bold text-amber-300">📚 全卡牌圖鑑</h2>
               <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40">顯示 ${allCards.length} 張</span>
             </div>
-            <button type="button" data-close-modal="1" class="text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800">✕</button>
+            <button type="button" data-close-modal="1" class="mobile-modal-close text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 flex items-center justify-center">✕</button>
           </div>
           <div class="px-5 py-3 bg-[#101520] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap gap-1.5">
@@ -1547,7 +1547,7 @@
                         <span class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-base shrink-0">${c.icon}</span>
                         <div class="min-w-0">
                           <div class="flex items-center gap-1.5">
-                            <span class="font-serif-tc font-bold text-sm text-amber-50 truncate">${c.name}</span>
+                            <span class="hand-card-name font-serif-tc font-bold text-sm text-amber-50 truncate">${c.name}</span>
                             ${c.token ? `<span class="text-[9px] px-1 py-0.5 rounded bg-slate-700 text-slate-300">衍生</span>` : ''}
                           </div>
                           <div class="flex items-center gap-1 mt-0.5">
@@ -2061,9 +2061,9 @@
         <div class="flex items-start justify-between gap-1">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="text-base leading-none">${u.icon}</span>
-            <span class="font-serif-tc font-bold text-xs sm:text-sm text-amber-50 truncate">${u.name}</span>
+            <span class="unit-name-text font-serif-tc font-bold text-xs sm:text-sm text-amber-50 truncate">${u.name}</span>
           </div>
-          <div class="flex items-center gap-1 shrink-0"><button type="button" data-inspect-unit="${ownerIdx}:${slotIdx}" title="查看完整說明" class="w-5 h-5 rounded-full bg-slate-800/90 hover:bg-amber-500 hover:text-slate-950 text-amber-200 text-[10px] font-bold flex items-center justify-center border border-amber-500/40">ⓘ</button><span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span></div>
+          <div class="flex items-center gap-1 shrink-0"><button type="button" data-inspect-unit="${ownerIdx}:${slotIdx}" title="查看完整說明" class="unit-info-btn w-5 h-5 rounded-full bg-slate-800/90 hover:bg-amber-500 hover:text-slate-950 text-amber-200 text-[10px] font-bold flex items-center justify-center border border-amber-500/40">ⓘ</button><span class="unit-faction-pill text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span></div>
         </div>
 
         <div class="flex flex-wrap gap-1 my-1">
@@ -2080,7 +2080,7 @@
 
         <!-- v3.4: 對戰中精簡卡面，點擊 ⓘ 或長按／點選檢視完整技能說明 -->
 
-        <div class="flex items-center justify-between pt-1.5 mt-1 border-t border-slate-700/70 text-xs font-extrabold">
+        <div class="unit-stats-row flex items-center justify-between pt-1.5 mt-1 border-t border-slate-700/70 text-xs font-extrabold">
           <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">⚔️ ${atkVal}</span>
           <div class="flex items-center gap-1.5">
             ${u.armor > 0 ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">🛡️ ${u.armor}</span>` : ''}
@@ -2106,7 +2106,7 @@
     const isDeployingGeneral = Boolean(!isOpponentSide && selectedCard && selectedCard.type === 'GENERAL');
 
     return `
-      <div class="grid grid-cols-5 gap-1.5 sm:gap-2.5 w-full">
+      <div class="board-row-scroll no-scrollbar w-full"><div class="board-grid-5 grid grid-cols-5 gap-1.5 sm:gap-2.5 w-full">
         ${Array.from({ length: BOARD_SIZE }, (_, slotIdx) => {
           const u = G.players[ownerIdx].board[slotIdx];
           const slotKey = `unit-${ownerIdx}-${slotIdx}`;
@@ -2128,15 +2128,15 @@
           }
           return `
             <div data-empty-slot="${ownerIdx}:${slotIdx}"
-              class="relative min-h-[120px] sm:min-h-[136px] rounded-xl border border-dashed border-slate-700/70 bg-slate-900/40 flex flex-col items-center justify-center p-1.5 text-center transition ${isDeployingGeneral ? 'slot-deployable' : ''}">
-              <span class="text-[10px] sm:text-[11px] font-semibold text-slate-500">${SLOT_NAMES[slotIdx]}</span>
+              class="empty-slot-mobile relative min-h-[120px] sm:min-h-[136px] rounded-xl border border-dashed border-slate-700/70 bg-slate-900/40 flex flex-col items-center justify-center p-1.5 text-center transition ${isDeployingGeneral ? 'slot-deployable' : ''}">
+              <span class="slot-label-text text-[10px] sm:text-[11px] font-semibold text-slate-500">${SLOT_NAMES[slotIdx]}</span>
               ${isDeployingGeneral ? `<span class="mt-2 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold">點擊上陣</span>` : ''}
               ${deathGhostHtml}
               ${vfxHtml}
             </div>
           `;
         }).join('')}
-      </div>
+      </div></div>
     `;
   }
 
@@ -2159,7 +2159,7 @@
 
     return `
       <div data-hero-click="${pIdx}"
-        class="relative flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#141a26]/95 border ${canHitThisHero ? 'target-valid border-red-400' : G.activePlayer === pIdx ? 'border-amber-400/70 shadow-md' : 'border-slate-800'} transition">
+        class="mobile-player-bar relative flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#141a26]/95 border ${canHitThisHero ? 'target-valid border-red-400' : G.activePlayer === pIdx ? 'border-amber-400/70 shadow-md' : 'border-slate-800'} transition">
         ${vfxHtml}
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-xl flex items-center justify-center font-serif-tc font-black text-lg border ${f.badgeBg}">${f.name}</div>
@@ -2174,13 +2174,13 @@
               <div class="w-28 sm:w-40 h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
                 <div class="h-full transition-all duration-300 ${hpPct > 40 ? 'bg-gradient-to-r from-emerald-600 to-emerald-400' : 'bg-gradient-to-r from-red-700 to-rose-400'}" style="width:${hpPct}%"></div>
               </div>
-              <span class="text-xs font-extrabold ${p.hp <= 10 ? 'text-rose-400' : 'text-emerald-300'}">國力 ${p.hp}/${p.maxHp}</span>${p.defenseLinePending ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/60 font-bold">🛡️下回防線+1牌+1糧</span>` : p.defenseLineTriggered ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800/80 text-slate-400 border border-slate-700">🛡️防線已觸發</span>` : `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-950/70 text-sky-300 border border-sky-500/40" title="國力首次跌至≤20，下回合額外抽1牌+1臨時糧">🛡️防線≤20</span>`}
+              <span class="mobile-hp-text text-xs font-extrabold ${p.hp <= 10 ? 'text-rose-400' : 'text-emerald-300'}">國力 ${p.hp}/${p.maxHp}</span>${p.defenseLinePending ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/60 font-bold">🛡️下回防線+1牌+1糧</span>` : p.defenseLineTriggered ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800/80 text-slate-400 border border-slate-700">🛡️防線已觸發</span>` : `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-950/70 text-sky-300 border border-sky-500/40" title="國力首次跌至≤20，下回合額外抽1牌+1臨時糧">🛡️防線≤20</span>`}
             </div>
           </div>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3 text-xs">
-          <div class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 font-bold">
+          <div class="mobile-resource-pill px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 font-bold">
             🌾 糧草 ${p.food}/${p.maxFood}${(p.foodCap && p.foodCap > MAX_FOOD_CAP) ? ` <span class="text-amber-300 text-[10px]">(上限${p.foodCap})</span>` : ''}${p.tempFood > 0 ? ` <span class="text-yellow-300">(+${p.tempFood}臨)</span>` : ''}
           </div>
           <div class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 border border-orange-500/35 text-orange-200 font-bold" title="糧倉：回合結束自動儲存未用完的普通糧草（上限 3），僅可用於謀略牌與主動技">
@@ -2206,7 +2206,7 @@
     }
 
     return `
-      <div class="flex gap-2 overflow-x-auto pb-2 pt-3 px-1 items-stretch">
+      <div class="mobile-hand-strip no-scrollbar flex gap-2 overflow-x-auto pb-2 pt-3 px-1 items-stretch">
         ${p.hand.map(c => {
           const playable = isMyTurn && canPlayCard(G, viewIdx, c);
           const selected = UI.selectedHandUid === c.uid;
@@ -2222,7 +2222,7 @@
                 <div class="flex items-center justify-between gap-1">
                   <span class="px-1.5 py-0.5 rounded-full text-[11px] font-black ${getTotalFood(p, c.type) >= c.cost ? 'bg-amber-400 text-slate-950' : 'bg-slate-700 text-rose-300'}">${c.cost}</span>
                   <div class="flex items-center gap-1">
-                    <button type="button" data-inspect-hand="${c.uid}" title="點擊查看完整說明" class="w-5 h-5 rounded-full bg-slate-800/90 hover:bg-amber-500 hover:text-slate-950 text-amber-200 text-[10px] font-bold flex items-center justify-center border border-amber-500/40">ⓘ</button>
+                    <button type="button" data-inspect-hand="${c.uid}" title="點擊查看完整說明" class="hand-info-btn w-5 h-5 rounded-full bg-slate-800/90 hover:bg-amber-500 hover:text-slate-950 text-amber-200 text-[10px] font-bold flex items-center justify-center border border-amber-500/40">ⓘ</button>
                     <span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
                   </div>
                 </div>
@@ -2235,7 +2235,7 @@
                   ${c.keywords.map(keywordBadgeHtml).join('')}
                 </div>
               </div>
-              <div class="mt-2.5 pt-1.5 border-t border-slate-700/70 flex items-center justify-between text-xs font-extrabold">
+              <div class="hand-stats-row mt-2.5 pt-1.5 border-t border-slate-700/70 flex items-center justify-between text-xs font-extrabold">
                 ${c.type === 'GENERAL'
                   ? `<span class="text-amber-300">⚔️${c.baseAtk}</span><span class="text-sky-300">${c.baseArmor ? `🛡️${c.baseArmor}` : ''}</span><span class="text-emerald-300">❤️${c.baseHp}</span>`
                   : `<span class="text-amber-200/90 text-[11px] font-semibold">${c.target === 'none' ? '點擊施放' : c.target === 'enemy_general' ? '指定敵將' : c.target === 'enemy_adjacent_pair' ? '指定相鄰敵將' : '指定友將'}</span>`}
@@ -2783,7 +2783,7 @@
               v3.7 • 糧草上限 ${MAX_FOOD_CAP}→10 + 糧倉 ${MAX_RESERVE_FOOD} • 防線≤20
             </span>
           </div>
-          <div class="flex items-center gap-1.5 sm:gap-2">
+          <div class="mobile-header-tools no-scrollbar flex items-center gap-1.5 sm:gap-2">
             <button type="button" data-action="open-guide" class="px-2.5 py-1 rounded-lg bg-indigo-950/80 hover:bg-indigo-900 text-xs text-indigo-100 border border-indigo-500/50">🎓 教學/FAQ</button>
             <button type="button" data-action="toggle-played-col" class="px-2.5 py-1 rounded-lg ${UI.showPlayedCol ? 'bg-amber-500/20 border-amber-400/60 text-amber-200' : 'bg-slate-800 border-slate-700 text-slate-200'} hover:bg-slate-700 text-xs border">🗂️ 出牌紀錄</button>
             <button type="button" data-action="toggle-theme" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-200 border border-amber-500/40">${UI.theme === 'dark' ? '🌙 深墨' : '☀️ 宣紙'}</button>
@@ -2801,8 +2801,8 @@
             ${renderPlayerBar(oppIdx, true)}
             ${renderBoardRow(oppIdx, true)}
 
-            <div class="px-3.5 py-2 rounded-xl bg-[#181f2e]/90 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs sm:text-sm text-amber-100 font-medium">${getActionHintText()}</span>
+            <div class="mobile-action-bar px-3.5 py-2 rounded-xl bg-[#181f2e]/90 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
+              <span class="action-hint-text text-xs sm:text-sm text-amber-100 font-medium">${getActionHintText()}</span>
               <div class="flex items-center gap-2 ml-auto">
                 ${selectedCard && selectedCard.type === 'TACTIC' && selectedCard.target === 'none' ? `
                   <button type="button" data-action="cast-selected-tactic" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">✨ 確認施放【${selectedCard.name}】</button>
