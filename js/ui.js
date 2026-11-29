@@ -4,7 +4,7 @@
   const {
     FACTIONS, FACTION_LIST, BOARD_SIZE, SLOT_NAMES, MAX_HAND_SIZE, MAX_FOOD_CAP, MAX_RESERVE_FOOD, MAX_SUB_FACTION_CARDS, SUB_FACTION_MAX_COST, DECK_SIZE, MAX_COPIES, getHandLimit,
     CARD_DB, STARTER_DECKS, RECOMMENDED_DECKS, buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots, saveDeckToSlot, deleteDeckSlot, validateDeck,
-    getDeckForFaction, saveCustomDeck, Sound, Stats, VFX, Profile,
+    getDeckForFaction, saveCustomDeck, Sound, Stats, VFX, Profile, Tutorial,
     isUnitSilenced, getUnitAtk, getUnitMaxAttacks, unitHasGuard, unitHasSnipe, isProtectedByAdjacentGuard, canUnitAttack, canUseActiveSkill, createGameState,
     getTotalFood, performMulligan, getValidAttackTargets, canPlayCard,
     playGeneral, playTactic, activateUnitSkill, resolvePendingPrompt, executeAttack, endTurn,
@@ -1066,7 +1066,7 @@
             endTurn(G);
             acted = false;
           } else {
-            acted = runAIStep(G);
+            acted = (G.isTutorial && Tutorial) ? Tutorial.runEnemyStep(G) : runAIStep(G);
           }
         } catch (err) {
           console.error('[AI Step Error]', err);
@@ -1089,6 +1089,59 @@
         }
       }, delay);
     }
+  }
+
+  function startInteractiveTutorial() {
+    if (!Tutorial) {
+      showToast('教學模組尚未載入', 'error');
+      return;
+    }
+    clearAiTimer();
+    closeModal();
+    UI.selectedHandUid = null;
+    UI.selectedAttackerSlot = null;
+    UI.mulliganSelected = new Set();
+    UI.promptSelected = new Set();
+    UI.hotseatPrivacyFor = null;
+    UI.G = Tutorial.createTutorialGameState();
+    UI.screen = 'GAME';
+    Sound.playTurn();
+    render();
+  }
+
+  function openTutorialWelcomeModal() {
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+    root.innerHTML = `
+      <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#141923] gold-border rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+          <div class="px-6 py-5 border-b border-amber-500/25 bg-[#1b2230] text-center">
+            <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-200 border border-amber-400/35 mb-2">
+              <span>v3.7 新手演武場</span>
+            </div>
+            <h2 class="font-serif-tc text-2xl font-black text-amber-300">歡迎來到《三國·謀定天下》</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
+              初次踏入三國戰場？用 2 分鐘互動實戰教學，親手學會部署排陣、相鄰護衛、糧倉施計與斬殺取勝！
+            </p>
+          </div>
+          <div class="p-6 space-y-3 text-xs sm:text-sm text-slate-200">
+            <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-1.5 leading-relaxed">
+              <div>🛡️ <b>五格排陣與護衛：</b>親手將武將部署至中軍，保護左右相鄰友軍</div>
+              <div>🌾 <b>糧草與糧倉調度：</b>體驗剩餘糧草自動屯入糧倉，並用糧倉打出謀略</div>
+              <div>⚔️ <b>突襲與直擊國力：</b>擊破敵陣後直取對手國力，將其降至 0 獲勝</div>
+            </div>
+            <div class="pt-2 flex flex-col gap-2.5">
+              <button type="button" data-action="start-tutorial" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg gold-glow transition">
+                ⚔️ 開始互動實戰教學（推薦新手）
+              </button>
+              <button type="button" data-action="dismiss-tutorial-welcome" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs sm:text-sm font-semibold transition">
+                我是老手，直接進入大廳（往後不再自動提示）
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function startNewMatch() {
@@ -1172,7 +1225,7 @@
             <ul class="list-disc pl-4 space-y-1 text-xs text-slate-300 leading-relaxed">
               <li>先手拿 3 張手牌（首回合不抽牌）；後手拿 4 張且第 1 回合正常抽 1 張牌。</li>
               <li>起手調度建議留下 <b>1～3 費武將</b>，確保前期能穩定鋪場。</li>
-              <li>第 1～5 回合每回合糧草 +1，第 6 回合起每 2 回合 +1，<b>上限為 8 糧</b>。</li>
+              <li>第 1～6 回合每回合糧草 +1，第 7 回合起偶數回合 +1，預設個人上限 <b>8 糧</b>（可透過《屯田積糧》擴充至 <b>10 糧</b>）。</li>
               <li>回合結束沒花完的普通糧草會自動存入「<b>糧倉</b>」（上限 3 點，李嚴在場上限 +1），供謀略牌與主動技使用。</li>
             </ul>
           </div>
@@ -1312,7 +1365,7 @@
           <div class="px-5 py-3.5 border-b border-amber-500/25 flex items-center justify-between bg-[#1b2230]">
             <div class="flex items-center gap-2">
               <h2 class="font-serif-tc text-xl font-bold text-amber-300">🎓 基本遊戲教學與 FAQ</h2>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">v3.4</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">v3.7</span>
             </div>
             <button type="button" data-close-modal="1" class="text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800">✕</button>
           </div>
@@ -1617,7 +1670,7 @@
         <div class="w-full max-w-4xl bg-[#131822]/92 ink-surface gold-border rounded-2xl shadow-2xl overflow-hidden backdrop-blur-xs">
           <div class="relative px-6 py-7 sm:py-9 text-center border-b border-amber-500/25 lobby-ink-hero">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium mb-3">
-              <span>完整規則 v3.6</span>
+              <span>完整規則 v3.7</span>
               <span>•</span>
               <span>1v1 策略卡牌對戰</span>
             </div>
@@ -1750,6 +1803,7 @@
 
             <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
               <div class="flex flex-wrap gap-2">
+                <button type="button" data-action="start-tutorial" class="px-3.5 py-2.5 rounded-xl bg-emerald-950/85 hover:bg-emerald-900 border border-emerald-500/55 text-emerald-100 text-sm font-semibold transition">🧭 互動新手教學</button>
                 <button type="button" data-action="open-guide" class="px-3.5 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-100 text-sm font-semibold transition">🎓 教學與 FAQ</button>
                 <button type="button" data-action="open-deckbuilder" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">🃏 組牌工坊</button>
                 <button type="button" data-action="open-compendium" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">📚 卡牌圖鑑</button>
@@ -2594,6 +2648,32 @@
 
   function renderGameOverOverlay() {
     const G = UI.G;
+    if (G && G.isTutorial) {
+      if (Tutorial) Tutorial.markCompleted();
+      return `
+        <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="bg-[#141923] gold-border rounded-2xl max-w-lg w-full p-6 text-center shadow-2xl">
+            <div class="text-4xl mb-2">🎓</div>
+            <h2 class="font-serif-tc text-2xl sm:text-3xl font-black text-amber-300">互動新手教學通關！</h2>
+            <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+              你已親手完成排陣護衛、屯糧入倉、武將交換、突襲進攻、糧倉施計與直擊國力！往後進入遊戲將不再自動彈出教學。
+            </p>
+            <div class="mt-4 p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-left text-xs text-slate-300 space-y-1.5 leading-relaxed">
+              <div>✅ <b>下一步建議：</b>在大廳挑選「蜀、魏、吳、群」任一勢力，先從「初級・新兵」AI 展開首場正式 1v1 對戰。</div>
+              <div>✅ <b>進階提示：</b>國力首次跌至 ≤ 20 會觸發「國力防線補償」（下回 +1 抽牌、+1 臨時糧草），記得靈活反擊！</div>
+            </div>
+            <div class="mt-5 flex flex-wrap justify-center gap-3">
+              <button type="button" data-action="back-lobby" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-sm shadow-lg gold-glow transition">
+                ⚔️ 進入大廳開始正式對戰
+              </button>
+              <button type="button" data-action="start-tutorial" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-sm transition">
+                🔄 重玩一次教學
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
     const title = G.winner === 'DRAW' ? '雙方平局！' : `${G.players[G.winner].name} 獲勝！`;
     const hl = (Stats && typeof Stats.computeHighlights === 'function') ? Stats.computeHighlights(G) : null;
     const highlightHtml = hl ? `
@@ -2700,7 +2780,7 @@
             ${G.mode === 'AI' ? `<span class="px-2 py-0.5 rounded bg-indigo-950/90 text-indigo-200 border border-indigo-500/40 text-xs font-bold">🧠 ${diffCfg.name}</span>` : ''}
             ${G.mode === 'ONLINE' ? `<span class="px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 text-xs font-bold">🌐 房號 ${UI.onlineRoomCode}（${UI.onlineRole === 'HOST' ? '房主' : '客軍'}）</span>${UI.onlineReconnecting ? `<span class="px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-400/60 text-xs font-bold animate-pulse">🔄 自動重連中…</span>` : ''}` : ''}
             <span class="hidden md:inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
-              v3.6 • 糧草上限 ${MAX_FOOD_CAP}→10 + 糧倉 ${MAX_RESERVE_FOOD} • 防線≤20
+              v3.7 • 糧草上限 ${MAX_FOOD_CAP}→10 + 糧倉 ${MAX_RESERVE_FOOD} • 防線≤20
             </span>
           </div>
           <div class="flex items-center gap-1.5 sm:gap-2">
@@ -2717,6 +2797,7 @@
 
         <div class="flex-1 flex flex-col lg:flex-row gap-3 p-2.5 sm:p-4">
           <div class="flex-1 flex flex-col gap-2.5 min-w-0 battle-ink-bg p-2 sm:p-3 border border-amber-500/20 shadow-xl">
+            ${(G.isTutorial && Tutorial) ? Tutorial.renderCoachBanner(Tutorial.getCurrentStep(G, UI)) : ''}
             ${renderPlayerBar(oppIdx, true)}
             ${renderBoardRow(oppIdx, true)}
 
@@ -3032,6 +3113,7 @@
       const skillEvts = (UI.G && UI.G.animEvents) ? UI.G.animEvents.filter(a => a.kind === 'skill') : [];
       app.innerHTML = renderGame();
       dispatchVfxFromState(UI.G);
+      if (UI.G && UI.G.isTutorial && Tutorial) Tutorial.applySpotlight(Tutorial.getCurrentStep(UI.G, UI));
       if (tacticEvts.length > 0) showTacticShowcase(tacticEvts[tacticEvts.length - 1]);
       if (skillEvts.length > 0) showSkillShowcase(skillEvts[skillEvts.length - 1]);
       if (UI.G && UI.G.vfxEvents.length > 0) UI.G.vfxEvents = [];
@@ -3345,6 +3427,27 @@
     const actBtn = e.target.closest('[data-action]');
     if (actBtn) {
       const action = actBtn.getAttribute('data-action');
+      if (action === 'start-tutorial') {
+        startInteractiveTutorial();
+        return;
+      }
+      if (action === 'dismiss-tutorial-welcome') {
+        if (Tutorial) Tutorial.markCompleted();
+        closeModal();
+        showToast('已標記為老手，往後不再自動彈出教學（隨時可於大廳點擊重溫）', 'gold');
+        return;
+      }
+      if (action === 'skip-tutorial') {
+        if (Tutorial) Tutorial.markCompleted();
+        clearAiTimer();
+        UI.G = null;
+        UI.selectedHandUid = null;
+        UI.selectedAttackerSlot = null;
+        UI.screen = 'LOBBY';
+        render();
+        showToast('已跳過教學，隨時可於大廳點擊「🧭 互動新手教學」體驗', 'gold');
+        return;
+      }
       if (action === 'open-guide') { openGuideFaqModal(); return; }
       if (action === 'open-rules') { openRulebookModal(); return; }
       if (action === 'open-compendium') { openCompendiumModal(); return; }
@@ -3613,6 +3716,7 @@
       }
       if (action === 'end-turn' && UI.G) {
         const viewIdx = getViewingPlayerIdx();
+        if (UI.G.isTutorial && Tutorial) { const chk = Tutorial.checkActionAllowed(UI.G, UI, 'END_TURN'); if (!chk.ok) { Sound.playError(); showToast(chk.hint, 'gold'); return; } }
         if (UI.G.phase === 'MAIN' && UI.G.activePlayer === viewIdx && !UI.G.players[viewIdx].isAI) {
           UI.selectedHandUid = null;
           UI.selectedAttackerSlot = null;
@@ -3639,6 +3743,7 @@
     const handEl = e.target.closest('[data-hand-card]');
     if (handEl) {
       const uid = Number(handEl.getAttribute('data-hand-card'));
+      if (G.isTutorial && Tutorial) { const chk = Tutorial.checkActionAllowed(G, UI, 'HAND_CARD', { uid }); if (!chk.ok) { Sound.playError(); showToast(chk.hint, 'gold'); return; } }
       const card = G.players[viewIdx].hand.find(c => c.uid === uid);
       if (!card) return;
       if (!canPlayCard(G, viewIdx, card)) {
@@ -3672,6 +3777,7 @@
     if (emptyEl && UI.selectedHandUid !== null) {
       const [ownerStr, slotStr] = emptyEl.getAttribute('data-empty-slot').split(':');
       const owner = Number(ownerStr), slot = Number(slotStr);
+      if (G.isTutorial && Tutorial) { const chk = Tutorial.checkActionAllowed(G, UI, 'DEPLOY_SLOT', { slot }); if (!chk.ok) { Sound.playError(); showToast(chk.hint, 'gold'); return; } }
       if (owner === viewIdx) {
         const card = G.players[viewIdx].hand.find(c => c.uid === UI.selectedHandUid);
         if (card && card.type === 'GENERAL') {
@@ -3706,6 +3812,7 @@
             else if (slot > 0 && eb[slot - 1] && eb[slot]) resolvedTarget = slot - 1;
           }
           if (resolvedTarget !== null) {
+            if (G.isTutorial && Tutorial) { const chk = Tutorial.checkActionAllowed(G, UI, 'CAST_ON_ALLY', { owner, slot: resolvedTarget }); if (!chk.ok) { Sound.playError(); showToast(chk.hint, 'gold'); return; } }
             if (G.mode === 'ONLINE' && UI.onlineRole === 'GUEST') {
               UI.selectedHandUid = null;
               sendGuestAction('PLAY_TACTIC', { cardUid: card.uid, targetSlot: resolvedTarget });
@@ -3723,6 +3830,7 @@
       if (UI.selectedAttackerSlot !== null && owner !== viewIdx) {
         const valid = getValidAttackTargets(G, viewIdx, UI.selectedAttackerSlot);
         if (valid.slots.includes(slot)) {
+          if (G.isTutorial && Tutorial) { const chk = Tutorial.checkActionAllowed(G, UI, 'ATTACK_UNIT', { owner, slot }); if (!chk.ok) { Sound.playError(); showToast(chk.hint, 'gold'); return; } }
           const atkSlot = UI.selectedAttackerSlot;
           UI.selectedAttackerSlot = null;
           if (G.mode === 'ONLINE' && UI.onlineRole === 'GUEST') {
@@ -3745,6 +3853,7 @@
       }
       if (owner === viewIdx) {
         const u = G.players[viewIdx].board[slot];
+        if (G.isTutorial && Tutorial) { const chk = Tutorial.checkActionAllowed(G, UI, 'SELECT_UNIT', { owner, slot }); if (!chk.ok) { Sound.playError(); showToast(chk.hint, 'gold'); return; } }
         if (canUnitAttack(u, G) || canUseActiveSkill(G, viewIdx, slot)) {
           UI.selectedHandUid = null;
           UI.selectedAttackerSlot = UI.selectedAttackerSlot === slot ? null : slot;
@@ -3767,6 +3876,7 @@
         const valid = getValidAttackTargets(G, viewIdx, UI.selectedAttackerSlot);
         if (valid.canHitHero) {
           const atkSlot = UI.selectedAttackerSlot;
+          if (G.isTutorial && Tutorial) { const chk = Tutorial.checkActionAllowed(G, UI, 'ATTACK_HERO', { owner: targetOwner }); if (!chk.ok) { Sound.playError(); showToast(chk.hint, 'gold'); return; } }
           UI.selectedAttackerSlot = null;
           if (G.mode === 'ONLINE' && UI.onlineRole === 'GUEST') {
             sendGuestAction('ATTACK', { attackerSlot: atkSlot, targetType: 'HERO', targetSlot: null });
@@ -3829,4 +3939,7 @@
   }
 
   render();
+  if (Tutorial && Tutorial.shouldAutoSpawn()) {
+    openTutorialWelcomeModal();
+  }
 })(window);

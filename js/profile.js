@@ -149,7 +149,7 @@
   }
 
   function recordMatchResult(G, humanIdx = 0) {
-    if (!G || G.silent || G._profileRecorded) return [];
+    if (!G || G.silent || G._profileRecorded || G.isTutorial) return [];
     if (G.phase !== 'GAMEOVER') return [];
     G._profileRecorded = true;
 

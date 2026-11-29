@@ -311,3 +311,38 @@ body.theme-light .ach-toast-seal {
   border: 1.5px solid rgba(180, 83, 9, 0.85);
   color: #78350f;
 }
+
+/* ===== v3.7 互動新手教學引導與發光標記（深墨／宣紙雙主題） ===== */
+@keyframes sgTutorialPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px #facc15, 0 0 22px 4px rgba(250, 204, 21, 0.75);
+    transform: translateY(0);
+  }
+  50% {
+    box-shadow: 0 0 0 5px #fde047, 0 0 34px 8px rgba(250, 204, 21, 0.95);
+    transform: translateY(-2px);
+  }
+}
+
+.tutorial-spotlight {
+  position: relative;
+  z-index: 35 !important;
+  animation: sgTutorialPulse 1.15s infinite ease-in-out !important;
+  border-color: #fde047 !important;
+}
+
+.tutorial-coach-bar {
+  background: linear-gradient(90deg, rgba(20, 25, 38, 0.96) 0%, rgba(30, 38, 56, 0.94) 100%);
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+body.theme-light .tutorial-coach-bar {
+  background: linear-gradient(90deg, rgba(250, 243, 228, 0.97) 0%, rgba(242, 232, 210, 0.96) 100%);
+  border-color: rgba(180, 83, 9, 0.65);
+  box-shadow: 0 8px 20px rgba(68, 45, 18, 0.16);
+}
+
+body.theme-light .tutorial-coach-bar p {
+  color: #1f242d !important;
+}
