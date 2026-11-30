@@ -31,9 +31,9 @@
       text: '【龍吟】護衛。每回合限 1 次，當相鄰友軍發動普通攻擊後，使其本回合 +1 攻；若該友軍為「關羽」，改為抽 1 張牌。'
     },
     shu_weiyan: {
-      id: 'shu_weiyan', name: '魏延', type: 'GENERAL', faction: 'SHU', cost: 3, atk: 3, hp: 3, armor: 0,
-      keywords: [], icon: '⚔️', skillName: '狂骨',
-      text: '【狂骨】每當魏延造成傷害後（含防守反擊），回復自身 1 點生命（不超過上限）。'
+      id: 'shu_weiyan', name: '魏延', type: 'GENERAL', faction: 'SHU', cost: 3, atk: 3, hp: 4, armor: 0,
+      keywords: [], icon: '⚔️', skillName: '狂骨・子午奇謀',
+      text: '【狂骨】每當魏延造成傷害後（含防守反擊），回復自身 1 點生命；若魏延當時已為滿血，改為永久獲得 +1 攻（每回合最多觸發 1 次加攻）。【子午奇謀】登場：若部署於邊翼（1 號左翼或 5 號右翼），本回合獲得「突襲」，且本回合攻擊敵方國力時額外造成 1 點傷害（但自身承受 1 點反噬傷害）。'
     },
     shu_fazheng: {
       id: 'shu_fazheng', name: '法正', type: 'GENERAL', faction: 'SHU', cost: 3, atk: 2, hp: 4, armor: 0,
@@ -52,24 +52,24 @@
     },
     shu_zhaoyun: {
       id: 'shu_zhaoyun', name: '趙雲', type: 'GENERAL', faction: 'SHU', cost: 4, atk: 3, hp: 4, armor: 1,
-      keywords: ['COMBO', 'ARMOR'], icon: '🐉', skillName: '龍膽',
-      activeSkill: { name: '龍膽', cost: 1, desc: '本回合與下個敵方回合 +1 攻與 +1 臨時護甲' },
-      text: '【龍膽】主動(1糧)：本回合與下個敵方回合獲得 +1 攻與 +1 臨時護甲。'
+      keywords: ['COMBO', 'ARMOR'], icon: '🐉', skillName: '龍膽・七進七出',
+      activeSkill: { name: '七進七出', cost: 1, desc: '移動至任一空位或與友將換位，解除自身減益並本回合+1攻；若正面有敵將本回合獲破甲' },
+      text: '【龍膽】連擊。每回合首次攻擊後，趙雲獲得 +1 臨時護甲（1 大回合）。【七進七出】主動(1糧)：將趙雲移動至任一友方空位（或與一名友將互換位置），解除自身負面減益並本回合 +1 攻；若移動後正面有敵方武將，本回合獲得「破甲」。'
     },
     shu_zhangfei: {
       id: 'shu_zhangfei', name: '張飛', type: 'GENERAL', faction: 'SHU', cost: 4, atk: 4, hp: 4, armor: 0,
       keywords: ['RUSH'], icon: '🦁', skillName: '咆哮',
-      text: '【咆哮】登場：對敵方生命最高的護衛造成 3 傷（無護衛則對最高攻敵軍造成 2 傷）。'
+      text: '【咆哮】突襲。登場：對敵方正面（同號位）及其相鄰格的所有敵將造成 1 點傷害，並使其中攻擊力最高者下回合「無法攻擊」（若該三格皆空，改使敵方最高攻武將 -2 攻，持續 1 大回合）。'
     },
     shu_guanyu: {
-      id: 'shu_guanyu', name: '關羽', type: 'GENERAL', faction: 'SHU', cost: 5, atk: 5, hp: 5, armor: 0,
-      keywords: ['PIERCE', 'KILL'], icon: '🌙', skillName: '武聖',
-      text: '【武聖】破甲。斬殺：抽 1 張牌，並對敵方國力造成 1 點傷害。'
+      id: 'shu_guanyu', name: '關羽', type: 'GENERAL', faction: 'SHU', cost: 5, atk: 4, hp: 5, armor: 1,
+      keywords: ['ARMOR', 'PIERCE', 'KILL'], icon: '🌙', skillName: '武聖',
+      text: '【武聖】破甲。登場：若敵方場上有武將，對敵方攻擊力最高的武將造成 2 點傷害；斬殺：抽 1 張牌，對敵方國力造成 2 點傷害，並回復關羽 1 點生命。'
     },
     shu_machao: {
-      id: 'shu_machao', name: '馬超', type: 'GENERAL', faction: 'SHU', cost: 5, atk: 4, hp: 4, armor: 0,
-      keywords: ['RUSH', 'PIERCE'], icon: '🐎', skillName: '鐵騎',
-      text: '【鐵騎】突襲、破甲。攻擊護衛武將時，傷害 +1。'
+      id: 'shu_machao', name: '馬超', type: 'GENERAL', faction: 'SHU', cost: 5, atk: 5, hp: 4, armor: 0,
+      keywords: ['RUSH', 'PIERCE'], icon: '🐎', skillName: '鐵騎・神威',
+      text: '【鐵騎】突襲、破甲。攻擊敵方武將前，先使目標本回合陷入「臨時沉默」（封鎖其護衛、減傷、反傷與遺計效果再結算傷害）；若目標原為護衛，本次傷害 +1。【神威】馬超攻擊擊殺敵方武將時，將溢出傷害直接貫穿至敵方國力（單次上限 3 點）。'
     },
     shu_jiangwei: {
       id: 'shu_jiangwei', name: '姜維', type: 'GENERAL', faction: 'SHU', cost: 5, atk: 4, hp: 5, armor: 0,
@@ -383,7 +383,7 @@
     qun_lubu: {
       id: 'qun_lubu', name: '呂布', type: 'GENERAL', faction: 'QUN', cost: 7, atk: 6, hp: 6, armor: 0,
       keywords: ['RUSH', 'PIERCE', 'KILL'], icon: '🔱', skillName: '無雙',
-      text: '【無雙】突襲、破甲。斬殺：本回合可額外攻擊 1 次（每回合限 1 次），並對敵方國力造成 2 點傷害。'
+      text: '【無雙】突襲、破甲。斬殺：本回合可額外攻擊 1 次（每回合限 1 次），並對敵方國力造成 2 點傷害。【無謀】受到謀略牌造成的傷害 +1。'
     },
     qun_ertao: {
       id: 'qun_ertao', name: '二桃殺三士', type: 'TACTIC', faction: 'QUN', cost: 1, target: 'enemy_adjacent_pair', icon: '🍑',
@@ -599,7 +599,129 @@
       text: '對敵方所有武將造成 1 點傷害，並抽 1 張牌。',
       flavor: '「箭如飛蝗蔽天日，敵陣一時難立。」'
     }
+,
+    // ==========================================
+    // v3.8 新增九位武將 (EXPANSION)
+    // ==========================================
+    shu_huangyueying: {
+      id: 'shu_huangyueying', name: '黃月英', type: 'GENERAL', faction: 'SHU', cost: 3, atk: 2, hp: 4, armor: 0,
+      set: 'EXPANSION', keywords: [], icon: '⚙️', skillName: '集智・巧械',
+      text: '【集智】每當我方打出謀略牌時，往己方糧倉存入 1 點糧草並抽 1 張牌（每回合限 1 次）。【巧械】登場：若我方場上有「諸葛亮」，本回合我方打出的第一張謀略牌費用 -1（最低 0）並使黃月英獲得「帷幕」。'
+    },
+    shu_pangtong: {
+      id: 'shu_pangtong', name: '龐統', type: 'GENERAL', faction: 'SHU', cost: 5, atk: 3, hp: 4, armor: 1,
+      set: 'EXPANSION', keywords: ['ARMOR'], icon: '🔥', skillName: '連環・獻策',
+      activeSkill: { name: '連環', cost: 1, maxUses: 2, desc: '指定一名敵將施加「鐵索」（2大回合），受傷時左右相鄰敵將同步受 1 傷' },
+      text: '【連環】主動(1糧，每場限 2 次)：指定一名敵方武將施加「鐵索」（2 大回合）；每當該目標受到傷害時，其左右相鄰敵將同步承受 1 點濺射傷害。【獻策】登場：選擇敵方一名武將 -1 攻（2 大回合）並造成 2 點傷害，並同時施加「鐵索」；若場上有「諸葛亮」，額外抽 1 張牌。'
+    },
+    wei_zhenji: {
+      id: 'wei_zhenji', name: '甄姬', type: 'GENERAL', faction: 'WEI', cost: 3, atk: 2, hp: 4, armor: 0,
+      set: 'EXPANSION', keywords: ['SHROUD'], icon: '🌙', skillName: '傾城・傾國',
+      activeSkill: { name: '傾國', cost: 1, desc: '使敵方最高攻武將 -2 攻（1大回合）' },
+      text: '【傾城】帷幕。每當敵方武將被施加減攻效果時，使隨機一名友方武將獲得 +1 臨時護甲（每回合限 2 次）。【傾國】主動(1糧，每回合限 1 次)：使敵方最高攻武將 -2 攻（1 大回合）。'
+    },
+    wei_xunyu: {
+      id: 'wei_xunyu', name: '荀彧', type: 'GENERAL', faction: 'WEI', cost: 5, atk: 2, hp: 5, armor: 1,
+      set: 'EXPANSION', keywords: ['ARMOR'], icon: '📜', skillName: '王佐・驅虎',
+      activeSkill: { name: '驅虎', cost: 1, maxUses: 2, desc: '指定一名敵將對相鄰敵將造成等同自身攻擊力傷害（無相鄰則受2傷且-2攻2大回合）' },
+      text: '【王佐】登場：己方個人糧草上限 +1（最高 10）並往糧倉存入 1 點糧草；若場上有「曹操」，額外抽 1 張牌。【驅虎】主動(1糧，每場限 2 次)：指定一名敵將，使其對相鄰的另一名敵將造成等同於自身攻擊力的傷害（無相鄰敵將則改為對其造成 2 傷並 -2 攻 2 大回合）。'
+    },
+    wu_sunshangxiang: {
+      id: 'wu_sunshangxiang', name: '孫尚香', type: 'GENERAL', faction: 'WU', cost: 4, atk: 2, hp: 4, armor: 0,
+      set: 'EXPANSION', keywords: ['SNIPE'], icon: '🏹', skillName: '梟姬・結姻',
+      activeSkill: { name: '結姻', cost: 1, desc: '棄1張手牌(洗回牌庫)，自身與一名受傷友軍各回2血並本回合+1攻；若目標為蜀將額外抽1牌' },
+      text: '【梟姬】狙擊。每當我方打出謀略牌或對孫尚香施加正向增益時，孫尚香永久獲得 +1 攻（每回合限 1 次）。登場：若我方手牌 ≥ 5 張，本回合獲得「突襲」。【結姻】主動(1糧，每回合限 1 次)：棄 1 張手牌（洗回牌庫），使自身與一名受傷友方武將各回復 2 點生命並本回合 +1 攻；若目標為蜀武將，額外抽 1 張牌。'
+    },
+    wu_lusu: {
+      id: 'wu_lusu', name: '魯肅', type: 'GENERAL', faction: 'WU', cost: 4, atk: 2, hp: 5, armor: 1,
+      set: 'EXPANSION', keywords: ['ARMOR'], icon: '🤝', skillName: '好施・締盟',
+      activeSkill: { name: '締盟', cost: 1, maxUses: 2, desc: '棄1張手牌(洗回牌庫)，迫敵隨機棄1牌並抽1牌；棄謀略牌則敵失1糧倉' },
+      text: '【好施】登場：雙方各抽 1 張牌；若結算後我方手牌數 > 敵方，往己方糧倉存入 1 點糧草並使相鄰友軍 +1/+1。【締盟】主動(1糧，每場限 2 次)：棄 1 張手牌（洗回牌庫），迫使敵方隨機棄 1 張手牌並抽 1 張牌；若我方棄置謀略牌，敵方額外失去 1 點糧倉。'
+    },
+    qun_hetaihou: {
+      id: 'qun_hetaihou', name: '何太后', type: 'GENERAL', faction: 'QUN', cost: 2, atk: 1, hp: 3, armor: 0,
+      set: 'EXPANSION', keywords: [], icon: '🧪', skillName: '鴆毒・戚亂',
+      activeSkill: { name: '戚亂', cost: 1, maxUses: 2, desc: '二選一：①耗3國力對全中毒敵將造1傷並抽1牌(擊殺回2國力) ②耗1國力對敵將施毒' },
+      text: '【鴆毒】登場：對指定敵方武將施加「中毒」（每回合扣 1 血且攻擊力 -1，持續 2 回合）。【戚亂】主動(1糧，每場限 2 次)：1. 消耗己方 3 點國力，對所有「中毒」敵將造成 1 點傷害並抽 1 張牌，若擊殺目標，回復己方國力 2 點；2. 消耗己方 1 點國力，對指定敵方武將施加「中毒」（不能疊加）。'
+    },
+    qun_zhangxiu: {
+      id: 'qun_zhangxiu', name: '張繡', type: 'GENERAL', faction: 'QUN', cost: 5, atk: 4, hp: 4, armor: 0,
+      set: 'EXPANSION', keywords: ['RUSH', 'SNIPE'], icon: '🔱', skillName: '雄亂',
+      activeSkill: { name: '雄亂', cost: 1, maxUses: 1, desc: '本回合封鎖敵方全體護衛與主動技，自身+2攻；回合結束後自身陷入永久沉默' },
+      text: '【雄亂】突襲、狙擊。主動(1糧，每場限 1 次)：本回合封鎖敵方所有武將的「護衛」與主動技，自身 +2 攻，但回合結束後自身陷入永久沉默。'
+    },
+    qun_liru: {
+      id: 'qun_liru', name: '李儒', type: 'GENERAL', faction: 'QUN', cost: 4, atk: 2, hp: 4, armor: 0,
+      set: 'EXPANSION', keywords: [], icon: '☠️', skillName: '滅計・輔虐',
+      text: '【滅計】登場：查看敵方隨機 2 張手牌，指定其中 1 張謀略牌使其費用 +2（2 大回合；若無謀略牌則使敵最高攻中毒 2 回合）。【輔虐】若場上有「董卓」，李儒獲得「帷幕」，且董卓發動【暴政】或【酒池】時國力消耗 -1。'
+    }
+
   };
+
+
+  // v3.8: 基本版 (BASIC) 與擴展版 (EXPANSION) 卡池分級
+  // 確保所有預設起手卡組 (STARTER_DECKS) 皆為基本版，進階機制、勢力精銳兵種與 v3.8 新武將歸入擴展版
+  const EXPANSION_CARD_IDS = new Set([
+    // v3.8 九位新武將
+    'shu_huangyueying', 'shu_pangtong', 'wei_zhenji', 'wei_xunyu',
+    'wu_sunshangxiang', 'wu_lusu', 'qun_hetaihou', 'qun_zhangxiu', 'qun_liru',
+    // v3.6 勢力精銳兵種
+    'shu_baier', 'shu_wudang', 'wei_qingzhou', 'wei_hubao', 'wu_jinfan', 'wu_danyang',
+    // 進階連動／高複雜度武將與謀略
+    'shu_liushan', 'shu_masu', 'shu_liyan', 'shu_menghuo', 'shu_liubei',
+    'wei_yujin', 'wei_lidian', 'wei_zhonghui', 'wei_simayi', 'wei_dengai',
+    'wu_dingfeng', 'wu_guyong', 'wu_xiaoqiao', 'wu_zhangzhao', 'wu_xusheng', 'wu_luxun',
+    'qun_jiling', 'qun_jushou', 'qun_jiaxu', 'qun_zhangjiao', 'qun_gaoshun', 'qun_yuanshu',
+    'qun_pofuchenzhou', 'neu_fudichouxin', 'neu_tuntian'
+  ]);
+
+  Object.values(CARD_DB).forEach(c => {
+    if (c.token) {
+      c.set = 'BASIC';
+    } else if (!c.set) {
+      c.set = EXPANSION_CARD_IDS.has(c.id) ? 'EXPANSION' : 'BASIC';
+    }
+  });
+
+  function isBasicCard(cardOrId) {
+    const c = typeof cardOrId === 'string' ? CARD_DB[cardOrId] : cardOrId;
+    return Boolean(c && c.set !== 'EXPANSION');
+  }
+
+  function buildBasicDeckForFaction(faction) {
+    // 優先使用該勢力全基本版卡池自動構築穩定 30 張基本卡組
+    const pool = Object.values(CARD_DB).filter(c => !c.token && c.set === 'BASIC' && (c.faction === faction || c.faction === 'NEU'));
+    const facGenerals = pool.filter(c => c.faction === faction && c.type === 'GENERAL').sort((a, b) => a.cost - b.cost);
+    const facTactics = pool.filter(c => c.faction === faction && c.type === 'TACTIC').sort((a, b) => a.cost - b.cost);
+    const neuCards = pool.filter(c => c.faction === 'NEU').sort((a, b) => a.cost - b.cost);
+    const deck = [];
+    const counts = {};
+    const add = (id) => {
+      if (deck.length >= DECK_SIZE) return false;
+      if ((counts[id] || 0) >= MAX_COPIES) return false;
+      counts[id] = (counts[id] || 0) + 1;
+      deck.push(id);
+      return true;
+    };
+    // 1. 先塞入各費基本武將（低中費各 2 張，高費各 1 張）
+    for (const c of facGenerals) {
+      add(c.id);
+      if (c.cost <= 4) add(c.id);
+    }
+    // 2. 塞入基本謀略牌
+    for (const c of facTactics) {
+      add(c.id);
+      if (c.cost <= 3 && deck.length < 26) add(c.id);
+    }
+    // 3. 補齊中立基本牌或高費第 2 張
+    for (const c of neuCards) {
+      add(c.id);
+    }
+    for (const c of facGenerals) add(c.id);
+    for (const c of facTactics) add(c.id);
+    for (const c of neuCards) add(c.id);
+    return deck.slice(0, DECK_SIZE);
+  }
 
   const STARTER_DECKS = {
     SHU: [
@@ -943,6 +1065,9 @@
   global.Sanguo = global.Sanguo || {};
   Object.assign(global.Sanguo, {
     CARD_DB,
+    EXPANSION_CARD_IDS,
+    isBasicCard,
+    buildBasicDeckForFaction,
     STARTER_DECKS,
     RECOMMENDED_DECKS,
     buildRandomLegalDeck,

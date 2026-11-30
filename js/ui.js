@@ -3,7 +3,7 @@
 
   const {
     FACTIONS, FACTION_LIST, BOARD_SIZE, SLOT_NAMES, MAX_HAND_SIZE, MAX_FOOD_CAP, MAX_RESERVE_FOOD, MAX_SUB_FACTION_CARDS, SUB_FACTION_MAX_COST, DECK_SIZE, MAX_COPIES, getHandLimit,
-    CARD_DB, STARTER_DECKS, RECOMMENDED_DECKS, buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots, saveDeckToSlot, deleteDeckSlot, validateDeck,
+    CARD_DB, isBasicCard, buildBasicDeckForFaction, STARTER_DECKS, RECOMMENDED_DECKS, buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots, saveDeckToSlot, deleteDeckSlot, validateDeck,
     getDeckForFaction, saveCustomDeck, Sound, Stats, VFX, Profile, Tutorial,
     isUnitSilenced, getUnitAtk, getUnitMaxAttacks, unitHasGuard, unitHasSnipe, isProtectedByAdjacentGuard, canUnitAttack, canUseActiveSkill, createGameState,
     getTotalFood, performMulligan, getValidAttackTargets, canPlayCard,
@@ -38,6 +38,9 @@
     dbDeckName: '',
     compFaction: 'ALL',
     compType: 'ALL',
+    compSet: 'ALL',
+    dbSet: 'ALL',
+    aiBasicOnly: false,
     guideTab: 'TUTORIAL',
     profileTab: 'ACHIEVEMENTS',
     onlineRole: null,
@@ -1117,7 +1120,7 @@
         <div class="bg-[#141923] gold-border rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
           <div class="px-6 py-5 border-b border-amber-500/25 bg-[#1b2230] text-center">
             <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-200 border border-amber-400/35 mb-2">
-              <span>v3.7 新手演武場</span>
+              <span>v3.8 新手演武場</span>
             </div>
             <h2 class="font-serif-tc text-2xl font-black text-amber-300">歡迎來到《三國·謀定天下》</h2>
             <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
@@ -1162,7 +1165,12 @@
     } else {
       p0CustomDeck = getDeckForFaction(UI.p0Faction);
     }
-    const p1Deck = UI.lobbyMode === 'AI' ? buildRandomLegalDeck(UI.p1Faction) : getDeckForFaction(UI.p1Faction);
+    if (UI.lobbyMode === 'AI' && UI.aiBasicOnly && UI.selectedSavedSlot === null && !UI.selectedRecommendedFaction) {
+      p0CustomDeck = buildBasicDeckForFaction(UI.p0Faction);
+    }
+    const p1Deck = UI.lobbyMode === 'AI'
+      ? (UI.aiBasicOnly ? buildBasicDeckForFaction(UI.p1Faction) : buildRandomLegalDeck(UI.p1Faction))
+      : getDeckForFaction(UI.p1Faction);
     UI.G = createGameState({
       mode: UI.lobbyMode,
       p0Faction: UI.p0Faction,
@@ -1258,7 +1266,17 @@
           </div>
         </div>
       </div>
-    `;
+    
+        <div class="p-3.5 rounded-xl bg-slate-900/95 border border-amber-500/35 space-y-2">
+          <div class="text-amber-300 font-bold text-sm">📜 進階規則手冊速查（已融合至教學）</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-300 leading-relaxed">
+            <div><b class="text-amber-200">🌾 v3.8 糧草自動成長：</b>回合自動成長為 <span class="text-amber-300 font-bold">1→2→3→4→5→5→6→6→7→7→8</span>；個人糧草上限初始 8，可透過《屯田積糧》或荀彧【王佐】擴充至最高 10。</div>
+            <div><b class="text-amber-200">🛡️ 國力防線與動態手牌：</b>國力 21–30 手牌上限 8 張、11–20 降至 6 張、≤10 降至 4 張；國力首次跌至 ≤20 時，下回合觸發防線補償（額外 +1 牌與 +1 臨時糧）。</div>
+            <div><b class="text-amber-200">⚔️ 傷害與狀態結算：</b>只有「普通攻擊」可被護甲／臨時護甲抵銷；謀略、技能、灼燒與中毒皆無視護甲。<b>中毒</b>每回合扣 1 血且攻擊力 -1（不可疊加）；<b>鐵索</b>受傷時左右相鄰敵將同步受 1 傷。</div>
+            <div><b class="text-amber-200">🌱 基本版與擴展版：</b>卡池分為「基本版（76 張）」與「擴展版（40 張）」，新手可在大廳勾選「僅用基本版卡牌對戰 AI」，副陣營外掛上限維持 10 張且費用 ≤ 4。</div>
+          </div>
+        </div>
+`;
 
     const faqHtml = `
       <div class="space-y-3 text-xs sm:text-sm">
@@ -1364,14 +1382,14 @@
         <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full mobile-modal-box max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
           <div class="px-5 py-3.5 border-b border-amber-500/25 flex items-center justify-between bg-[#1b2230]">
             <div class="flex items-center gap-2">
-              <h2 class="font-serif-tc text-xl font-bold text-amber-300">🎓 基本遊戲教學與 FAQ</h2>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">v3.7</span>
+              <h2 class="font-serif-tc text-xl font-bold text-amber-300">🎓 規則教學與 FAQ</h2>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">v3.8</span>
             </div>
             <button type="button" data-close-modal="1" class="mobile-modal-close text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 flex items-center justify-center">✕</button>
           </div>
           <div class="px-5 py-2.5 bg-[#101520] border-b border-slate-800 flex gap-2">
             <button type="button" data-guide-tab="TUTORIAL" class="px-4 py-1.5 rounded-lg text-xs font-bold border transition ${isTut ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'}">
-              📖 基本遊戲教學
+              📖 遊戲教學與完整規則
             </button>
             <button type="button" data-guide-tab="FAQ" class="px-4 py-1.5 rounded-lg text-xs font-bold border transition ${!isTut ? 'bg-indigo-500 text-white border-indigo-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'}">
               ❓ 常見問題 FAQ
@@ -1488,10 +1506,12 @@
     const root = document.getElementById('modal-root');
     const fac = UI.compFaction || 'ALL';
     const typ = UI.compType || 'ALL';
+    const cSet = UI.compSet || 'ALL';
 
     const allCards = Object.values(CARD_DB).filter(c => {
       if (fac !== 'ALL' && c.faction !== fac) return false;
       if (typ !== 'ALL' && c.type !== typ) return false;
+      if (cSet !== 'ALL' && (c.set || 'BASIC') !== cSet) return false;
       return true;
     }).sort((a, b) => {
       const fOrder = { SHU: 0, WEI: 1, WU: 2, QUN: 3, NEU: 4 };
@@ -1531,7 +1551,8 @@
               `).join('')}
             </div>
             <div class="flex gap-1.5">
-              ${typeTabs.map(t => `
+              <div class="flex gap-1.5 flex-wrap">${[{id:'ALL',label:'全部版本'},{id:'BASIC',label:'🌱 基本版'},{id:'EXPANSION',label:'✨ 擴展版'}].map(s => `<button type="button" data-comp-set="${s.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${(UI.compSet||'ALL')===s.id ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}">${s.label}</button>`).join('')}</div>
+${typeTabs.map(t => `
                 <button type="button" data-comp-type="${t.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${typ === t.id ? 'bg-indigo-500 text-white border-indigo-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'}">${t.label}</button>
               `).join('')}
             </div>
@@ -1670,7 +1691,7 @@
         <div class="w-full max-w-4xl bg-[#131822]/92 ink-surface gold-border rounded-2xl shadow-2xl overflow-hidden backdrop-blur-xs">
           <div class="relative px-6 py-7 sm:py-9 text-center border-b border-amber-500/25 lobby-ink-hero">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium mb-3">
-              <span>完整規則 v3.7</span>
+              <span>完整規則 v3.8</span>
               <span>•</span>
               <span>1v1 策略卡牌對戰</span>
             </div>
@@ -1724,6 +1745,16 @@
                       ${d.name}
                     </button>
                   `).join('')}
+                </div>
+                <div class="mt-2.5 pt-2.5 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" data-toggle-ai-basic="1"
+                    class="flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition ${UI.aiBasicOnly
+                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400/50'
+                      : 'bg-slate-950/70 border-slate-700 text-slate-300 hover:border-emerald-400/60'}">
+                    <span>${UI.aiBasicOnly ? '✅' : '⬜'}</span>
+                    <span>🌱 僅使用基本版卡牌對戰（新手推薦）</span>
+                  </button>
+                  <span class="text-[11px] text-slate-400">${UI.aiBasicOnly ? 'AI 將只使用基本版卡組（我方未選自訂卡組時亦自動套用基本版）' : '目前為完整卡池（含擴展版與 v3.8 九位新武將）'}</span>
                 </div>
               </div>
             ` : ''}
@@ -1804,11 +1835,10 @@
             <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
               <div class="flex flex-wrap gap-2">
                 <button type="button" data-action="start-tutorial" class="px-3.5 py-2.5 rounded-xl bg-emerald-950/85 hover:bg-emerald-900 border border-emerald-500/55 text-emerald-100 text-sm font-semibold transition">🧭 互動新手教學</button>
-                <button type="button" data-action="open-guide" class="px-3.5 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-100 text-sm font-semibold transition">🎓 教學與 FAQ</button>
+                <button type="button" data-action="open-guide" class="px-3.5 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-100 text-sm font-semibold transition">🎓 規則教學與 FAQ</button>
                 <button type="button" data-action="open-deckbuilder" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">🃏 組牌工坊</button>
                 <button type="button" data-action="open-compendium" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">📚 卡牌圖鑑</button>
                 <button type="button" data-action="open-profile" class="px-3.5 py-2.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">🏆 成就藏館${Profile ? ` (${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length})` : ''}</button>
-                <button type="button" data-action="open-rules" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">📜 規則手冊</button>
                 <button type="button" data-action="toggle-theme" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">${UI.theme === 'dark' ? '🌙 深墨夜戰' : '☀️ 宣紙水墨'}</button>
                 <button type="button" data-action="toggle-mute" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">${Sound.muted ? '🔇 靜音' : '🔊 音效'}</button>
               </div>
@@ -2186,7 +2216,7 @@
           <div class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 border border-orange-500/35 text-orange-200 font-bold" title="糧倉：回合結束自動儲存未用完的普通糧草（上限 3），僅可用於謀略牌與主動技">
             🏯 糧倉 ${p.reserveFood || 0}/${p.board.some(u => u && u.id === 'shu_liyan' && !isUnitSilenced(u)) ? MAX_RESERVE_FOOD + 1 : MAX_RESERVE_FOOD}
           </div>
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-200"><span class="ink-card-back inline-block w-4 h-5 rounded-xs shrink-0"></span><span>牌庫 <b>${p.deck.length}</b></span></div>${isOpponent && p.hand.length > 0 ? `<div class="hidden sm:flex items-center -space-x-1.5 px-1" title="敵方手牌（${p.hand.length}張）">${Array.from({ length: Math.min(6, p.hand.length) }).map(() => `<span class="ink-card-back inline-block w-4 h-6 rounded-xs"></span>`).join('')}</div>` : ''}
+          <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-amber-500/35 text-slate-200" title="已裝備卡背與剩餘牌庫張數"><span class="ink-card-back battle-deck-stack ${(Profile && Profile.getEquippedCardBack && Profile.getEquippedCardBack().previewClass) || 'cb-preview-default'}"></span><div class="leading-tight"><div class="text-[10px] text-amber-300/80">牌庫</div><div class="text-sm font-black">${p.deck.length}</div></div></div>${isOpponent && p.hand.length > 0 ? `<div class="flex items-center -space-x-2.5 px-1.5 py-0.5" title="敵方手牌（${p.hand.length}張）">${Array.from({ length: Math.min(6, p.hand.length) }).map(() => `<span class="ink-card-back opp-hand-cardback ${(Profile && Profile.getEquippedCardBack && Profile.getEquippedCardBack().previewClass) || 'cb-preview-default'} inline-block shrink-0"></span>`).join('')}</div>` : ''}
           <div class="px-2.5 py-1.5 rounded-lg border ${p.hand.length > getHandLimit(p.hp) ? 'bg-rose-950/90 border-rose-500 text-rose-200 animate-pulse' : 'bg-slate-800/90 border-slate-700 text-slate-200'}" title="手牌上限隨國力遞減：21-30國力=8張、11-20=6張、1-10=4張">
             🃏 手牌 <b>${p.hand.length}</b>/${getHandLimit(p.hp)}
           </div>
@@ -2213,7 +2243,7 @@
           const f = FACTIONS[c.faction];
           return `
             <div data-hand-card="${c.uid}" role="button" tabindex="0"
-              class="hand-card ink-card-hand text-left w-[124px] sm:w-[136px] shrink-0 rounded-xl p-2.5 border flex flex-col justify-between bg-gradient-to-b from-[#1e2433]/95 to-[#121620]/95 ${selected
+              class="hand-card ink-card-hand ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} text-left w-[128px] sm:w-[140px] shrink-0 rounded-xl p-2.5 border flex flex-col justify-between ${selected
                 ? 'selected border-amber-400'
                 : playable
                 ? 'border-amber-500/60 shadow-md cursor-pointer'
@@ -2222,7 +2252,7 @@
                 <div class="flex items-center justify-between gap-1">
                   <span class="px-1.5 py-0.5 rounded-full text-[11px] font-black ${getTotalFood(p, c.type) >= c.cost ? 'bg-amber-400 text-slate-950' : 'bg-slate-700 text-rose-300'}">${c.cost}</span>
                   <div class="flex items-center gap-1">
-                    <button type="button" data-inspect-hand="${c.uid}" title="點擊查看完整說明" class="hand-info-btn w-5 h-5 rounded-full bg-slate-800/90 hover:bg-amber-500 hover:text-slate-950 text-amber-200 text-[10px] font-bold flex items-center justify-center border border-amber-500/40">ⓘ</button>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${c.type === 'GENERAL' ? 'badge-type-general' : 'badge-type-tactic'}">${c.type === 'GENERAL' ? '⚔️武將' : '📜謀略'}</span><button type="button" data-inspect-hand="${c.uid}" title="點擊查看完整說明" class="hand-info-btn w-5 h-5 rounded-full bg-slate-800/90 hover:bg-amber-500 hover:text-slate-950 text-amber-200 text-[10px] font-bold flex items-center justify-center border border-amber-500/40">ⓘ</button>
                     <span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
                   </div>
                 </div>
@@ -2780,7 +2810,7 @@
             ${G.mode === 'AI' ? `<span class="px-2 py-0.5 rounded bg-indigo-950/90 text-indigo-200 border border-indigo-500/40 text-xs font-bold">🧠 ${diffCfg.name}</span>` : ''}
             ${G.mode === 'ONLINE' ? `<span class="px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 text-xs font-bold">🌐 房號 ${UI.onlineRoomCode}（${UI.onlineRole === 'HOST' ? '房主' : '客軍'}）</span>${UI.onlineReconnecting ? `<span class="px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-400/60 text-xs font-bold animate-pulse">🔄 自動重連中…</span>` : ''}` : ''}
             <span class="hidden md:inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
-              v3.7 • 糧草上限 ${MAX_FOOD_CAP}→10 + 糧倉 ${MAX_RESERVE_FOOD} • 防線≤20
+              v3.8 • 糧草上限 ${MAX_FOOD_CAP}→10 + 糧倉 ${MAX_RESERVE_FOOD} • 防線≤20
             </span>
           </div>
           <div class="mobile-header-tools no-scrollbar flex items-center gap-1.5 sm:gap-2">
@@ -2992,6 +3022,19 @@
     const cosmeticsTabHtml = `
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="space-y-3">
+          <div class="p-3.5 rounded-xl bg-sky-950/50 border border-sky-400/50">
+            <div class="text-sky-200 font-bold text-sm mb-1">🛡️ 什麼是「臨時護甲」？與基礎護甲有什麼不同？</div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              <b>臨時護甲</b>是由技能或謀略（如《空城計》、甄姬【傾城】、曹仁【據守】）附加的限時護甲值，會直接疊加在武將當前的護甲數字上。受到<b>普通攻擊</b>時會先消耗護甲抵銷傷害；當持續回合到期時，未消耗完的臨時護甲會自動消失（保留原本的基礎護甲）。請注意：與基礎護甲相同，臨時護甲<b>無法抵銷謀略牌、主動技、灼燒或中毒傷害</b>，也會被「破甲」或「驅散增益」移除。
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
+            <div class="text-amber-300 font-bold text-sm mb-1">🌱 「基本版」與「擴展版」卡牌有何差別？</div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <b>基本版</b>收錄各勢力最直覺的核心武將與基礎謀略（共 76 張），適合剛入門熟悉站位、護衛與糧倉節奏；<b>擴展版</b>則加入勢力精銳兵種、進階連鎖機制與 v3.8 九位新武將（共 40 張）。在大廳 AI 區域勾選「僅使用基本版卡牌對戰」即可先從純基本版環境練習。
+            </p>
+          </div>
+
           <h3 class="font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">🎴 水墨卡背（點擊裝備）</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${Profile.CARD_BACKS.map(cb => {
@@ -3293,6 +3336,12 @@
     const compTyp = e.target.closest('[data-comp-type]');
     if (compTyp) {
       UI.compType = compTyp.getAttribute('data-comp-type');
+      openCompendiumModal(); return; }
+      const compSetBtn = e.target.closest('[data-comp-set]');
+      if (compSetBtn) { UI.compSet = compSetBtn.getAttribute('data-comp-set'); openCompendiumModal(); return; }
+      const toggleAiBasicBtn = e.target.closest('[data-toggle-ai-basic]');
+      if (toggleAiBasicBtn) { UI.aiBasicOnly = !UI.aiBasicOnly; render(); return; }
+      if (false) {
       openCompendiumModal();
       return;
     }
@@ -3449,7 +3498,7 @@
         return;
       }
       if (action === 'open-guide') { openGuideFaqModal(); return; }
-      if (action === 'open-rules') { openRulebookModal(); return; }
+      if (action === 'open-rules') { openGuideFaqModal('TUTORIAL'); return; }
       if (action === 'open-compendium') { openCompendiumModal(); return; }
       if (action === 'toggle-mute') { Sound.muted = !Sound.muted; render(); return; }
       if (action === 'toggle-theme') {

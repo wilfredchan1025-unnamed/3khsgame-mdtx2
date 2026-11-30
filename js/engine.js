@@ -128,12 +128,16 @@
     if (!unit) return 0;
     const blockBuffs = G ? isWanshaBlocking(G, unit.owner) : false;
     let total = unit.atk;
+    let hasPoison = false;
     for (const eff of unit.effects) {
       if (eff.type === 'atk_buff') {
         if (eff.val > 0 && blockBuffs) continue;
         total += eff.val;
+      } else if (eff.type === 'poison') {
+        hasPoison = true;
       }
     }
+    if (hasPoison) total -= 1;
     return Math.max(0, total);
   }
 
@@ -144,7 +148,18 @@
 
   function unitHasShroud(unit) {
     if (!unit || isUnitSilenced(unit)) return false;
-    return unit.keywords.includes('SHROUD') || unit.effects.some(e => e.type === 'shroud_buff');
+    return unit.keywords.includes('SHROUD') || Boolean(unit.liruBondedShroud) || unit.effects.some(e => e.type === 'shroud_buff');
+  }
+
+  function checkLiruDongzhuoBond(G, ownerIdx) {
+    const p = G.players[ownerIdx];
+    const hasDongzhuo = p.board.some(u => u && u.id === 'qun_dongzhuo' && !isUnitSilenced(u));
+    for (let s = 0; s < BOARD_SIZE; s++) {
+      const u = p.board[s];
+      if (u && u.id === 'qun_liru' && !isUnitSilenced(u)) {
+        u.liruBondedShroud = hasDongzhuo;
+      }
+    }
   }
 
   function getReserveFoodCap(G, pIdx) {
@@ -159,6 +174,7 @@
     if (card.type === 'TACTIC' && !p.tacticPlayedThisTurn) {
       const hasMasu = p.board.some(u => u && u.id === 'shu_masu' && !isUnitSilenced(u));
       if (hasMasu && cost > 1) cost = Math.max(1, cost - 1);
+      if (p.yueyingTacticDiscount) cost = Math.max(0, cost - 1);
     }
     return cost;
   }
@@ -197,6 +213,52 @@
     }
   }
 
+  function triggerZhenjiQingcheng(G, pIdx) {
+    const p = G.players[pIdx];
+    for (let s = 0; s < BOARD_SIZE; s++) {
+      const u = p.board[s];
+      if (u && u.id === 'wei_zhenji' && !isUnitSilenced(u) && (u.qingchengCountThisTurn || 0) < 2) {
+        const allySlots = [];
+        for (let k = 0; k < BOARD_SIZE; k++) { if (p.board[k]) allySlots.push(k); }
+        if (allySlots.length > 0) {
+          u.qingchengCountThisTurn = (u.qingchengCountThisTurn || 0) + 1;
+          const pick = allySlots[Math.floor(Math.random() * allySlots.length)];
+          applyEffect(G, pIdx, pick, { type: 'armor_buff', val: 1, halfTurns: 2, label: '傾城+1甲', _fromQingcheng: true });
+          pushVfx(G, `unit-${pIdx}-${pick}`, '🛡️+1甲(傾城)', 'text-sky-300');
+          addLog(G, `🌙【甄姬·傾城】感應敵方減攻，使【${p.board[pick].name}】獲得 +1 臨時護甲！`);
+        }
+      }
+    }
+  }
+
+  function triggerSunshangxiangXiaoji(G, pIdx, specificSlot = null) {
+    const p = G.players[pIdx];
+    for (let s = 0; s < BOARD_SIZE; s++) {
+      if (specificSlot !== null && s !== specificSlot) continue;
+      const u = p.board[s];
+      if (u && u.id === 'wu_sunshangxiang' && !isUnitSilenced(u) && !u.xiaojiUsedThisTurn) {
+        u.xiaojiUsedThisTurn = true;
+        if (!isWanshaBlocking(G, pIdx)) {
+          u.atk += 1;
+          pushVfx(G, `unit-${pIdx}-${s}`, '+1攻(梟姬)', 'text-emerald-300');
+          addLog(G, `🏹【孫尚香·梟姬】永久獲得 +1 攻擊力（目前 ${u.atk}）！`);
+        }
+      }
+    }
+  }
+
+  function triggerWeiyanKuanggu(G, ownerIdx, slotIdx) {
+    const u = G.players[ownerIdx].board[slotIdx];
+    if (!u || u.id !== 'shu_weiyan' || isUnitSilenced(u) || u.hp <= 0) return;
+    if (u.hp < u.maxHp) {
+      healUnit(G, ownerIdx, slotIdx, 1, '【魏延·狂骨】');
+    } else if (!u.kuangguAtkUsedThisTurn) {
+      u.kuangguAtkUsedThisTurn = true;
+      pushSkillAnim(G, ownerIdx, u, '狂骨', '滿血嗜戰！永久獲得 +1 攻擊力！', 'buff');
+      buffUnitStats(G, ownerIdx, slotIdx, 1, 0, '【魏延·狂骨】');
+    }
+  }
+
   function triggerSimayiFanshi(G, actorIdx) {
     const oppIdx = 1 - actorIdx;
     const opp = G.players[oppIdx];
@@ -229,6 +291,7 @@
 
   function unitHasGuard(unit) {
     if (!unit || isUnitSilenced(unit)) return false;
+    if (unit.effects.some(e => e.type === 'no_guard')) return false;
     return unit.keywords.includes('GUARD') || unit.effects.some(e => e.type === 'guard_buff');
   }
 
@@ -276,7 +339,28 @@
       if (!enemy.board.some(eu => eu !== null)) return false;
     }
     if (u.id === 'qun_dongzhuo') {
-      if (p.hp <= 2) return false;
+      const hasLiru = p.board.some(au => au && au.id === 'qun_liru' && !isUnitSilenced(au));
+      const hpCost = hasLiru ? 1 : 2;
+      if (p.hp <= hpCost) return false;
+    }
+    if (u.id === 'shu_pangtong' || u.id === 'wei_xunyu') {
+      if (!enemy.board.some(eu => eu && !unitHasShroud(eu))) return false;
+    }
+    if (u.id === 'wei_zhenji') {
+      if (!enemy.board.some(eu => eu !== null)) return false;
+    }
+    if (u.id === 'wu_sunshangxiang') {
+      if (p.hand.length === 0) return false;
+      const hasInjuredAlly = p.board.some((au, idx) => au && idx !== slotIdx && au.hp < au.maxHp);
+      if (!hasInjuredAlly) return false;
+    }
+    if (u.id === 'wu_lusu') {
+      if (p.hand.length === 0) return false;
+    }
+    if (u.id === 'qun_hetaihou') {
+      const canDetonate = p.hp > 3 && enemy.board.some(eu => eu && eu.effects.some(e => e.type === 'poison'));
+      const canPoison = p.hp > 1 && enemy.board.some(eu => eu && !unitHasShroud(eu) && !eu.effects.some(e => e.type === 'poison'));
+      if (!canDetonate && !canPoison) return false;
     }
     if (u.id === 'shu_liushan') {
       if (u.attacksUsed > 0) return false;
@@ -456,6 +540,9 @@
     u.atk = Math.max(0, u.atk + atkDelta);
     u.maxHp = Math.max(1, u.maxHp + hpDelta);
     u.hp = Math.max(1, u.hp + hpDelta);
+    if ((atkDelta > 0 || hpDelta > 0) && u.id === 'wu_sunshangxiang' && !isUnitSilenced(u)) {
+      triggerSunshangxiangXiaoji(G, ownerIdx, slotIdx);
+    }
     pushVfx(G, `unit-${ownerIdx}-${slotIdx}`, `${atkDelta >= 0 ? '+' : ''}${atkDelta}/${hpDelta >= 0 ? '+' : ''}${hpDelta}`, 'text-emerald-300');
     pushAnim(G, { kind: 'fx', fxType: 'buff', owner: ownerIdx, slot: slotIdx });
     if (sourceLabel) addLog(G, `${sourceLabel}使【${u.name}】獲得 ${atkDelta >= 0 ? '+' : ''}${atkDelta}/${hpDelta >= 0 ? '+' : ''}${hpDelta}。`);
@@ -486,12 +573,27 @@
       }
       normalized.turns = Math.max(1, Math.ceil(normalized.halfTurns / 2));
     }
+    if (normalized.type === 'poison') {
+      if (u.effects.some(e => e.type === 'poison')) {
+        return false; // 中毒不能疊加
+      }
+    }
     u.effects.push(normalized);
     if (normalized.type === 'armor_buff') u.armor += normalized.val;
     if (normalized.type === 'burn') pushAnim(G, { kind: 'fx', fxType: 'burn', owner: ownerIdx, slot: slotIdx });
-    if (normalized.type === 'poison') pushAnim(G, { kind: 'fx', fxType: 'poison', owner: ownerIdx, slot: slotIdx });
+    if (normalized.type === 'poison') {
+      pushAnim(G, { kind: 'fx', fxType: 'poison', owner: ownerIdx, slot: slotIdx });
+      triggerZhenjiQingcheng(G, 1 - ownerIdx);
+    }
     if (normalized.type === 'atk_buff' && normalized.val < 0 && !normalized._noWeiwu) {
       triggerCaocaoWeiwu(G, 1 - ownerIdx);
+      triggerZhenjiQingcheng(G, 1 - ownerIdx);
+    }
+    const isPosBuff = (normalized.type === 'atk_buff' && normalized.val > 0)
+      || (normalized.type === 'armor_buff' && normalized.val > 0)
+      || ['guard_buff', 'snipe_buff', 'combo_buff', 'pierce_buff', 'rush_buff', 'shroud_buff'].includes(normalized.type);
+    if (isPosBuff && u.id === 'wu_sunshangxiang' && !isUnitSilenced(u) && !normalized._noXiaoji) {
+      triggerSunshangxiangXiaoji(G, ownerIdx, slotIdx);
     }
     return true;
   }
@@ -590,9 +692,10 @@
     p.turnsTaken += 1;
     p.cardsPlayedThisTurn = 0;
     p.tacticPlayedThisTurn = false;
+    p.yueyingTacticDiscount = false;
 
-    // v3.6 food curve: 1->2->3->4->5->6->6->7->7->8 (T1-T6 +1 each turn; T7+ +1 on even turns T8, T10, T12...)
-    const shouldGrow = p.turnsTaken <= 6 || (p.turnsTaken % 2 === 0);
+    // v3.8 food curve: 1->2->3->4->5->5->6->6->7->7->8 (T1-T5 +1 each turn; T6+ +1 on odd turns T7, T9, T11...)
+    const shouldGrow = p.turnsTaken <= 5 || (p.turnsTaken % 2 === 1);
     const pFoodCap = typeof p.foodCap === 'number' ? p.foodCap : MAX_FOOD_CAP;
     if (global.Sanguo && global.Sanguo.Stats) { global.Sanguo.Stats.onTurnStart(G, pIdx); }
     if (shouldGrow && p.maxFood < pFoodCap) {
@@ -612,7 +715,7 @@
       for (let s = 0; s < BOARD_SIZE; s++) {
         const u = G.players[owner].board[s];
         if (u) {
-          u.ganglieUsedThisTurn = false;
+          u.ganglieUsedThisTurn = false; u.jizhiUsedThisTurn = false; u.qingchengCountThisTurn = 0; u.xiaojiUsedThisTurn = false; u.kuangguAtkUsedThisTurn = false; u.ziwuHeroBonusThisTurn = false;
           u.longyinUsedThisTurn = false;
           u.lubuExtraUsedThisTurn = false;
           u.guzhengUsedThisTurn = false;
@@ -782,7 +885,15 @@
     // v3.2: 只有普通攻擊傷害才能以護甲抵銷（謀略／技能／灼燒皆無視護甲）
     const isNormalAttack = Boolean(opts.isNormalAttack);
     const ignoreArmor = Boolean(opts.ignoreArmor) || !isNormalAttack;
+    const isChainedBefore = unit.effects.some(e => e.type === 'chained');
     let totalDmg = baseDmg;
+
+    // v3.8 呂布【無謀】：受到謀略牌造成的傷害 +1
+    if (G._resolvingTactic && !isNormalAttack && !opts.isDot && unit.id === 'qun_lubu' && !isUnitSilenced(unit)) {
+      totalDmg += 1;
+      pushVfx(G, `unit-${targetOwner}-${targetSlot}`, '💥無謀+1傷', 'text-rose-400');
+      addLog(G, `💥【呂布·無謀】受到謀略牌傷害額外 +1（總計 ${totalDmg} 點）！`);
+    }
 
     // v3.3 諸葛瑾【緩釋】：在場時，我方其他武將受到的謀略牌與技能傷害 -1（最低 1）
     if (!isNormalAttack && !opts.isDot && totalDmg > 1) {
@@ -901,6 +1012,17 @@
       unit.baseArmor = 0;
       unit.armor = 0;
       unit.atk = Math.max(0, unit.atk - 1);
+    }
+
+    // v3.8 龐統【連環】鐵索濺射：受傷時左右相鄰敵將同步承受 1 點傷害
+    if (isChainedBefore && hpLoss > 0 && !opts.isChainSplash) {
+      const board = G.players[targetOwner].board;
+      for (const adj of [targetSlot - 1, targetSlot + 1]) {
+        if (adj >= 0 && adj < BOARD_SIZE && board[adj] && board[adj].hp > 0) {
+          pushVfx(G, `unit-${targetOwner}-${adj}`, '⛓️連環-1', 'text-orange-300');
+          dealDamageToUnit(G, targetOwner, adj, 1, '【龐統·連環濺射】', { isChainSplash: true, sourceOwner: 1 - targetOwner });
+        }
+      }
     }
 
     return { actualHpLoss: hpLoss, killed: unit.hp <= 0, totalDmg, shieldBroken };
@@ -1076,6 +1198,8 @@
       deadList.push(...chained);
     }
     return deadList;
+    checkLiruDongzhuoBond(G, 0);
+    checkLiruDongzhuoBond(G, 1);
   }
 
   function triggerKillBonus(G, killer, killerOwner) {
@@ -1086,10 +1210,11 @@
     playSound(G, 'playKill');
     switch (killer.id) {
       case 'shu_guanyu':
-        // v3.1: 斬殺抽 1 張牌，並對敵方國力造成 1 點傷害
-        pushSkillAnim(G, killerOwner, killer, '武聖', '斬殺抽 1 張牌，並打敵方國力 1 點傷害！', 'slash');
+        // v3.8: 斬殺抽 1 張牌，對敵方國力造成 2 點傷害，並回復關羽 1 點生命
+        pushSkillAnim(G, killerOwner, killer, '武聖', '斬殺抽 1 張牌，打敵國力 2 傷並回復自身 1 生命！', 'slash');
         drawCard(G, killerOwner, '關羽·武聖');
-        dealDamageToHero(G, enemyIdx, 1, '【關羽·武聖】');
+        dealDamageToHero(G, enemyIdx, 2, '【關羽·武聖】');
+        if (killer.hp > 0) healUnit(G, killerOwner, killer.slot, 1, '【關羽·武聖】');
         break;
       case 'wu_sunce':
         if (killer.hp > 0) {
@@ -1155,20 +1280,53 @@
         break;
       }
       case 'shu_zhangfei': {
-        let bestGuard = -1, bestGuardHp = -1;
-        let bestAtkSlot = -1, bestAtk = -1;
-        for (let s = 0; s < BOARD_SIZE; s++) {
-          const eu = enemy.board[s];
-          if (!eu) continue;
-          if (unitHasGuard(eu) && eu.hp > bestGuardHp) { bestGuardHp = eu.hp; bestGuard = s; }
-          if (getUnitAtk(eu, G) > bestAtk) { bestAtk = getUnitAtk(eu, G); bestAtkSlot = s; }
+        const checkSlots = [slotIdx - 1, slotIdx, slotIdx + 1].filter(s => s >= 0 && s < BOARD_SIZE);
+        const hits = checkSlots.filter(s => enemy.board[s] !== null);
+        if (hits.length > 0) {
+          let maxS = hits[0], maxA = getUnitAtk(enemy.board[hits[0]], G);
+          for (const s of hits) {
+            const a = getUnitAtk(enemy.board[s], G);
+            if (a > maxA) { maxA = a; maxS = s; }
+          }
+          const maxTargetName = enemy.board[maxS].name;
+          pushSkillAnim(G, ownerIdx, unit, '咆哮', `震懾正面三格敵軍各 1 傷，並凍結【${maxTargetName}】！`, 'slash');
+          for (const s of hits) {
+            if (enemy.board[s]) dealDamageToUnit(G, enemyIdx, s, 1, '【張飛·咆哮】', { sourceOwner: ownerIdx, sourceUnit: unit });
+          }
+          if (enemy.board[maxS] && enemy.board[maxS].hp > 0) {
+            enemy.board[maxS].frozenNextTurn = true;
+            pushVfx(G, `unit-${enemyIdx}-${maxS}`, '❄️下回無法攻擊', 'text-sky-300');
+          }
+        } else {
+          let bestS = -1, bestA = -1;
+          for (let s = 0; s < BOARD_SIZE; s++) {
+            if (enemy.board[s] && getUnitAtk(enemy.board[s], G) > bestA) { bestA = getUnitAtk(enemy.board[s], G); bestS = s; }
+          }
+          if (bestS !== -1) {
+            pushSkillAnim(G, ownerIdx, unit, '咆哮', `正面皆空！震懾敵方最高攻【${enemy.board[bestS].name}】-2 攻（1大回合）！`, 'slash');
+            applyEffect(G, enemyIdx, bestS, { type: 'atk_buff', val: -2, halfTurns: 2, label: '咆哮-2攻' });
+          }
         }
-        if (bestGuard !== -1) {
-          pushSkillAnim(G, ownerIdx, unit, '咆哮', '震懾敵方護衛，造成 3 點傷害！', 'slash');
-          dealDamageToUnit(G, enemyIdx, bestGuard, 3, '【張飛·咆哮】');
-        } else if (bestAtkSlot !== -1) {
-          pushSkillAnim(G, ownerIdx, unit, '咆哮', '怒喝敵軍，造成 2 點傷害！', 'slash');
-          dealDamageToUnit(G, enemyIdx, bestAtkSlot, 2, '【張飛·咆哮】');
+        break;
+      }
+      case 'shu_guanyu': {
+        let bestS = -1, bestA = -1;
+        for (let s = 0; s < BOARD_SIZE; s++) {
+          if (enemy.board[s] && getUnitAtk(enemy.board[s], G) > bestA) { bestA = getUnitAtk(enemy.board[s], G); bestS = s; }
+        }
+        if (bestS !== -1) {
+          pushSkillAnim(G, ownerIdx, unit, '武聖', `登場青龍斬！對敵方最高攻【${enemy.board[bestS].name}】造成 2 點傷害！`, 'slash');
+          dealDamageToUnit(G, enemyIdx, bestS, 2, '【關羽·武聖登場】', { sourceOwner: ownerIdx, sourceUnit: unit });
+        }
+        break;
+      }
+      case 'shu_weiyan': {
+        if (slotIdx === 0 || slotIdx === 4) {
+          unit.isPrep = false;
+          unit.ziwuHeroBonusThisTurn = true;
+          applyEffect(G, ownerIdx, slotIdx, { type: 'rush_buff', val: 1, halfTurns: 1, label: '子午突襲' });
+          pushSkillAnim(G, ownerIdx, unit, '子午奇謀', '邊翼奇襲！本回合獲得「突襲」，直擊國力 +1 傷（自損 1 血）！', 'buff');
+          addLog(G, `⚔️【魏延·子午奇謀】部署於邊翼！本回合獲得「突襲」，攻擊敵方國力額外 +1 傷（承受 1 點反噬）！`);
         }
         break;
       }
@@ -1443,8 +1601,10 @@
         }
         break;
       case 'qun_dongzhuo': {
-        pushSkillAnim(G, ownerIdx, unit, '暴政', '己方國力 -3，重創敵方最高攻武將 2 傷且 -1 攻！', 'burn');
-        dealDamageToHero(G, ownerIdx, 3, '【董卓·暴政】', { selfDamage: true });
+        const hasLiru = p.board.some(au => au && au.id === 'qun_liru' && !isUnitSilenced(au));
+        const dzHpCost = hasLiru ? 2 : 3;
+        pushSkillAnim(G, ownerIdx, unit, '暴政', `己方國力 -${dzHpCost}${hasLiru ? '（李儒輔虐-1）' : ''}，重創敵方最高攻武將 2 傷且 -1 攻！`, 'burn');
+        dealDamageToHero(G, ownerIdx, dzHpCost, '【董卓·暴政】', { selfDamage: true });
         let bestSlot = -1, bestAtk = -1;
         for (let s = 0; s < BOARD_SIZE; s++) {
           const eu = enemy.board[s];
@@ -1458,8 +1618,150 @@
         }
         break;
       }
+
+      case 'shu_huangyueying': {
+        const hasZhuge = p.board.some(au => au && au.id === 'shu_zhugeliang' && !isUnitSilenced(au));
+        if (hasZhuge) {
+          p.yueyingTacticDiscount = true;
+          applyEffect(G, ownerIdx, slotIdx, { type: 'shroud_buff', val: 1, halfTurns: 999, label: '巧械帷幕' });
+          pushSkillAnim(G, ownerIdx, unit, '巧械', '諸葛亮在場！本回合首張謀略費用 -1（最低0）並獲得帷幕！', 'buff');
+          addLog(G, `⚙️【黃月英·巧械】與諸葛亮同行！本回合首張謀略費用 -1（最低 0），黃月英獲得「帷幕」！`);
+        }
+        break;
+      }
+      case 'shu_pangtong': {
+        const hasZhuge = p.board.some(au => au && au.id === 'shu_zhugeliang' && !isUnitSilenced(au));
+        if (hasZhuge) {
+          drawCard(G, ownerIdx, '龐統·獻策');
+        }
+        const validSlots = [];
+        for (let s = 0; s < BOARD_SIZE; s++) {
+          if (enemy.board[s] && !unitHasShroud(enemy.board[s])) validSlots.push(s);
+        }
+        if (validSlots.length === 1) {
+          const ts = validSlots[0];
+          pushSkillAnim(G, ownerIdx, unit, '獻策', `重創敵將【${enemy.board[ts].name}】2傷、-1攻並施加鐵索（2大回合）！`, 'burn');
+          applyEffect(G, enemyIdx, ts, { type: 'atk_buff', val: -1, halfTurns: 4, label: '獻策-1攻' });
+          applyEffect(G, enemyIdx, ts, { type: 'chained', val: 1, halfTurns: 4, label: '鐵索' });
+          dealDamageToUnit(G, enemyIdx, ts, 2, '【龐統·獻策】');
+        } else if (validSlots.length > 1) {
+          G.pendingPrompt = {
+            kind: 'TARGET_ENEMY',
+            owner: ownerIdx,
+            sourceName: unit.name,
+            sourceIcon: unit.icon,
+            skillName: '獻策',
+            desc: '選擇敵方一名武將，使其 -1 攻、施加「鐵索」（2大回合）並造成 2 點傷害：',
+            context: { type: 'PANGTONG_XIANCE_SINGLE', sourceSlot: slotIdx, validSlots }
+          };
+        }
+        break;
+      }
+      case 'wei_xunyu': {
+        const hardCap = typeof MAX_EXPANDED_FOOD_CAP === 'number' ? MAX_EXPANDED_FOOD_CAP : 10;
+        const prevCap = typeof p.foodCap === 'number' ? p.foodCap : MAX_FOOD_CAP;
+        p.foodCap = Math.min(hardCap, prevCap + 1);
+        addReserveFood(G, ownerIdx, 1, '【荀彧·王佐】');
+        const hasCaocao = p.board.some(au => au && au.id === 'wei_caocao' && !isUnitSilenced(au));
+        if (hasCaocao) drawCard(G, ownerIdx, '荀彧·王佐');
+        pushSkillAnim(G, ownerIdx, unit, '王佐', `糧草上限升至 ${p.foodCap} 並存 1 糧倉${hasCaocao ? '，曹操在場抽 1 牌' : ''}！`, 'buff');
+        addLog(G, `📜【荀彧·王佐】個人糧草上限提升至 ${p.foodCap}，並存入 1 點糧倉${hasCaocao ? '；曹操在場額外抽 1 張牌' : ''}！`);
+        break;
+      }
+      case 'wu_sunshangxiang': {
+        if (p.hand.length >= 5) {
+          unit.isPrep = false;
+          applyEffect(G, ownerIdx, slotIdx, { type: 'rush_buff', val: 1, halfTurns: 1, label: '突襲', _noXiaoji: true });
+          pushSkillAnim(G, ownerIdx, unit, '梟姬', '手牌充盈（≥5張），本回合獲得「突襲」！', 'buff');
+          addLog(G, `🏹【孫尚香·梟姬】登場時我方手牌 ≥ 5 張，本回合獲得「突襲」！`);
+        }
+        break;
+      }
+      case 'wu_lusu': {
+        drawCard(G, ownerIdx, '魯肅·好施');
+        drawCard(G, enemyIdx, '魯肅·好施');
+        if (p.hand.length > enemy.hand.length) {
+          addReserveFood(G, ownerIdx, 1, '【魯肅·好施】');
+          if (slotIdx > 0 && p.board[slotIdx - 1]) buffUnitStats(G, ownerIdx, slotIdx - 1, 1, 1, '【魯肅·好施】');
+          if (slotIdx < BOARD_SIZE - 1 && p.board[slotIdx + 1]) buffUnitStats(G, ownerIdx, slotIdx + 1, 1, 1, '【魯肅·好施】');
+          pushSkillAnim(G, ownerIdx, unit, '好施', '手牌領先！存 1 點糧倉並使相鄰友軍 +1/+1！', 'buff');
+        } else {
+          pushSkillAnim(G, ownerIdx, unit, '好施', '雙方各抽 1 張牌！', 'skill');
+        }
+        break;
+      }
+      case 'qun_hetaihou': {
+        const validSlots = [];
+        for (let s = 0; s < BOARD_SIZE; s++) {
+          if (enemy.board[s] && !unitHasShroud(enemy.board[s])) validSlots.push(s);
+        }
+        if (validSlots.length === 1) {
+          const ts = validSlots[0];
+          applyEffect(G, enemyIdx, ts, { type: 'poison', val: 1, turns: 2, label: '中毒' });
+          pushSkillAnim(G, ownerIdx, unit, '鴆毒', `對【${enemy.board[ts].name}】施加中毒（2回合）！`, 'poison');
+        } else if (validSlots.length > 1) {
+          G.pendingPrompt = {
+            kind: 'TARGET_ENEMY',
+            owner: ownerIdx,
+            sourceName: unit.name,
+            sourceIcon: unit.icon,
+            skillName: '鴆毒',
+            desc: '選擇一名敵方武將施加「中毒」（每回合扣 1 血且 -1 攻，持續 2 回合）：',
+            context: { type: 'HETAIOU_ZHENDU', sourceSlot: slotIdx, validSlots }
+          };
+        }
+        break;
+      }
+      case 'qun_liru': {
+        checkLiruDongzhuoBond(G, ownerIdx);
+        if (enemy.hand.length > 0) {
+          const shuffledIdx = enemy.hand.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, Math.min(2, enemy.hand.length));
+          const revealed = shuffledIdx.map(i => enemy.hand[i]);
+          const tactics = revealed.filter(c => c.type === 'TACTIC');
+          if (tactics.length === 1) {
+            const tc = tactics[0];
+            tc.cost += 2;
+            tc.tempCostMod = (tc.tempCostMod || 0) + 2;
+            tc.debuffExpiresAfterTurn = enemy.turnsTaken + 2;
+            pushSkillAnim(G, ownerIdx, unit, '滅計', `封鎖敵手牌謀略【${tc.name}】，費用 +2（2大回合）！`, 'poison');
+            addLog(G, `☠️【李儒·滅計】查獲敵方謀略【${tc.name}】，使其費用 +2（持續 2 大回合）！`);
+          } else if (tactics.length >= 2) {
+            G.pendingPrompt = {
+              kind: 'CHOICE',
+              owner: ownerIdx,
+              sourceName: unit.name,
+              sourceIcon: unit.icon,
+              skillName: '滅計',
+              desc: '查獲敵方 2 張謀略牌，選擇 1 張使其費用 +2（2大回合）：',
+              options: tactics.map(tc => ({ id: `liru_tc_${tc.uid}`, label: `【${tc.name}】（目前 ${tc.cost} 費 → ${tc.cost + 2} 費）` })),
+              context: { type: 'LIRU_MIEJI', sourceSlot: slotIdx }
+            };
+          } else {
+            let bestS = -1, bestA = -1;
+            for (let s = 0; s < BOARD_SIZE; s++) {
+              if (enemy.board[s] && getUnitAtk(enemy.board[s], G) > bestA) { bestA = getUnitAtk(enemy.board[s], G); bestS = s; }
+            }
+            if (bestS !== -1) {
+              applyEffect(G, enemyIdx, bestS, { type: 'poison', val: 1, turns: 2, label: '中毒' });
+              pushSkillAnim(G, ownerIdx, unit, '滅計', `未見謀略牌，改使敵最高攻【${enemy.board[bestS].name}】中毒（2回合）！`, 'poison');
+            }
+          }
+        } else {
+          let bestS = -1, bestA = -1;
+          for (let s = 0; s < BOARD_SIZE; s++) {
+            if (enemy.board[s] && getUnitAtk(enemy.board[s], G) > bestA) { bestA = getUnitAtk(enemy.board[s], G); bestS = s; }
+          }
+          if (bestS !== -1) {
+            applyEffect(G, enemyIdx, bestS, { type: 'poison', val: 1, turns: 2, label: '中毒' });
+            pushSkillAnim(G, ownerIdx, unit, '滅計', `敵無手牌，使敵最高攻【${enemy.board[bestS].name}】中毒（2回合）！`, 'poison');
+          }
+        }
+        break;
+      }
+
       case 'shu_baier':
         checkBaierLiubeiBond(G, ownerIdx);
+    checkLiruDongzhuoBond(G, ownerIdx);
         break;
       case 'shu_wudang':
         if (p.board.some(u => u && u.id === 'shu_wangping')) {
@@ -1684,8 +1986,10 @@
       G.actedThisTurn = true;
       playSound(G, 'playTactic');
       triggerSimayiFanshi(G, pIdx);
-      pushSkillAnim(G, pIdx, u, '酒池', '耗國力 2 點，回 2 血、永久 +1 攻並抽 1 牌！', 'buff');
-      dealDamageToHero(G, pIdx, 2, '【董卓·酒池】', { selfDamage: true });
+      const hasLiru = p.board.some(au => au && au.id === 'qun_liru' && !isUnitSilenced(au));
+      const jcCost = hasLiru ? 1 : 2;
+      pushSkillAnim(G, pIdx, u, '酒池', `耗國力 ${jcCost} 點${hasLiru ? '（李儒輔虐-1）' : ''}，回 2 血、永久 +1 攻並抽 1 牌！`, 'buff');
+      dealDamageToHero(G, pIdx, jcCost, '【董卓·酒池】', { selfDamage: true });
       healUnit(G, pIdx, slotIdx, 2, '【董卓·酒池】');
       buffUnitStats(G, pIdx, slotIdx, 1, 0, '【董卓·酒池】');
       drawCard(G, pIdx, '董卓·酒池');
@@ -1705,6 +2009,158 @@
         desc: '典韋自損 1 點生命（無視護甲），對指定敵方武將造成 2 點傷害（無視護衛）',
         context: { type: 'DIANWEI_QIANGXI', sourceSlot: slotIdx, cost: 1 }
       };
+      return true;
+    }
+
+    if (u.id === 'shu_zhaoyun') {
+      const options = [];
+      for (let s = 0; s < BOARD_SIZE; s++) {
+        if (s === slotIdx) continue;
+        const occupant = p.board[s];
+        const enemyFront = enemy.board[s] ? `（正面有【${enemy.board[s].name}】→獲破甲）` : '';
+        options.push({
+          id: `zy_slot_${s}`,
+          label: occupant
+            ? `與 ${SLOT_NAMES[s]}【${occupant.name}】互換位置${enemyFront}`
+            : `移動至 ${SLOT_NAMES[s]}（空位）${enemyFront}`
+        });
+      }
+      G.pendingPrompt = {
+        kind: 'CHOICE',
+        owner: pIdx,
+        sourceName: u.name,
+        sourceIcon: u.icon,
+        skillName: '七進七出',
+        desc: '選擇趙雲移動或互換的目標位置（解除自身減益、本回合 +1 攻，正面有敵將獲破甲）：',
+        options,
+        context: { type: 'ZHAOYUN_QIJIN', sourceSlot: slotIdx, cost: 1 }
+      };
+      return true;
+    }
+
+    if (u.id === 'shu_pangtong') {
+      const validSlots = [];
+      for (let s = 0; s < BOARD_SIZE; s++) {
+        if (enemy.board[s] && !unitHasShroud(enemy.board[s])) validSlots.push(s);
+      }
+      if (validSlots.length === 0) return false;
+      G.pendingPrompt = {
+        kind: 'TARGET_ENEMY',
+        owner: pIdx,
+        sourceName: u.name,
+        sourceIcon: u.icon,
+        skillName: '連環',
+        desc: '指定一名敵方武將施加「鐵索」（2大回合，受傷時左右相鄰敵將同步受 1 傷）：',
+        context: { type: 'PANGTONG_LIANHUAN', sourceSlot: slotIdx, cost: 1, validSlots }
+      };
+      return true;
+    }
+
+    if (u.id === 'wei_zhenji') {
+      let bestS = -1, bestA = -1;
+      for (let s = 0; s < BOARD_SIZE; s++) {
+        if (enemy.board[s] && getUnitAtk(enemy.board[s], G) > bestA) { bestA = getUnitAtk(enemy.board[s], G); bestS = s; }
+      }
+      if (bestS === -1) return false;
+      spendFood(p, 1, 'TACTIC');
+      u.activeUsedThisTurn = true;
+      u.activeUsesTotal = (u.activeUsesTotal || 0) + 1;
+      G.actedThisTurn = true;
+      playSound(G, 'playTactic');
+      triggerSimayiFanshi(G, pIdx);
+      applyEffect(G, enemyIdx, bestS, { type: 'atk_buff', val: -2, halfTurns: 2, label: '傾國-2攻' });
+      pushSkillAnim(G, pIdx, u, '傾國', `使敵方最高攻【${enemy.board[bestS].name}】-2 攻（1大回合）！`, 'skill');
+      addLog(G, `🌙【甄姬·傾國】使敵方最高攻【${enemy.board[bestS].name}】攻擊力 -2（持續 1 大回合）！`);
+      cleanupDeadUnits(G);
+      checkVictory(G);
+      return true;
+    }
+
+    if (u.id === 'wei_xunyu') {
+      const validSlots = [];
+      for (let s = 0; s < BOARD_SIZE; s++) {
+        if (enemy.board[s] && !unitHasShroud(enemy.board[s])) validSlots.push(s);
+      }
+      if (validSlots.length === 0) return false;
+      G.pendingPrompt = {
+        kind: 'TARGET_ENEMY',
+        owner: pIdx,
+        sourceName: u.name,
+        sourceIcon: u.icon,
+        skillName: '驅虎',
+        desc: '指定一名敵將，使其對相鄰敵將造成等同自身攻擊力的傷害（無相鄰則改受 2 傷且 -2 攻）：',
+        context: { type: 'XUNYU_QUHU', sourceSlot: slotIdx, cost: 1, validSlots }
+      };
+      return true;
+    }
+
+    if (u.id === 'wu_sunshangxiang') {
+      if (p.hand.length === 0) return false;
+      G.pendingPrompt = {
+        kind: 'GUYONG_DISCARD',
+        owner: pIdx,
+        sourceName: u.name,
+        sourceIcon: u.icon,
+        skillName: '結姻',
+        slotIdx,
+        context: { type: 'SUNSHANGXIANG_JIEYIN', sourceSlot: slotIdx }
+      };
+      return true;
+    }
+
+    if (u.id === 'wu_lusu') {
+      if (p.hand.length === 0) return false;
+      G.pendingPrompt = {
+        kind: 'GUYONG_DISCARD',
+        owner: pIdx,
+        sourceName: u.name,
+        sourceIcon: u.icon,
+        skillName: '締盟',
+        slotIdx,
+        context: { type: 'LUSU_DIMENG', sourceSlot: slotIdx }
+      };
+      return true;
+    }
+
+    if (u.id === 'qun_hetaihou') {
+      const options = [];
+      if (p.hp > 3 && enemy.board.some(eu => eu && eu.effects.some(e => e.type === 'poison'))) {
+        options.push({ id: 'hetaihou_detonate', label: '① 耗 3 國力：對所有中毒敵將造 1 傷並抽 1 牌（擊殺回 2 國力）' });
+      }
+      if (p.hp > 1 && enemy.board.some(eu => eu && !unitHasShroud(eu) && !eu.effects.some(e => e.type === 'poison'))) {
+        options.push({ id: 'hetaihou_poison', label: '② 耗 1 國力：指定一名未中毒敵將施加「中毒」（2回合）' });
+      }
+      if (options.length === 0) return false;
+      G.pendingPrompt = {
+        kind: 'CHOICE',
+        owner: pIdx,
+        sourceName: u.name,
+        sourceIcon: u.icon,
+        skillName: '戚亂',
+        desc: '選擇【戚亂】發動效果（消耗 1 糧）：',
+        options,
+        context: { type: 'HETAIOU_QILUAN_CHOICE', sourceSlot: slotIdx }
+      };
+      return true;
+    }
+
+    if (u.id === 'qun_zhangxiu') {
+      spendFood(p, 1, 'TACTIC');
+      u.activeUsedThisTurn = true;
+      u.activeUsesTotal = (u.activeUsesTotal || 0) + 1;
+      G.actedThisTurn = true;
+      playSound(G, 'playTactic');
+      triggerSimayiFanshi(G, pIdx);
+      for (let s = 0; s < BOARD_SIZE; s++) {
+        if (enemy.board[s]) {
+          applyEffect(G, enemyIdx, s, { type: 'no_guard', val: 1, halfTurns: 1, label: '破衛' });
+          applyEffect(G, enemyIdx, s, { type: 'no_active', val: 1, halfTurns: 1, label: '封技' });
+        }
+      }
+      applyEffect(G, pIdx, slotIdx, { type: 'atk_buff', val: 2, halfTurns: 1, label: '雄亂+2攻' });
+      u.xiongluanSilenceAtEnd = true;
+      pushSkillAnim(G, pIdx, u, '雄亂', '封鎖敵全體護衛與主動技，自身 +2 攻（回合結束陷入沉默）！', 'buff');
+      addLog(G, `🔱【張繡·雄亂】封鎖敵方全體護衛與主動技，自身本回合 +2 攻（回合結束後將永久沉默）！`);
       return true;
     }
 
@@ -1781,12 +2237,7 @@
     playSound(G, 'playTactic');
 
     switch (u.id) {
-      case 'shu_zhaoyun':
-        // v3.1: 持續本回合與下個敵方回合（halfTurns: 2）
-        pushSkillAnim(G, pIdx, u, '龍膽', '本回合與下個敵方回合獲得 +1 攻擊力與 +1 臨時護甲！', 'buff');
-        applyEffect(G, pIdx, slotIdx, { type: 'atk_buff', val: 1, halfTurns: 2, label: '+1攻' });
-        applyEffect(G, pIdx, slotIdx, { type: 'armor_buff', val: 1, halfTurns: 2, label: '+1甲' });
-        break;
+
       case 'wei_caoren':
         // v3.2: 1糧，取消自降 1 攻，自己與相鄰友軍 +1 臨時護甲（1大回合）
         pushSkillAnim(G, pIdx, u, '據守', '自己與相鄰友軍 +1 臨時護甲（1大回合）！', 'shield');
@@ -1965,11 +2416,43 @@
       G.actedThisTurn = true;
       const [dropped] = p.hand.splice(idx, 1);
       triggerGuzhengOnDiscard(G, pIdx);
-      addReserveFood(G, pIdx, 1, '【顧雍·慎行】');
-      drawCard(G, pIdx, '顧雍·慎行');
-      if (dropped.type === 'TACTIC') drawCard(G, pIdx, '顧雍·慎行');
-      shuffleIntoDeck(p, dropped);
-      addLog(G, `♻️【顧雍·慎行】已將【${dropped.name}】洗回牌庫。`);
+      const pType = prompt.context && prompt.context.type;
+      if (pType === 'LUSU_DIMENG') {
+        shuffleIntoDeck(p, dropped);
+        if (enemy.hand.length > 0) {
+          const rIdx = Math.floor(Math.random() * enemy.hand.length);
+          const [eDrop] = enemy.hand.splice(rIdx, 1);
+          enemy.graveyard.push(eDrop);
+          triggerGuzhengOnDiscard(G, enemyIdx);
+          addLog(G, `🤝【魯肅·締盟】迫使 ${enemy.name} 隨機棄置【${eDrop.name}】！`);
+        }
+        drawCard(G, pIdx, '魯肅·締盟');
+        if (dropped.type === 'TACTIC' && enemy.reserveFood > 0) {
+          enemy.reserveFood = Math.max(0, enemy.reserveFood - 1);
+          pushVfx(G, `hero-${enemyIdx}`, '-1 糧倉', 'text-rose-400');
+        }
+        pushSkillAnim(G, pIdx, u, '締盟', `洗回【${dropped.name}】並抽 1 牌，迫敵棄 1 牌${dropped.type === 'TACTIC' ? '且損 1 糧倉' : ''}！`, 'skill');
+      } else if (pType === 'SUNSHANGXIANG_JIEYIN') {
+        shuffleIntoDeck(p, dropped);
+        addLog(G, `🏹【孫尚香·結姻】已將【${dropped.name}】洗回牌庫，請選擇一名受傷友軍。`);
+        triggerSimayiFanshi(G, pIdx);
+        G.pendingPrompt = {
+          kind: 'TARGET_ALLY',
+          owner: pIdx,
+          sourceName: u.name,
+          sourceIcon: u.icon,
+          skillName: '結姻',
+          desc: '選擇一名受傷友方武將，與孫尚香各回復 2 血並本回合 +1 攻（若為蜀將額外抽 1 牌）：',
+          context: { type: 'SUNSHANGXIANG_JIEYIN_TARGET', sourceSlot: prompt.slotIdx, excludeSlot: prompt.slotIdx, injuredOnly: true }
+        };
+        return true;
+      } else {
+        addReserveFood(G, pIdx, 1, '【顧雍·慎行】');
+        drawCard(G, pIdx, '顧雍·慎行');
+        if (dropped.type === 'TACTIC') drawCard(G, pIdx, '顧雍·慎行');
+        shuffleIntoDeck(p, dropped);
+        addLog(G, `♻️【顧雍·慎行】已將【${dropped.name}】洗回牌庫。`);
+      }
       triggerSimayiFanshi(G, pIdx);
       G.pendingPrompt = null;
       checkVictory(G);
@@ -2032,6 +2515,17 @@
         if (srcUnit) pushSkillAnim(G, pIdx, srcUnit, '明策', `使【${au.name}】本回合 +1 攻且本次攻擊破甲！`, 'buff');
         pushVfx(G, `unit-${pIdx}-${slot}`, '+1攻 破甲', 'text-amber-300');
         addLog(G, `📜【陳宮·明策】使【${au.name}】本回合 +1 攻且本次攻擊獲得破甲！`);
+      } else if (prompt.context.type === 'SUNSHANGXIANG_JIEYIN_TARGET') {
+        const srcU = p.board[prompt.context.sourceSlot];
+        if (srcU) {
+          healUnit(G, pIdx, prompt.context.sourceSlot, 2, '【孫尚香·結姻】');
+          applyEffect(G, pIdx, prompt.context.sourceSlot, { type: 'atk_buff', val: 1, halfTurns: 1, label: '結姻+1攻' });
+        }
+        healUnit(G, pIdx, slot, 2, '【孫尚香·結姻】');
+        applyEffect(G, pIdx, slot, { type: 'atk_buff', val: 1, halfTurns: 1, label: '結姻+1攻' });
+        const isShu = au.faction === 'SHU';
+        if (isShu) drawCard(G, pIdx, '孫尚香·結姻');
+        pushSkillAnim(G, pIdx, srcUnit, '結姻', `與【${au.name}】各回 2 血並 +1 攻${isShu ? '（蜀將額外抽 1 牌）' : ''}！`, 'buff');
       } else if (prompt.context.type === 'LIUSHAN_FANGQUAN') {
         if (srcUnit) {
           srcUnit.activeUsedThisTurn = true;
@@ -2158,6 +2652,63 @@
             }
           }
         }
+      } else if (prompt.context.type === 'PANGTONG_XIANCE_SINGLE') {
+        pushSkillAnim(G, pIdx, srcUnit, '獻策', `重創敵將【${eu.name}】2傷、-1攻並施加鐵索（2大回合）！`, 'burn');
+        applyEffect(G, enemyIdx, slot, { type: 'atk_buff', val: -1, halfTurns: 4, label: '獻策-1攻' });
+        applyEffect(G, enemyIdx, slot, { type: 'chained', val: 1, halfTurns: 4, label: '鐵索' });
+        dealDamageToUnit(G, enemyIdx, slot, 2, '【龐統·獻策】');
+        addLog(G, `🔥【龐統·獻策】使敵方【${eu.name}】-1 攻、施加「鐵索」（2大回合）並造成 2 點傷害！`);
+      } else if (prompt.context.type === 'PANGTONG_LIANHUAN') {
+        spendFood(p, 1, 'TACTIC');
+        if (p.board[prompt.context.sourceSlot]) {
+          p.board[prompt.context.sourceSlot].activeUsedThisTurn = true;
+          p.board[prompt.context.sourceSlot].activeUsesTotal = (p.board[prompt.context.sourceSlot].activeUsesTotal || 0) + 1;
+        }
+        G.actedThisTurn = true;
+        triggerSimayiFanshi(G, pIdx);
+        applyEffect(G, enemyIdx, slot, { type: 'chained', val: 1, halfTurns: 4, label: '鐵索' });
+        pushSkillAnim(G, pIdx, srcUnit, '連環', `對【${eu.name}】施加鐵索（2大回合）！`, 'burn');
+        addLog(G, `⛓️【龐統·連環】對敵方【${eu.name}】施加「鐵索」（2大回合），受傷時左右相鄰敵將同步受 1 傷！`);
+      } else if (prompt.context.type === 'XUNYU_QUHU') {
+        spendFood(p, 1, 'TACTIC');
+        if (p.board[prompt.context.sourceSlot]) {
+          p.board[prompt.context.sourceSlot].activeUsedThisTurn = true;
+          p.board[prompt.context.sourceSlot].activeUsesTotal = (p.board[prompt.context.sourceSlot].activeUsesTotal || 0) + 1;
+        }
+        G.actedThisTurn = true;
+        triggerSimayiFanshi(G, pIdx);
+        const adjSlots = [slot - 1, slot + 1].filter(s => s >= 0 && s < BOARD_SIZE && enemy.board[s]);
+        if (adjSlots.length > 0) {
+          // 優先撞擊攻擊力較高的相鄰敵將
+          adjSlots.sort((a, b) => getUnitAtk(enemy.board[b], G) - getUnitAtk(enemy.board[a], G));
+          const hitSlot = adjSlots[0];
+          const dmg = Math.max(1, getUnitAtk(eu, G));
+          const hitName = enemy.board[hitSlot].name;
+          pushSkillAnim(G, pIdx, srcUnit, '驅虎', `驅使【${eu.name}】對相鄰【${hitName}】造成 ${dmg} 點傷害！`, 'burn');
+          dealDamageToUnit(G, enemyIdx, hitSlot, dmg, '【荀彧·驅虎】');
+          addLog(G, `📜【荀彧·驅虎】驅使【${eu.name}】撞擊相鄰【${hitName}】，造成 ${dmg} 點傷害！`);
+        } else {
+          pushSkillAnim(G, pIdx, srcUnit, '驅虎', `目標無相鄰友軍，對【${eu.name}】造 2 傷且 -2 攻（2大回合）！`, 'burn');
+          dealDamageToUnit(G, enemyIdx, slot, 2, '【荀彧·驅虎】');
+          if (enemy.board[slot] && enemy.board[slot].hp > 0) {
+            applyEffect(G, enemyIdx, slot, { type: 'atk_buff', val: -2, halfTurns: 4, label: '驅虎-2攻' });
+          }
+        }
+      } else if (prompt.context.type === 'HETAIOU_ZHENDU') {
+        applyEffect(G, enemyIdx, slot, { type: 'poison', val: 1, turns: 2, label: '中毒' });
+        pushSkillAnim(G, pIdx, srcUnit, '鴆毒', `對【${eu.name}】施加中毒（2回合）！`, 'poison');
+        addLog(G, `🧪【何太后·鴆毒】對敵方【${eu.name}】施加「中毒」（每回合 -1 血且 -1 攻，持續 2 回合）！`);
+      } else if (prompt.context.type === 'HETAIOU_QILUAN_POISON') {
+        spendFood(p, 1, 'TACTIC');
+        if (p.board[prompt.context.sourceSlot]) {
+          p.board[prompt.context.sourceSlot].activeUsedThisTurn = true;
+          p.board[prompt.context.sourceSlot].activeUsesTotal = (p.board[prompt.context.sourceSlot].activeUsesTotal || 0) + 1;
+        }
+        G.actedThisTurn = true;
+        triggerSimayiFanshi(G, pIdx);
+        dealDamageToHero(G, pIdx, 1, '【何太后·戚亂】', { selfDamage: true });
+        applyEffect(G, enemyIdx, slot, { type: 'poison', val: 1, turns: 2, label: '中毒' });
+        pushSkillAnim(G, pIdx, srcUnit, '戚亂', `耗 1 國力，對【${eu.name}】施加中毒（2回合）！`, 'poison');
       } else if (prompt.context.type === 'ZHOUYU_HUOJI') {
         const hasBurn = eu.effects.some(e => e.type === 'burn');
         if (hasBurn) {
@@ -2193,7 +2744,86 @@
         playSound(G, 'playTactic');
         triggerSimayiFanshi(G, pIdx);
       }
-
+if (prompt.context.type === 'ZHAOYUN_QIJIN') {
+        const destSlot = parseInt(String(choiceId).replace('zy_slot_', ''), 10);
+        if (!Number.isNaN(destSlot) && destSlot >= 0 && destSlot < BOARD_SIZE && destSlot !== srcSlot) {
+          const other = p.board[destSlot];
+          p.board[destSlot] = u;
+          p.board[srcSlot] = other;
+          u.slot = destSlot;
+          if (other) other.slot = srcSlot;
+          // 解除自身負面減益
+          const isNeg = ef => ef.type === 'burn' || ef.type === 'poison' || ef.type === 'temp_silence' || ef.type === 'no_active' || ef.type === 'no_guard' || ef.type === 'chained' || (ef.type === 'atk_buff' && ef.val < 0);
+          u.frozenNextTurn = false;
+          u.effects = u.effects.filter(ef => !isNeg(ef));
+          applyEffect(G, pIdx, destSlot, { type: 'atk_buff', val: 1, halfTurns: 1, label: '七進+1攻' });
+          const hasFrontEnemy = Boolean(enemy.board[destSlot]);
+          if (hasFrontEnemy) {
+            applyEffect(G, pIdx, destSlot, { type: 'pierce_buff', val: 1, halfTurns: 1, label: '七進破甲' });
+          }
+          pushSkillAnim(G, pIdx, u, '七進七出', `轉進 ${SLOT_NAMES[destSlot]}，淨化並 +1 攻${hasFrontEnemy ? '且獲得破甲' : ''}！`, 'buff');
+          addLog(G, `🐉【趙雲·七進七出】移動至 ${SLOT_NAMES[destSlot]}，解除負面減益並本回合 +1 攻${hasFrontEnemy ? '，正面對敵獲得「破甲」' : ''}！`);
+          checkBaierLiubeiBond(G, pIdx);
+        }
+        cleanupDeadUnits(G); checkVictory(G); return true;
+      } else if (prompt.context.type === 'PANGTONG_XIANCE') {
+        const s = parseInt(String(choiceId).replace('pair_', ''), 10);
+        if (!Number.isNaN(s) && s >= 0 && s < BOARD_SIZE - 1 && enemy.board[s] && enemy.board[s + 1]) {
+          pushSkillAnim(G, pIdx, u, '獻策', `重創相鄰敵將【${enemy.board[s].name}】【${enemy.board[s+1].name}】各2傷且-1攻！`, 'burn');
+          applyEffect(G, enemyIdx, s, { type: 'atk_buff', val: -1, halfTurns: 4, label: '獻策-1攻' });
+          applyEffect(G, enemyIdx, s + 1, { type: 'atk_buff', val: -1, halfTurns: 4, label: '獻策-1攻' });
+          dealDamageToUnit(G, enemyIdx, s, 2, '【龐統·獻策】');
+          dealDamageToUnit(G, enemyIdx, s + 1, 2, '【龐統·獻策】');
+        }
+      } else if (prompt.context.type === 'LIRU_MIEJI') {
+        const uid = parseInt(String(choiceId).replace('liru_tc_', ''), 10);
+        const tc = enemy.hand.find(c => c.uid === uid);
+        if (tc) {
+          tc.cost += 2;
+          tc.tempCostMod = (tc.tempCostMod || 0) + 2;
+          tc.debuffExpiresAfterTurn = enemy.turnsTaken + 2;
+          pushSkillAnim(G, pIdx, u, '滅計', `封鎖敵謀略【${tc.name}】，費用 +2（2大回合）！`, 'poison');
+          addLog(G, `☠️【李儒·滅計】使敵方謀略【${tc.name}】費用 +2（持續 2 大回合）！`);
+        }
+      } else if (prompt.context.type === 'HETAIOU_QILUAN_CHOICE') {
+        if (choiceId === 'hetaihou_detonate') {
+          spendFood(p, 1, 'TACTIC');
+          if (u) { u.activeUsedThisTurn = true; u.activeUsesTotal = (u.activeUsesTotal || 0) + 1; }
+          G.actedThisTurn = true;
+          triggerSimayiFanshi(G, pIdx);
+          dealDamageToHero(G, pIdx, 3, '【何太后·戚亂】', { selfDamage: true });
+          let anyKilled = false;
+          for (let s = 0; s < BOARD_SIZE; s++) {
+            const eu = enemy.board[s];
+            if (eu && eu.effects.some(e => e.type === 'poison')) {
+              const r = dealDamageToUnit(G, enemyIdx, s, 1, '【何太后·戚亂】');
+              if (r.killed) anyKilled = true;
+            }
+          }
+          drawCard(G, pIdx, '何太后·戚亂');
+          if (anyKilled) healHero(G, pIdx, 2, '【何太后·戚亂擊殺】');
+          pushSkillAnim(G, pIdx, u, '戚亂', `催毒全中毒敵將並抽 1 牌${anyKilled ? '，擊殺回 2 國力' : ''}！`, 'poison');
+        } else if (choiceId === 'hetaihou_poison') {
+          const validSlots = [];
+          for (let s = 0; s < BOARD_SIZE; s++) {
+            if (enemy.board[s] && !unitHasShroud(enemy.board[s]) && !enemy.board[s].effects.some(e => e.type === 'poison')) validSlots.push(s);
+          }
+          if (validSlots.length > 0) {
+            G.pendingPrompt = {
+              kind: 'TARGET_ENEMY',
+              owner: pIdx,
+              sourceName: u ? u.name : '何太后',
+              sourceIcon: u ? u.icon : '🧪',
+              skillName: '戚亂・施毒',
+              desc: '消耗 1 點國力，選擇一名未中毒敵將施加「中毒」（2回合）：',
+              context: { type: 'HETAIOU_QILUAN_POISON', sourceSlot: prompt.context.sourceSlot, validSlots }
+            };
+            return true;
+          }
+        }
+        cleanupDeadUnits(G); checkVictory(G); return true;
+      }
+      
       switch (choiceId) {
         case 'caocao_atk':
           for (let s = 0; s < BOARD_SIZE; s++) {
@@ -2389,6 +3019,18 @@
         buffUnitStats(G, pIdx, s, 1, 1, '【張紘·文采】');
       }
     }
+    // v3.8 黃月英【集智】：每當我方打出謀略牌時，存 1 點糧倉並抽 1 張牌（每回合限 1 次）
+    for (let s = 0; s < BOARD_SIZE; s++) {
+      const u = p.board[s];
+      if (u && u.id === 'shu_huangyueying' && !isUnitSilenced(u) && !u.jizhiUsedThisTurn) {
+        u.jizhiUsedThisTurn = true;
+        pushSkillAnim(G, pIdx, u, '集智', '感應謀略，存入 1 點糧倉並抽 1 張牌！', 'skill');
+        addReserveFood(G, pIdx, 1, '【黃月英·集智】');
+        drawCard(G, pIdx, '黃月英·集智');
+      }
+    }
+    // v3.8 孫尚香【梟姬】：每當我方打出謀略牌時，永久獲得 +1 攻（每回合限 1 次）
+    triggerSunshangxiangXiaoji(G, pIdx);
     // v3.6 丹陽兵【死士】：每當我方打出謀略牌時，本回合獲得 +1 攻並獲得「護衛」
     for (let s = 0; s < BOARD_SIZE; s++) {
       const u = p.board[s];
@@ -2399,6 +3041,8 @@
       }
     }
 
+    G._resolvingTactic = true;
+    try {
     switch (card.id) {
       case 'rapid_march':
         p.tempFood += 1;
@@ -2744,6 +3388,7 @@
         break;
     }
 
+    } finally { G._resolvingTactic = false; }
     p.graveyard.push(card);
     triggerCaocaoWeiwu(G, pIdx);
     triggerSimayiFanshi(G, pIdx);
@@ -2782,10 +3427,23 @@
       G.actedThisTurn = true;
       playSound(G, 'playAttack');
       pushAnim(G, { kind: 'attack', attackerOwner: pIdx, attackerSlot, targetType: 'HERO', targetOwner: enemyIdx, targetSlot: null, slashDir: attacker.attacksUsed });
-      dealDamageToHero(G, enemyIdx, dmg, `【${attacker.name}】直擊`);
-      if (attacker.id === 'shu_weiyan' && !isUnitSilenced(attacker) && dmg > 0 && attacker.hp > 0) {
-        healUnit(G, pIdx, attackerSlot, 1, '【魏延·狂骨】');
+      let ziwuSelfDmg = false;
+      if (attacker.id === 'shu_weiyan' && !isUnitSilenced(attacker) && attacker.ziwuHeroBonusThisTurn) {
+        dmg += 1;
+        ziwuSelfDmg = true;
       }
+      dealDamageToHero(G, enemyIdx, dmg, `【${attacker.name}】直擊`);
+      if (ziwuSelfDmg && attacker.hp > 0) {
+        dealDamageToUnit(G, pIdx, attackerSlot, 1, '【魏延·子午反噬】', { selfDamage: true });
+      }
+      if (attacker.id === 'shu_weiyan' && !isUnitSilenced(attacker) && dmg > 0 && attacker.hp > 0) {
+        triggerWeiyanKuanggu(G, pIdx, attackerSlot);
+      }
+      if (attacker.id === 'shu_zhaoyun' && !isUnitSilenced(attacker) && attacker.attacksUsed === 1 && attacker.hp > 0) {
+        applyEffect(G, pIdx, attackerSlot, { type: 'armor_buff', val: 1, halfTurns: 2, label: '龍膽+1甲' });
+        pushVfx(G, `unit-${pIdx}-${attackerSlot}`, '🛡️+1甲(龍膽)', 'text-sky-300');
+      }
+      if (ziwuSelfDmg) cleanupDeadUnits(G);
       // v3.3 關平【龍吟】：相鄰友軍發動普通攻擊後
       for (const adj of [attackerSlot - 1, attackerSlot + 1]) {
         const gp = adj >= 0 && adj < BOARD_SIZE ? p.board[adj] : null;
@@ -2867,8 +3525,19 @@
         pushSkillAnim(G, enemyIdx, defender, '無當', '無當飛軍堅守，抵消 1 點傷害！', 'shield');
       }
 
-      // v3.1 馬超與馬騰【鐵騎】：攻擊護衛武將時，傷害 +1
-      if ((attacker.id === 'qun_mateng' || attacker.id === 'shu_machao') && !isUnitSilenced(attacker) && unitHasGuard(defender)) {
+      // v3.8 馬超【鐵騎】：攻擊敵將前先使其陷入本回合臨時沉默；若原為護衛則本次傷害 +1
+      const defHpBeforeMaChao = defender.hp;
+      if (attacker.id === 'shu_machao' && !isUnitSilenced(attacker)) {
+        const wasGuard = unitHasGuard(defender);
+        applyEffect(G, enemyIdx, targetSlot, { type: 'temp_silence', val: 1, halfTurns: 1, label: '鐵騎沉默' });
+        pushVfx(G, `unit-${enemyIdx}-${targetSlot}`, '🔇鐵騎封技', 'text-amber-300');
+        if (wasGuard) {
+          atkDmg += 1;
+          pushSkillAnim(G, pIdx, attacker, '鐵騎', '封技破衛！目標臨時沉默且傷害 +1！', 'slash');
+        } else {
+          pushSkillAnim(G, pIdx, attacker, '鐵騎', '鐵騎突陣，目標本回合陷入臨時沉默！', 'slash');
+        }
+      } else if (attacker.id === 'qun_mateng' && !isUnitSilenced(attacker) && unitHasGuard(defender)) {
         atkDmg += 1;
         pushSkillAnim(G, pIdx, attacker, '鐵騎', '衝破護衛陣線，傷害 +1！', 'slash');
       }
@@ -2895,12 +3564,27 @@
         ? dealDamageToUnit(G, pIdx, attackerSlot, defDmg, `【${defender.name}】反擊`, { isNormalAttack: true })
         : { actualHpLoss: 0, killed: false, totalDmg: 0 };
 
-      // v3.1 魏延【狂骨】：造成傷害後（含防守反擊）回復自身 1 點生命
+      // v3.8 馬超【神威】：擊殺敵將時溢出傷害貫穿敵方國力（上限 3）
+      if (attacker.id === 'shu_machao' && !isUnitSilenced(attacker) && atkRes.killed) {
+        const overflow = Math.min(3, Math.max(0, atkRes.totalDmg - defHpBeforeMaChao));
+        if (overflow > 0) {
+          pushSkillAnim(G, pIdx, attacker, '神威', `溢出傷害貫穿敵方國力 ${overflow} 點！`, 'slash');
+          dealDamageToHero(G, enemyIdx, overflow, '【馬超·神威】');
+        }
+      }
+
+      // v3.8 趙雲【龍膽】：每回合首次攻擊後獲得 +1 臨時護甲（1大回合）
+      if (attacker.id === 'shu_zhaoyun' && !isUnitSilenced(attacker) && attacker.attacksUsed === 1 && attacker.hp > 0) {
+        applyEffect(G, pIdx, attackerSlot, { type: 'armor_buff', val: 1, halfTurns: 2, label: '龍膽+1甲' });
+        pushVfx(G, `unit-${pIdx}-${attackerSlot}`, '🛡️+1甲(龍膽)', 'text-sky-300');
+      }
+
+      // v3.8 魏延【狂骨】：造成傷害後（含防守反擊）回復 1 生命；滿血改為永久 +1 攻（每回合限 1 次）
       if (attacker.id === 'shu_weiyan' && !isUnitSilenced(attacker) && atkRes.actualHpLoss > 0 && attacker.hp > 0) {
-        healUnit(G, pIdx, attackerSlot, 1, '【魏延·狂骨】');
+        triggerWeiyanKuanggu(G, pIdx, attackerSlot);
       }
       if (defender.id === 'shu_weiyan' && !isUnitSilenced(defender) && defRes.actualHpLoss > 0 && defender.hp > 0) {
-        healUnit(G, enemyIdx, targetSlot, 1, '【魏延·狂骨】');
+        triggerWeiyanKuanggu(G, enemyIdx, targetSlot);
       }
 
       // v3.6 錦帆賊【劫掠】：造成傷害後，若目標帶有「灼燒」，抽 1 張牌（每回合限 1 次）
@@ -3030,6 +3714,11 @@
     for (let s = 0; s < BOARD_SIZE; s++) {
       const u = p.board[s];
       if (!u || isUnitSilenced(u)) continue;
+      if (u.xiongluanSilenceAtEnd) {
+        u.xiongluanSilenceAtEnd = false;
+        silenceUnit(G, pIdx, s, '【張繡·雄亂反噬】');
+        continue;
+      }
       if (u.id === 'wu_luxun') {
         const burningSlots = [];
         for (let k = 0; k < BOARD_SIZE; k++) {

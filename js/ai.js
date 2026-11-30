@@ -145,12 +145,25 @@
       if (u.id === 'wu_jinfan') score += 1.4;
       if (u.id === 'wei_hubao') score += 1.6;
       if (u.id === 'qun_yuanshu') score -= 1.8;
+      if (u.id === 'shu_huangyueying') score += 2.6;
+      if (u.id === 'shu_pangtong') score += 2.4;
+      if (u.id === 'wei_zhenji') score += 2.5;
+      if (u.id === 'wei_xunyu') score += 2.4;
+      if (u.id === 'wu_sunshangxiang') score += 2.2;
+      if (u.id === 'wu_lusu') score += 2.2;
+      if (u.id === 'qun_hetaihou') score += 1.8;
+      if (u.id === 'qun_liru') score += 1.6;
+      if (u.id === 'qun_zhangxiu') score += 1.5;
     }
 
     if (u.frozenNextTurn) score -= 2.5;
     for (const eff of u.effects) {
       if (eff.type === 'burn' || eff.type === 'poison') {
-        score -= 1.8 * eff.turns;
+        score -= (eff.type === 'poison' ? 2.4 : 1.8) * eff.turns;
+      } else if (eff.type === 'chained') {
+        score -= 2.2;
+      } else if (eff.type === 'no_guard') {
+        score -= 2.0;
       }
     }
     return score;
@@ -278,15 +291,19 @@
         return actions;
       }
       if (pr.kind === 'TARGET_ENEMY') {
+        const validSlots = pr.context && Array.isArray(pr.context.validSlots) ? pr.context.validSlots : null;
         for (let s = 0; s < BOARD_SIZE; s++) {
+          if (validSlots && !validSlots.includes(s)) continue;
           if (opp.board[s]) actions.push({ kind: 'PROMPT', payload: { slot: s } });
         }
         return actions;
       }
       if (pr.kind === 'TARGET_ALLY') {
+        const injuredOnly = Boolean(pr.context && pr.context.injuredOnly);
         for (let s = 0; s < BOARD_SIZE; s++) {
           if (pr.context && typeof pr.context.excludeSlot === 'number' && s === pr.context.excludeSlot) continue;
-          if (p.board[s]) actions.push({ kind: 'PROMPT', payload: { slot: s } });
+          const au = p.board[s];
+          if (au && (!injuredOnly || au.hp < au.maxHp)) actions.push({ kind: 'PROMPT', payload: { slot: s } });
         }
         return actions;
       }
