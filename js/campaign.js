@@ -6,8 +6,8 @@
   const MIN_DECK_SIZE_FOR_REMOVAL = 14;
   const MAX_RELICS = 5;
   const INITIAL_HP = 30;
-  const INITIAL_GOLD = 60;
-  const POST_BATTLE_HEAL_RATIO = 0.15;
+  const INITIAL_GOLD = 100;
+  const POST_BATTLE_HEAL_RATIO = 0.30;
   const STAGE_COIN_CURVE = [5, 8, 12, 18, 25, 35, 50];
 
   // ==========================================
@@ -50,12 +50,12 @@
       name: '汜水先鋒・華雄',
       theme: '西涼快攻',
       faction: 'QUN',
-      aiDifficulty: 'normal',
-      hp: 24,
+      aiDifficulty: 'easy',
+      hp: 18,
       passiveId: 'yaowu_xiandeng',
       passiveName: '耀武先登',
       passiveDesc: 'Boss 首張登場的 ≤3 費武將獲得 +1 攻擊。',
-      rewardGold: 48,
+      rewardGold: 65,
       signatureCards: ['qun_huaxiong', 'qun_dongzhuo']
     },
     {
@@ -64,8 +64,8 @@
       name: '太平天公・張角',
       theme: '黃巾鋪場',
       faction: 'QUN',
-      aiDifficulty: 'normal',
-      hp: 28,
+      aiDifficulty: 'easy',
+      hp: 22,
       passiveId: 'cangtian_yisi',
       passiveName: '蒼天已死',
       passiveDesc: '偶數回合結束若 Boss 場上有空位，自動召喚 1 名 2/2「黃巾力士」。',
@@ -78,12 +78,12 @@
       name: '河北盟主・袁紹',
       theme: '四世三公・顏良文醜',
       faction: 'QUN',
-      aiDifficulty: 'hard',
-      hp: 32,
+      aiDifficulty: 'normal',
+      hp: 25,
       passiveId: 'sishi_sangong',
       passiveName: '四世三公',
       passiveDesc: 'Boss 每回合首張武將獲 +1 臨時護甲；顏良、文醜同場各 +1 攻。',
-      rewardGold: 62,
+      rewardGold: 75,
       signatureCards: ['qun_yuanshao', 'qun_yanliang', 'qun_wenchou']
     },
     {
@@ -92,12 +92,12 @@
       name: '西涼毒士・董卓＆賈詡＆李儒',
       theme: '群雄毒謀',
       faction: 'QUN',
-      aiDifficulty: 'hard',
-      hp: 34,
+      aiDifficulty: 'normal',
+      hp: 28,
       passiveId: 'luanwu_yuwei',
       passiveName: '亂武餘威',
       passiveDesc: '場上武將陣亡時，最左友軍本回合 -1 攻；第 2 回合起使我方最左武將中毒。',
-      rewardGold: 70,
+      rewardGold: 110,
       signatureCards: ['qun_dongzhuo', 'qun_jiaxu', 'qun_liru', 'qun_hetaihou']
     },
     {
@@ -106,8 +106,8 @@
       name: '赤壁聯軍・周瑜＆陸遜＆孫尚香',
       theme: '江東熾焰',
       faction: 'WU',
-      aiDifficulty: 'master',
-      hp: 38,
+      aiDifficulty: 'hard',
+      hp: 30,
       passiveId: 'chibi_dongfeng',
       passiveName: '赤壁東風',
       passiveDesc: '全場灼燒傷害 +1；第 3 回合 Boss 將「連環計」洗入手牌。',
@@ -120,8 +120,8 @@
       name: '魏武霸府・曹操＆司馬懿＆荀彧',
       theme: '中原控場',
       faction: 'WEI',
-      aiDifficulty: 'master',
-      hp: 40,
+      aiDifficulty: 'hard',
+      hp: 33,
       passiveId: 'weicai_shiju',
       passiveName: '唯才是舉',
       passiveDesc: 'Boss 儲備糧草上限 +2；回合結束若有餘糧則抽 1 張牌（每場上限 4 次）。',
@@ -135,11 +135,11 @@
       theme: '天下無雙（終極 Boss）',
       faction: 'QUN',
       aiDifficulty: 'master',
-      hp: 45,
+      hp: 36,
       passiveId: 'fangtian_huaji',
       passiveName: '方天畫戟',
       passiveDesc: '第 4 回合呂布必入手；每 3 回合 Boss 全軍 +1 攻且首攻貫穿（保留【無謀】弱點）。',
-      rewardGold: 120,
+      rewardGold: 130,
       signatureCards: ['qun_lubu', 'qun_diaochan', 'qun_chengong', 'qun_zhangxiu']
     }
   ];
@@ -507,7 +507,7 @@
           side: 'RIGHT',
           type: 'CAMP_REST',
           title: '紮營休整與軍議',
-          desc: '回復主公 6 點國力並獲得 25 軍資，穩健準備下一戰。',
+          desc: '回復主公 10 點國力並獲得 35 軍資，穩健準備下一戰。',
           tag: '穩健休整'
         };
     return [leftChoice, rightChoice];
@@ -691,7 +691,7 @@
       gold: INITIAL_GOLD,
       deck,
       relics: [],
-      retryCharges: mode === 'CRUSADE' ? 1 : 0,
+      retryCharges: mode === 'CRUSADE' ? 2 : 1,
       removalsUsed: 0,
       phase: 'MAP',
       inBattle: false,
@@ -787,7 +787,7 @@
       ? Math.max(1, battleState.players[0].hp)
       : run.hp;
     const missingHp = Math.max(0, INITIAL_HP - finalHp);
-    const autoHeal = Math.ceil(missingHp * POST_BATTLE_HEAL_RATIO);
+    const autoHeal = missingHp > 0 ? Math.max(4, Math.ceil(missingHp * POST_BATTLE_HEAL_RATIO)) : 0;
     const cache = buildCampaignCache(run, stage);
     const survivors = (battleState && battleState.players && battleState.players[0])
       ? battleState.players[0].board.filter(Boolean).length
@@ -823,7 +823,7 @@
   function pickRewardCard(run, index) {
     if (index === -1) {
       // 跳過並回 4 血
-      run.hp = Math.min(INITIAL_HP, run.hp + 4);
+      run.hp = Math.min(INITIAL_HP, run.hp + 8);
     } else if (run.pendingRewards && run.pendingRewards[index]) {
       const pick = run.pendingRewards[index];
       run.deck.push({ cardId: pick.cardId, mod: pick.modId });
@@ -846,8 +846,8 @@
       run.eliteBoostNext = true;
       run.phase = 'MAP';
     } else if (choice.type === 'CAMP_REST') {
-      run.hp = Math.min(INITIAL_HP, run.hp + 6);
-      run.gold += 25;
+      run.hp = Math.min(INITIAL_HP, run.hp + 10);
+      run.gold += 35;
       run.phase = 'MAP';
     } else if (choice.type === 'SHOP') {
       run.shop = generateShopInventory(run, false);
@@ -910,9 +910,9 @@
   function useShopHeal(run) {
     if (!run.shop || run.shop.healedThisVisit) return { ok: false, msg: '本次商隊已就診過' };
     if (run.hp >= INITIAL_HP) return { ok: false, msg: '主公國力已滿' };
-    if (run.gold < 45) return { ok: false, msg: '軍資不足' };
-    run.gold -= 45;
-    run.hp = Math.min(INITIAL_HP, run.hp + Math.ceil(INITIAL_HP * 0.35));
+    if (run.gold < 30) return { ok: false, msg: '軍資不足' };
+    run.gold -= 30;
+    run.hp = Math.min(INITIAL_HP, run.hp + Math.ceil(INITIAL_HP * 0.45));
     run.shop.healedThisVisit = true;
     save(run);
     return { ok: true, run };

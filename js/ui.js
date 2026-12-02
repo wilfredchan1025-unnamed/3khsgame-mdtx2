@@ -3165,11 +3165,11 @@ ${typeTabs.map(t => `
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button type="button" data-campaign-mode="CRUSADE" class="p-3.5 rounded-xl text-left transition ${UI.campaignSetupMode === 'CRUSADE' ? 'woodblock-card-active' : 'woodblock-card'}">
                     <div class="font-bold text-sm text-amber-200">⚔️ 討伐模式（5 層・標準）</div>
-                    <div class="text-xs text-slate-400 mt-1">約 15–20 分鐘・內建 1 次合法「軍令重整」容錯・通關加碼 +40 銅錢</div>
+                    <div class="text-xs text-slate-400 mt-1">約 15–20 分鐘・內建 2 次合法「軍令重整」容錯・通關加碼 +40 銅錢</div>
                   </button>
                   <button type="button" data-campaign-mode="EXPEDITION" class="p-3.5 rounded-xl text-left transition ${UI.campaignSetupMode === 'EXPEDITION' ? 'woodblock-card-active' : 'woodblock-card'}">
                     <div class="font-bold text-sm text-amber-200">🔥 北伐模式（7 層・完整）</div>
-                    <div class="text-xs text-slate-400 mt-1">約 25–35 分鐘・硬核單命制・直面終極呂布・通關加碼 +80 銅錢</div>
+                    <div class="text-xs text-slate-400 mt-1">約 25–35 分鐘・內建 1 次「軍令重整」・直面終極呂布・通關加碼 +80 銅錢</div>
                   </button>
                 </div>
               </div>
@@ -3272,7 +3272,7 @@ ${typeTabs.map(t => `
             }).join('')}
           </div>
           <div class="flex justify-end">
-            <button type="button" data-campaign-reward="-1" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-bold">跳過選卡（回復 4 點國力）</button>
+            <button type="button" data-campaign-reward="-1" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-bold">跳過選卡（回復 8 點國力）</button>
           </div>
         </div>
       `;
@@ -3348,8 +3348,8 @@ ${typeTabs.map(t => `
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-700/70">
-            <button type="button" data-action="campaign-shop-heal" ${run.shop.healedThisVisit || run.hp >= run.maxHp || run.gold < 45 ? 'disabled' : ''} class="p-2.5 rounded-xl woodblock-card text-xs font-bold text-emerald-300 disabled:opacity-45">
-              🩺 軍糧醫官（回 35% 血・🪙 45）
+            <button type="button" data-action="campaign-shop-heal" ${run.shop.healedThisVisit || run.hp >= run.maxHp || run.gold < 30 ? 'disabled' : ''} class="p-2.5 rounded-xl woodblock-card text-xs font-bold text-emerald-300 disabled:opacity-45">
+              🩺 軍糧醫官（回 45% 血・🪙 30）
             </button>
             <button type="button" data-action="campaign-shop-refresh" ${run.gold < rfCost ? 'disabled' : ''} class="p-2.5 rounded-xl woodblock-card text-xs font-bold text-amber-200 disabled:opacity-45">
               🔄 更替貨單（🪙 ${rfCost}）

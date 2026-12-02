@@ -228,6 +228,9 @@
       const hasMasu = p.board.some(u => u && u.id === 'shu_masu' && !isUnitSilenced(u));
       if (hasMasu && cost > 1) cost = Math.max(1, cost - 1);
       if (p.yueyingTacticDiscount) cost = Math.max(0, cost - 1);
+      if (G.mode === 'CAMPAIGN' && G.campaignCache && pIdx === 0 && G.campaignCache.firstTacticDiscount > 0) {
+        cost = Math.max(0, cost - G.campaignCache.firstTacticDiscount);
+      }
     }
     return cost;
   }
@@ -762,6 +765,8 @@
     p.turnsTaken += 1;
     p.cardsPlayedThisTurn = 0;
     p._stratagemDrawsThisTurn = 0;
+    p._enterTempArmorCount = 0;
+    p._sishiArmorUsedThisTurn = false;
     p.tacticPlayedThisTurn = false;
     p.yueyingTacticDiscount = false;
 
@@ -776,6 +781,11 @@
     p.nextTurnFoodPenalty = 0;
     p.food = Math.max(0, p.maxFood - penalty);
     p.tempFood = 0;
+    if (G.mode === 'CAMPAIGN' && G.campaignCache && pIdx === 0 && p._carryFoodNextTurn > 0) {
+      p.tempFood += p._carryFoodNextTurn;
+      addLog(G, `🐂 軍印【木牛流馬印】保留上回合 ${p._carryFoodNextTurn} 點糧草！`);
+      p._carryFoodNextTurn = 0;
+    }
     if (penalty > 0) {
       pushVfx(G, `hero-${pIdx}`, `-${penalty} 本回糧草`, 'text-rose-300');
       addLog(G, `🧱【堅壁清野】生效！${p.name} 本回合糧草收入 -${penalty}（實得 ${p.food}/${p.maxFood}）。`);
@@ -793,6 +803,7 @@
           u.weiwuCountThisTurn = 0;
           u.baierSkillReducedThisTurn = false;
           u.jinfanDrawUsedThisTurn = false;
+          u._wushuangUsedThisTurn = false;
         }
       }
     }
@@ -836,6 +847,75 @@
       drawCard(G, pIdx, '國力防線補償');
       pushVfx(G, `hero-${pIdx}`, '🛡️防線+1牌+1糧', 'text-amber-300');
       addLog(G, `🛡️【國力防線補償】${p.name} 觸發防線支援，額外抽 1 張牌並獲得 +1 臨時糧草！`);
+      if (G.mode === 'CAMPAIGN' && G.campaignCache && pIdx === 0 && G.campaignCache.defenseLineAtk > 0) {
+        for (let s = 0; s < BOARD_SIZE; s++) {
+          const u = p.board[s];
+          if (u) {
+            applyEffect(G, 0, s, { type: 'atk_buff', val: G.campaignCache.defenseLineAtk, halfTurns: 2, label: '背水+2攻' });
+            if (G.campaignCache.defenseLineArmor > 0) {
+              applyEffect(G, 0, s, { type: 'armor_buff', val: G.campaignCache.defenseLineArmor, halfTurns: 2, label: '背水+1甲' });
+              u.armor += G.campaignCache.defenseLineArmor;
+            }
+          }
+        }
+        addLog(G, `⚔️ 軍印【背水死士印】觸發：我方全體武將 +${G.campaignCache.defenseLineAtk} 攻、+${G.campaignCache.defenseLineArmor} 臨時護甲！`);
+      }
+    }
+
+    // v4.0 Phase 2: 軍印與 Boss 天命回合開始觸發
+    if (G.mode === 'CAMPAIGN' && G.campaignCache) {
+      const cc = G.campaignCache;
+      if (pIdx === 0 && p.turnsTaken === 1) {
+        if (cc.dualFactionStartDraw > 0) {
+          const facs = new Set([...p.hand, ...p.deck].map(c => c.faction).filter(f => f && f !== 'NEU'));
+          if (facs.size >= 2) {
+            drawCard(G, 0, '傳國玉璽');
+            addLog(G, `👑 軍印【傳國玉璽（殘印）】多勢力聯軍生效，開局額外抽 1 張牌！`);
+          }
+        }
+        if (cc.startPoisonLeft) {
+          const enemyLeft = G.players[1].board.find(u => u !== null);
+          if (enemyLeft) {
+            enemyLeft.effects.push({ type: 'poison', val: 1, turns: 2, label: '中毒' });
+            addLog(G, `☠️ 軍印【鴆羽毒囊印】使敵方【${enemyLeft.name}】陷入中毒！`);
+          } else {
+            G._pendingStartPoisonLeft = true;
+          }
+        }
+      }
+      if (pIdx === 1) {
+        if (cc.bossPassiveId === 'luanwu_yuwei' && p.turnsTaken === 2) {
+          const p0Left = G.players[0].board.find(u => u !== null);
+          if (p0Left) {
+            p0Left.effects.push({ type: 'poison', val: 1, turns: 2, label: '中毒' });
+            addLog(G, `☠️ Boss 天命【亂武餘威】使我方【${p0Left.name}】陷入中毒！`);
+          }
+        } else if (cc.bossPassiveId === 'chibi_dongfeng' && p.turnsTaken === 3) {
+          const lianhuanId = CARD_DB['wu_lianhuan'] ? 'wu_lianhuan' : (CARD_DB['wu_huogong'] ? 'wu_huogong' : null);
+          if (lianhuanId) {
+            p.hand.push(createCardInstance(lianhuanId));
+            addLog(G, `🔥 Boss 天命【赤壁東風】將【${CARD_DB[lianhuanId].name}】置入敵軍手牌！`);
+          }
+        } else if (cc.bossPassiveId === 'fangtian_huaji') {
+          if (p.turnsTaken === 4) {
+            const lubuIdx = p.deck.findIndex(c => c.id === 'qun_lubu');
+            if (lubuIdx !== -1) {
+              const [lubuCard] = p.deck.splice(lubuIdx, 1);
+              p.hand.push(lubuCard);
+              addLog(G, `🔱 Boss 天命【方天畫戟】呂布已親臨敵軍手牌！`);
+            }
+          }
+          if (p.turnsTaken % 3 === 0) {
+            for (let s = 0; s < BOARD_SIZE; s++) {
+              if (p.board[s]) {
+                applyEffect(G, 1, s, { type: 'atk_buff', val: 1, halfTurns: 1, label: '畫戟+1攻' });
+                applyEffect(G, 1, s, { type: 'next_attack_pierce', halfTurns: 1, label: '畫戟貫穿' });
+              }
+            }
+            addLog(G, `🔱 Boss 天命【方天畫戟】敵軍全體本回合 +1 攻且首攻貫穿！`);
+          }
+        }
+      }
     }
 
     // v3.2: 取消後手急行軍，保留後手多 1 張初始手牌 + 第 1 回合正常抽牌
@@ -1119,7 +1199,10 @@
       }
       global.Sanguo.Stats.recordHpChange(G);
     }
-    if (p.hp > 0 && p.hp <= 20 && !p.defenseLineTriggered) {
+    const defThreshold = (G.mode === 'CAMPAIGN' && G.campaignCache && targetOwner === 0)
+      ? (G.campaignCache.defenseLineThreshold || 20)
+      : 20;
+    if (p.hp > 0 && p.hp <= defThreshold && !p.defenseLineTriggered) {
       p.defenseLineTriggered = true;
       p.defenseLinePending = true;
       if (global.Sanguo && global.Sanguo.Stats && !G.silent) global.Sanguo.Stats.recordDefenseLine(G, targetOwner);
@@ -3036,6 +3119,40 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     addLog(G, `${p.name} 消耗 ${card.cost} 糧草，將【${unit.name}】部署於 ${SLOT_NAMES[slotIdx]}（${unit.isPrep ? '整備中' : '突襲就緒'}）。`);
     triggerOnPlay(G, pIdx, slotIdx, unit);
     triggerCampaignForgeOnPlay(G, pIdx, card);
+    if (G.mode === 'CAMPAIGN' && G.campaignCache) {
+      const cc = G.campaignCache;
+      if (pIdx === 0) {
+        if (cc.enterTempArmor > 0 && (p._enterTempArmorCount || 0) < (cc.enterTempArmorCap || 3)) {
+          p._enterTempArmorCount = (p._enterTempArmorCount || 0) + 1;
+          applyEffect(G, 0, slotIdx, { type: 'armor_buff', val: cc.enterTempArmor, halfTurns: 2, label: '玄鐵+1甲' });
+          unit.armor += cc.enterTempArmor;
+        }
+        if (cc.lowCostAtkBonus > 0 && card.cost <= 3) {
+          unit.atk += cc.lowCostAtkBonus;
+        }
+        if (cc.firstHeavyFoodRefund > 0 && card.cost >= 5 && !p._imperialSealUsed) {
+          p._imperialSealUsed = true;
+          p.tempFood += cc.firstHeavyFoodRefund;
+          addLog(G, `👑 軍印【傳國玉璽（殘印）】首張高費名將登場，回復 ${cc.firstHeavyFoodRefund} 點臨時糧草！`);
+        }
+      } else if (pIdx === 1) {
+        if (G._pendingStartPoisonLeft) {
+          G._pendingStartPoisonLeft = false;
+          unit.effects.push({ type: 'poison', val: 1, turns: 2, label: '中毒' });
+          addLog(G, `☠️ 軍印【鴆羽毒囊印】使首位進場的敵將【${unit.name}】陷入中毒！`);
+        }
+        if (cc.bossPassiveId === 'yaowu_xiandeng' && !p._yaowuUsed && card.cost <= 3) {
+          p._yaowuUsed = true;
+          unit.atk += 1;
+          addLog(G, `⚔️ Boss 天命【耀武先登】敵方先鋒【${unit.name}】獲得 +1 攻！`);
+        }
+        if (cc.bossPassiveId === 'sishi_sangong' && !p._sishiArmorUsedThisTurn) {
+          p._sishiArmorUsedThisTurn = true;
+          applyEffect(G, 1, slotIdx, { type: 'armor_buff', val: 1, halfTurns: 2, label: '四世+1甲' });
+          unit.armor += 1;
+        }
+      }
+    }
     checkBaierLiubeiBond(G, pIdx);
     checkTaoyuanTrio(G, pIdx);
     triggerJianyingOnCardPlay(G, pIdx);
@@ -3068,6 +3185,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     }
 
     spendFood(p, effCost, 'TACTIC');
+    const wasFirstTactic = !p.tacticPlayedThisTurn;
     p.tacticPlayedThisTurn = true;
     p.hand.splice(handIdx, 1);
     G.actedThisTurn = true;
@@ -3086,6 +3204,30 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
 
     if (global.Sanguo && global.Sanguo.Stats) global.Sanguo.Stats.recordTacticPlay(G, pIdx, card);
     triggerCampaignForgeOnPlay(G, pIdx, card);
+    if (G.mode === 'CAMPAIGN' && G.campaignCache && pIdx === 0) {
+      const cc = G.campaignCache;
+      if (wasFirstTactic && cc.firstTacticDraw > 0) {
+        drawCard(G, 0, '隆中羽扇印');
+        addLog(G, `🪶 軍印【隆中羽扇印】本回合首張錦囊減費並額外抽 1 張牌！`);
+      }
+      if (cc.tacticPairPingDmg > 0) {
+        p._campaignTacticsCount = (p._campaignTacticsCount || 0) + 1;
+        if (p._campaignTacticsCount % 2 === 0) {
+          const targets = enemy.board
+            .map((u, s) => (u ? { u, s } : null))
+            .filter(Boolean)
+            .sort((a, b) => a.u.hp - b.u.hp || a.s - b.s)
+            .slice(0, 2);
+          for (const t of targets) {
+            dealDamageToUnit(G, enemyIdx, t.s, cc.tacticPairPingDmg, '【赤壁火油罐】', { ignoreArmor: true });
+          }
+          if (targets.length > 0) {
+            cleanupDeadUnits(G);
+            addLog(G, `🔥 軍印【赤壁火油罐】連施 2 錦囊，灼傷 ${targets.length} 名血量最低敵將！`);
+          }
+        }
+      }
+    }
     // 張紘【文采】：每當我方打出謀略牌時，張紘獲得 +1/+1
     for (let s = 0; s < BOARD_SIZE; s++) {
       const u = p.board[s];
@@ -3583,6 +3725,18 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       if (attacker.id === 'qun_gaoshun' && !isUnitSilenced(attacker) && unitHasGuard(defender)) {
         atkDmg += 1;
       }
+      // v4.0 Phase 2: 青釭破甲印（對護甲敵將 +2 傷且貫穿）與 虎豹騎兵符（<=3費首攻反擊上限 2）
+      let effectiveDefDmg = defDmg;
+      if (G.mode === 'CAMPAIGN' && G.campaignCache && pIdx === 0) {
+        const cc = G.campaignCache;
+        if (cc.antiArmorBonus > 0 && defender.armor > 0) {
+          atkDmg += cc.antiArmorBonus;
+          if (cc.antiArmorPierce) hasPierce = true;
+        }
+        if (cc.firstAttackCounterCap < 99 && attacker.cost <= 3 && attacker.attacksUsed === 1) {
+          effectiveDefDmg = Math.min(effectiveDefDmg, cc.firstAttackCounterCap);
+        }
+      }
       // v3.6 虎豹騎【鐵騎突陣】：攻擊正處於減攻狀態的敵方武將時，本次傷害 +2
       if (attacker.id === 'wei_hubao' && !isUnitSilenced(attacker) && defender.effects.some(e => e.type === 'atk_buff' && e.val < 0)) {
         atkDmg += 2;
@@ -3635,9 +3789,16 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       }
 
       const atkRes = dealDamageToUnit(G, enemyIdx, targetSlot, atkDmg, `【${attacker.name}】攻擊`, { isNormalAttack: true, ignoreArmor: hasPierce });
-      const defRes = defDmg > 0
-        ? dealDamageToUnit(G, pIdx, attackerSlot, defDmg, `【${defender.name}】反擊`, { isNormalAttack: true })
+      const defRes = effectiveDefDmg > 0
+        ? dealDamageToUnit(G, pIdx, attackerSlot, effectiveDefDmg, `【${defender.name}】反擊`, { isNormalAttack: true })
         : { actualHpLoss: 0, killed: false, totalDmg: 0 };
+      if (G.mode === 'CAMPAIGN' && G.campaignCache && pIdx === 0 && G.campaignCache.onKillBuff > 0 && atkRes.killed && attacker.hp > 0 && !attacker._wushuangUsedThisTurn) {
+        attacker._wushuangUsedThisTurn = true;
+        attacker.atk += G.campaignCache.onKillBuff;
+        attacker.maxHp += G.campaignCache.onKillBuff;
+        attacker.hp += G.campaignCache.onKillBuff;
+        addLog(G, `🔥 軍印【無雙戰意印】【${attacker.name}】斬將獲得永久 +1/+1 並回復 1 血！`);
+      }
 
       // v3.8 馬超【神威】：擊殺敵將時溢出傷害貫穿敵方國力（上限 3）
       if (attacker.id === 'shu_machao' && !isUnitSilenced(attacker) && atkRes.killed) {
@@ -3727,6 +3888,29 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     if (G.phase !== 'MAIN' || G.pendingPrompt) return false;
     if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.Campaign) {
       global.Sanguo.Campaign.runHook(G, 'onTurnEnd', { pIdx: G.activePlayer });
+    }
+    if (G.mode === 'CAMPAIGN' && G.campaignCache) {
+      const cc = G.campaignCache;
+      const curP = G.players[G.activePlayer];
+      if (G.activePlayer === 0 && cc.carryFoodCap > 0 && curP.food > 0) {
+        curP._carryFoodNextTurn = Math.min(cc.carryFoodCap, curP.food);
+      }
+      if (G.activePlayer === 1) {
+        if (cc.bossPassiveId === 'cangtian_yisi' && curP.turnsTaken % 2 === 0) {
+          const emptySlot = curP.board.findIndex(u => u === null);
+          if (emptySlot !== -1 && CARD_DB['qun_yellow_turban']) {
+            const ytCard = createCardInstance('qun_yellow_turban');
+            ytCard.baseAtk = 2; ytCard.baseHp = 2;
+            curP.board[emptySlot] = createUnitFromCard(ytCard, 1, emptySlot, G.turnNumber);
+            addLog(G, `🔱 Boss 天命【蒼天已死】召喚 2/2 黃巾力士於 ${SLOT_NAMES[emptySlot]}！`);
+          }
+        }
+        if (cc.bossPassiveId === 'weicai_shiju' && curP.food > 0 && (curP._weicaiDraws || 0) < 4) {
+          curP._weicaiDraws = (curP._weicaiDraws || 0) + 1;
+          drawCard(G, 1, '唯才是舉');
+          addLog(G, `📜 Boss 天命【唯才是舉】敵軍保留餘糧額外抽 1 張牌！`);
+        }
+      }
     }
     const pIdx = G.activePlayer;
     const p = G.players[pIdx];
@@ -3854,7 +4038,12 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       for (const eff of u.effects) {
         if (eff.type === 'burn' || eff.type === 'poison') {
           pushAnim(G, { kind: 'fx', fxType: eff.type, owner: pIdx, slot: s });
-          dealDamageToUnit(G, pIdx, s, eff.val, `【${eff.label}持續】`, { isDot: true });
+          let dotVal = eff.val;
+          if (G.mode === 'CAMPAIGN' && G.campaignCache) {
+            if (eff.type === 'poison' && pIdx === 1 && G.campaignCache.poisonBonusDmg > 0) dotVal += G.campaignCache.poisonBonusDmg;
+            if (eff.type === 'burn' && G.campaignCache.bossBurnBonus > 0) dotVal += G.campaignCache.bossBurnBonus;
+          }
+          dealDamageToUnit(G, pIdx, s, dotVal, `【${eff.label}持續】`, { isDot: true });
           eff.turns -= 1;
           if (eff.turns > 0) keep.push(eff);
         } else {
