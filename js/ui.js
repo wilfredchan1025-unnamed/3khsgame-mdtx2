@@ -391,6 +391,60 @@
           color: #ffffff !important;
         }
         body.theme-light #app > :not(.fixed) [class*="bg-amber-500/20"],
+
+        /* ===== v4.0 Phase 3.1: 藏寶閣戰場桌布、卡背與武將框高優先權實裝（零漸層、純色＋雕版細線 SVG） ===== */
+        body.theme-dark[data-board-skin="bamboo_desk"] .battle-ink-bg,
+        body.theme-dark[data-board-skin="bamboo_desk"] #app .battle-ink-bg {
+          background-color: #162921 !important;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M0 0h36v36H0z' fill='none'/%3E%3Cpath d='M35 0v36M0 18h36' stroke='%233d6b56' stroke-opacity='0.28' stroke-width='1'/%3E%3C/svg%3E") !important;
+          background-size: 36px 36px !important;
+          border: 2px solid #4d7c6b !important;
+        }
+        body.theme-light[data-board-skin="bamboo_desk"] .battle-ink-bg,
+        body.theme-light[data-board-skin="bamboo_desk"] #app .battle-ink-bg {
+          background-color: #dce3cd !important;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M35 0v36M0 18h36' stroke='%2356704e' stroke-opacity='0.24' stroke-width='1'/%3E%3C/svg%3E") !important;
+          background-size: 36px 36px !important;
+          border: 2px solid #5c7a52 !important;
+        }
+        body.theme-dark[data-board-skin="redcliff_night"] .battle-ink-bg,
+        body.theme-dark[data-board-skin="redcliff_night"] #app .battle-ink-bg {
+          background-color: #291312 !important;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='24'%3E%3Cpath d='M0 12 Q10 6 20 12 T40 12' fill='none' stroke='%23b83b2a' stroke-opacity='0.28' stroke-width='1'/%3E%3C/svg%3E") !important;
+          background-size: 40px 24px !important;
+          border: 2px solid #b83b2a !important;
+        }
+        body.theme-light[data-board-skin="redcliff_night"] .battle-ink-bg,
+        body.theme-light[data-board-skin="redcliff_night"] #app .battle-ink-bg {
+          background-color: #ead7d0 !important;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='24'%3E%3Cpath d='M0 12 Q10 6 20 12 T40 12' fill='none' stroke='%23a12c1d' stroke-opacity='0.22' stroke-width='1'/%3E%3C/svg%3E") !important;
+          background-size: 40px 24px !important;
+          border: 2px solid #a12c1d !important;
+        }
+        body.theme-dark[data-board-skin="luoyang_palace"] .battle-ink-bg,
+        body.theme-dark[data-board-skin="luoyang_palace"] #app .battle-ink-bg {
+          background-color: #241c10 !important;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%23c59b27' stroke-opacity='0.24' stroke-width='1'/%3E%3C/svg%3E") !important;
+          background-size: 32px 32px !important;
+          border: 2px solid #c59b27 !important;
+        }
+        body.theme-light[data-board-skin="luoyang_palace"] .battle-ink-bg,
+        body.theme-light[data-board-skin="luoyang_palace"] #app .battle-ink-bg {
+          background-color: #ece1c6 !important;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%239a7010' stroke-opacity='0.22' stroke-width='1'/%3E%3C/svg%3E") !important;
+          background-size: 32px 32px !important;
+          border: 2px solid #9a7010 !important;
+        }
+        /* 藏寶閣卡背覆寫 */
+        body[data-card-back="shop_shu_jade"] .ink-card-back { background-image: none !important; background-color: #1b3828 !important; border: 2px solid #c59b27 !important; }
+        body[data-card-back="shop_wei_azure"] .ink-card-back { background-image: none !important; background-color: #182740 !important; border: 2px solid #60a5fa !important; }
+        body[data-card-back="shop_wu_vermilion"] .ink-card-back { background-image: none !important; background-color: #3a1814 !important; border: 2px solid #ea580c !important; }
+        body[data-card-back="shop_qun_crimson"] .ink-card-back { background-image: none !important; background-color: #24172b !important; border: 2px solid #b83b2a !important; }
+        /* 藏寶閣武將邊框覆寫 */
+        body[data-unit-frame="shop_bronze"] .unit-card-frame { border: 2px solid #9a7b4f !important; box-shadow: inset 0 0 0 1px #c7a97b !important; }
+        body[data-unit-frame="shop_gilded"] .unit-card-frame { border: 2px solid #d4af37 !important; box-shadow: inset 0 0 0 1px #fef08a !important; }
+        body[data-unit-frame="shop_ink_dragon"] .unit-card-frame { border: 2px solid #c59b27 !important; box-shadow: 0 2px 0 #090b0e, inset 0 0 0 2px #7c5808 !important; }
+
         body.theme-light #app > :not(.fixed) [class*="bg-amber-500/25"] {
           background-color: rgba(245, 158, 11, 0.28) !important;
           color: #78350f !important;
@@ -3170,6 +3224,37 @@ ${typeTabs.map(t => `
             }).join('')}
           </div>
         </div>
+
+        <div class="space-y-3 lg:col-span-2">
+          <h3 class="ach-section-title font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">🗺️ 戰場桌布（點擊裝備・可於藏寶閣購入）</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${[
+              { id: 'default', name: '預設水墨戰場', desc: '經典深墨／宣紙水墨戰場底圖。', previewClass: 'bg-slate-800 border-slate-600' },
+              { id: 'bamboo_desk', name: '隆中竹簡案几', desc: '沉靜松煙青竹雕版戰場桌面。', previewClass: 'shop-prev-board-bamboo' },
+              { id: 'redcliff_night', name: '赤壁夜火江面', desc: '赤壁水波硃砂暗紅戰場桌面。', previewClass: 'shop-prev-board-redcliff' },
+              { id: 'luoyang_palace', name: '洛陽皇城金殿', desc: '典藏暗金回紋宮殿案台。', previewClass: 'shop-prev-board-luoyang' }
+            ].map(bs => {
+              const unlocked = (prof.cosmetics.unlockedBoardSkins || ['default']).includes(bs.id);
+              const equipped = (prof.cosmetics.equippedBoardSkin || 'default') === bs.id;
+              return `
+                <div class="p-3 rounded-xl border ${equipped ? 'cosmetic-card-equipped border-amber-400 bg-amber-950/35 ring-1 ring-amber-400/40' : 'cosmetic-card-locked border-slate-700 bg-slate-900/75'} flex gap-3 items-center">
+                  <div class="w-12 h-16 rounded-lg border shrink-0 ${bs.previewClass}"></div>
+                  <div class="min-w-0 flex-1">
+                    <div class="ach-card-title font-bold text-sm text-amber-100 truncate">${bs.name}</div>
+                    <div class="ach-card-desc text-[11px] text-slate-400 leading-snug mt-0.5">${bs.desc}</div>
+                    <div class="mt-2">
+                      ${equipped
+                        ? '<span class="ach-equipped-label text-[11px] font-bold text-emerald-300">✓ 裝備中</span>'
+                        : unlocked
+                          ? `<button type="button" data-equip-boardskin="${bs.id}" class="px-2.5 py-1 rounded-lg woodblock-btn-primary text-xs">裝備</button>`
+                          : '<span class="ach-lock-hint text-[10px] text-slate-500">🔒 於「藏寶閣」以銅錢解鎖</span>'}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
       </div>
     `;
 
@@ -3627,6 +3712,14 @@ ${typeTabs.map(t => `
     if (cbBtn && Profile) {
       if (Profile.equipCardBack(cbBtn.getAttribute('data-equip-cardback'))) {
         showToast('已更換水墨卡背！', 'success');
+        render();
+      }
+      return;
+    }
+    const bsBtn = e.target.closest('[data-equip-boardskin]');
+    if (bsBtn && Profile && Profile.equipBoardSkin) {
+      if (Profile.equipBoardSkin(bsBtn.getAttribute('data-equip-boardskin'))) {
+        showToast('已更換戰場桌布！', 'success');
         render();
       }
       return;
@@ -4347,7 +4440,8 @@ ${typeTabs.map(t => `
     if (emptyEl && UI.selectedHandUid !== null) {
       const [ownerStr, slotStr] = emptyEl.getAttribute('data-empty-slot').split(':');
       const owner = Number(ownerStr), slot = Number(slotStr);
-      if (G.isTutorial && Tutorial) { const chk = Tutorial.checkActionAllowed(G, UI, 'DEPLOY_SLOT', { slot }); if (!chk.ok) { Sound.playError(); showToast(chk.hint, 'gold'); return; } }
+      if (G.isTutorial && Tutorial) { const chk = Tutorial.checkActionAllowed(G, UI, 'DEPLOY_SLOT', { slot }); if (!chk.ok) { Sound.playError(); showToast(chk.hint,
+ 'gold'); return; } }
       if (owner === viewIdx) {
         const card = G.players[viewIdx].hand.find(c => c.uid === UI.selectedHandUid);
         if (card && card.type === 'GENERAL') {
