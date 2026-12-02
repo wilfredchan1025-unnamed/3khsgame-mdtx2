@@ -37,6 +37,59 @@
     };
   }
 
+
+  function applyCampaignForgeMod(card, modId) {
+    if (!card || !modId) return card;
+    card.campaignMod = modId;
+    if (modId === 'lightweight') {
+      card.cost = Math.max(1, card.cost - 1);
+      card.campaignModLabel = '輕裝';
+      card.text = `【鍛造・輕裝】費用 -1（最低 1 費）。${card.text}`;
+    } else if (modId === 'sharp' && card.type === 'GENERAL') {
+      card.baseAtk += 2;
+      card.campaignModLabel = '銳鋒';
+      card.text = `【鍛造・銳鋒】攻擊 +2。${card.text}`;
+    } else if (modId === 'ironclad' && card.type === 'GENERAL') {
+      card.baseHp += 2;
+      card.baseArmor += 1;
+      if (!card.keywords.includes('ARMOR')) card.keywords.push('ARMOR');
+      card.campaignModLabel = '玄甲';
+      card.text = `【鍛造・玄甲】生命 +2、護甲 +1。${card.text}`;
+    } else if (modId === 'chain_fire' && card.type === 'GENERAL') {
+      card.campaignModLabel = '連營';
+      card.text = `【鍛造・連營】登場附加全體敵將灼燒（1回合）。${card.text}`;
+    } else if (modId === 'stratagem') {
+      card.campaignModLabel = '奇謀';
+      card.text = `【鍛造・奇謀】打出時額外抽 1 張牌（每回合上限 2 次）。${card.text}`;
+    }
+    return card;
+  }
+
+  function triggerCampaignForgeOnPlay(G, pIdx, card) {
+    if (!G || !card || !card.campaignMod) return;
+    const p = G.players[pIdx];
+    const enemy = G.players[1 - pIdx];
+    if (card.campaignMod === 'chain_fire' && card.type === 'GENERAL') {
+      let burned = 0;
+      enemy.board.forEach(eu => {
+        if (eu) {
+          eu.effects.push({ type: 'burn', val: 1, turns: 1, label: '灼燒' });
+          burned++;
+        }
+      });
+      if (burned > 0) {
+        addLog(G, `🔥 鍛造詞條【連營】觸發：敵方全體 ${burned} 名武將陷入灼燒（1回合）！`);
+      }
+    } else if (card.campaignMod === 'stratagem') {
+      p._stratagemDrawsThisTurn = p._stratagemDrawsThisTurn || 0;
+      if (p._stratagemDrawsThisTurn < 2) {
+        p._stratagemDrawsThisTurn += 1;
+        drawCard(G, pIdx);
+        addLog(G, `📜 鍛造詞條【奇謀】觸發：${p.name} 額外抽 1 張牌！`);
+      }
+    }
+  }
+
   function shuffle(arr) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -373,7 +426,9 @@
   }
 
   function createGameState({ mode = 'AI', p0Faction = 'SHU', p1Faction = 'WEI', firstPlayer = 0, p0Deck = null, p1Deck = null, aiDifficulty = null, campaignMeta = null }) {
-    const d0 = shuffle((p0Deck || getDeckForFaction(p0Faction)).map(createCardInstance));
+    const rawP0 = p0Deck || getDeckForFaction(p0Faction);
+    const p0Mods = (campaignMeta && Array.isArray(campaignMeta.deckMods)) ? campaignMeta.deckMods : [];
+    const d0 = shuffle(rawP0.map((cid, idx) => applyCampaignForgeMod(createCardInstance(cid), p0Mods[idx] || null)));
     const d1 = shuffle((p1Deck || getDeckForFaction(p1Faction)).map(createCardInstance));
 
     const players = [
@@ -706,6 +761,7 @@
     const p = G.players[pIdx];
     p.turnsTaken += 1;
     p.cardsPlayedThisTurn = 0;
+    p._stratagemDrawsThisTurn = 0;
     p.tacticPlayedThisTurn = false;
     p.yueyingTacticDiscount = false;
 
@@ -2979,6 +3035,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     if (global.Sanguo && global.Sanguo.Stats) global.Sanguo.Stats.recordUnitDeploy(G, pIdx, unit);
     addLog(G, `${p.name} 消耗 ${card.cost} 糧草，將【${unit.name}】部署於 ${SLOT_NAMES[slotIdx]}（${unit.isPrep ? '整備中' : '突襲就緒'}）。`);
     triggerOnPlay(G, pIdx, slotIdx, unit);
+    triggerCampaignForgeOnPlay(G, pIdx, card);
     checkBaierLiubeiBond(G, pIdx);
     checkTaoyuanTrio(G, pIdx);
     triggerJianyingOnCardPlay(G, pIdx);
@@ -3028,6 +3085,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     addLog(G, `${p.name} 消耗 ${effCost} 糧草打出謀略【${card.name}】！`);
 
     if (global.Sanguo && global.Sanguo.Stats) global.Sanguo.Stats.recordTacticPlay(G, pIdx, card);
+    triggerCampaignForgeOnPlay(G, pIdx, card);
     // 張紘【文采】：每當我方打出謀略牌時，張紘獲得 +1/+1
     for (let s = 0; s < BOARD_SIZE; s++) {
       const u = p.board[s];

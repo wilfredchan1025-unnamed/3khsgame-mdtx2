@@ -1191,7 +1191,7 @@
   function getViewingPlayerIdx() {
     const G = UI.G;
     if (!G) return 0;
-    if (G.mode === 'AI') return 0;
+    if (G.mode === 'AI' || G.mode === 'CAMPAIGN') return 0;
     if (G.mode === 'ONLINE') return UI.onlineRole === 'GUEST' ? 1 : 0;
     if (G.phase === 'MULLIGAN') return G.mulliganActor;
     if (G.pendingPrompt && typeof G.pendingPrompt.owner === 'number') return G.pendingPrompt.owner;
@@ -1593,7 +1593,7 @@ ${typeTabs.map(t => `
                         <span class="text-[11px] font-extrabold text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded">❤️ ${c.hp}</span>
                         ${c.armor ? `<span class="text-[11px] font-extrabold text-sky-300 bg-sky-500/15 px-1.5 py-0.5 rounded">🛡️ ${c.armor}</span>` : ''}
                       ` : ''}
-                      ${(c.keywords || []).map(keywordBadgeHtml).join('')}
+                      ${c.campaignModLabel ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/70">⚒️ ${c.campaignModLabel}</span>` : ''}${(c.keywords || []).map(keywordBadgeHtml).join('')}
                     </div>
                     <p class="text-xs text-slate-200 mt-2 leading-relaxed">${c.text}</p>${c.type === 'TACTIC' && c.flavor ? `<p class="text-[11px] italic text-amber-300/75 mt-1">${c.flavor}</p>` : ''}
                   </div>
@@ -1847,7 +1847,7 @@ ${typeTabs.map(t => `
                 <button type="button" data-action="open-deckbuilder" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">🃏 組牌工坊</button>
                 <button type="button" data-action="open-compendium" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">📚 卡牌圖鑑</button>
                 <button type="button" data-action="open-campaign" class="px-3.5 py-2.5 rounded-xl campaign-lobby-btn text-sm font-bold transition">🚩 北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ' v4.0'}</button>
-                <button type="button" data-action="open-profile" class="px-3.5 py-2.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">🏆 成就藏館${Profile ? ` (${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length})` : ''}</button>
+                <button type="button" data-action="open-profile" class="px-3.5 py-2.5 rounded-xl profile-lobby-btn text-sm font-bold transition">🏆 成就藏館${Profile ? ` (${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length})` : ''}</button>
                 <button type="button" data-action="toggle-theme" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">${UI.theme === 'dark' ? '🌙 深墨夜戰' : '☀️ 宣紙水墨'}</button>
                 <button type="button" data-action="toggle-mute" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">${Sound.muted ? '🔇 靜音' : '🔊 音效'}</button>
               </div>
@@ -1938,7 +1938,7 @@ ${typeTabs.map(t => `
                     </div>
                     <div class="flex items-center gap-2 mt-1.5 text-xs">
                       <span class="text-slate-400">${c.type === 'GENERAL' ? `⚔️${c.atk} ❤️${c.hp}${c.armor ? ` 🛡️${c.armor}` : ''}` : '📜 謀略牌'}</span>
-                      <div class="flex gap-1">${(c.keywords || []).map(keywordBadgeHtml).join('')}</div>
+                      <div class="flex gap-1">${c.campaignModLabel ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/70">⚒️ ${c.campaignModLabel}</span>` : ''}${(c.keywords || []).map(keywordBadgeHtml).join('')}</div>
                     </div>
                     <p class="text-xs text-slate-300 mt-1.5 leading-snug">${c.text}</p>
                   </div>
@@ -2225,7 +2225,7 @@ ${typeTabs.map(t => `
           <div class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 border border-orange-500/35 text-orange-200 font-bold" title="糧倉：回合結束自動儲存未用完的普通糧草（上限 3），僅可用於謀略牌與主動技">
             🏯 糧倉 ${p.reserveFood || 0}/${p.board.some(u => u && u.id === 'shu_liyan' && !isUnitSilenced(u)) ? MAX_RESERVE_FOOD + 1 : MAX_RESERVE_FOOD}
           </div>
-          <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 border ${isOpponent ? 'border-rose-500/40' : 'border-amber-500/35'} text-slate-200" title="${isOpponent ? '敵方牌庫與剩餘張數' : '我方已裝備卡背與剩餘牌庫張數'}"><span class="${isOpponent ? 'enemy-card-back' : `ink-card-back ${(Profile && Profile.getEquippedCardBack && Profile.getEquippedCardBack().previewClass) || 'cb-preview-default'}`} battle-deck-stack"></span><div class="leading-tight"><div class="text-[10px] ${isOpponent ? 'text-rose-300/90' : 'text-amber-300/80'}">牌庫</div><div class="text-sm font-black">${p.deck.length}</div></div></div>${isOpponent && p.hand.length > 0 ? `<div class="flex items-center -space-x-2.5 px-1.5 py-0.5" title="敵方手牌（${p.hand.length}張）">${Array.from({ length: Math.min(6, p.hand.length) }).map(() => `<span class="enemy-card-back opp-hand-cardback inline-block shrink-0"></span>`).join('')}</div>` : ''}
+          <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 border ${isOpponent ? 'border-rose-500/40' : 'border-amber-500/35'} text-slate-200" title="${isOpponent ? '敵方牌庫與剩餘張數' : '我方已裝備卡背與剩餘牌庫張數'}"><span class="${isOpponent ? 'enemy-card-back' : `ink-card-back ${(Profile && Profile.getEquippedCardBack && Profile.getEquippedCardBack().previewClass) || 'cb-preview-default'}`} battle-deck-stack"></span><div class="leading-tight"><div class="text-[10px] ${isOpponent ? 'text-rose-300/90' : 'text-amber-300/80'}">牌庫</div><div class="text-sm font-black">${p.deck.length}</div></div></div>${isOpponent && p.hand.length > 0 ? `<div class="flex items-center gap-1 px-1.5 py-0.5" title="敵方手牌（${p.hand.length}張）">${Array.from({ length: Math.min(5, p.hand.length) }).map(() => `<span class="enemy-card-back opp-hand-cardback inline-block shrink-0"></span>`).join('')}${p.hand.length > 5 ? `<span class="text-[10px] font-bold text-rose-300 ml-0.5">+${p.hand.length - 5}</span>` : ''}</div>` : ''}
           <div class="px-2.5 py-1.5 rounded-lg border ${p.hand.length > getHandLimit(p.hp) ? 'bg-rose-950/90 border-rose-500 text-rose-200' : 'bg-slate-800/90 border-slate-700 text-slate-200'}" title="手牌上限隨國力遞減：21-30國力=8張、11-20=6張、1-10=4張">
             🃏 手牌 <b>${p.hand.length}</b>/${getHandLimit(p.hp)}
           </div>

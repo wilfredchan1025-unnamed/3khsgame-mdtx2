@@ -767,3 +767,31 @@ body.theme-light .woodblock-btn-primary {
 body.theme-light .woodblock-btn-primary:hover {
   background-color: #654705 !important;
 }
+
+/* v4.0 Phase 1.2: 成就按鈕白字高對比 + 敵方卡背俐落純色無重疊 */
+.profile-lobby-btn,
+body.theme-light #app > :not(.fixed) .profile-lobby-btn,
+body.theme-light .profile-lobby-btn {
+  background-color: #6e3f08 !important;
+  border: 1px solid #c59b27 !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 0 #3d2203;
+}
+.profile-lobby-btn:hover,
+body.theme-light #app > :not(.fixed) .profile-lobby-btn:hover,
+body.theme-light .profile-lobby-btn:hover {
+  background-color: #854d0a !important;
+  color: #ffffff !important;
+}
+
+.enemy-card-back,
+body.theme-light #app > :not(.fixed) .enemy-card-back {
+  background-color: #1f171c !important;
+  border: 1.5px solid #9e2a2b !important;
+  box-shadow: 0 1px 0 rgba(9, 11, 14, 0.55) !important;
+}
+.opp-hand-cardback {
+  width: 14px !important;
+  height: 20px !important;
+  border-radius: 3px !important;
+}
