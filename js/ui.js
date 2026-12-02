@@ -4,7 +4,7 @@
   const {
     FACTIONS, FACTION_LIST, BOARD_SIZE, SLOT_NAMES, MAX_HAND_SIZE, MAX_FOOD_CAP, MAX_RESERVE_FOOD, MAX_SUB_FACTION_CARDS, SUB_FACTION_MAX_COST, DECK_SIZE, MAX_COPIES, getHandLimit,
     CARD_DB, isBasicCard, buildBasicDeckForFaction, STARTER_DECKS, RECOMMENDED_DECKS, buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots, saveDeckToSlot, deleteDeckSlot, validateDeck,
-    getDeckForFaction, saveCustomDeck, Sound, Stats, VFX, Profile, Tutorial,
+    getDeckForFaction, saveCustomDeck, Sound, Stats, VFX, Profile, Tutorial, Campaign,
     isUnitSilenced, getUnitAtk, getUnitMaxAttacks, unitHasGuard, unitHasSnipe, isProtectedByAdjacentGuard, canUnitAttack, canUseActiveSkill, createGameState,
     getTotalFood, performMulligan, getValidAttackTargets, canPlayCard,
     playGeneral, playTactic, activateUnitSkill, resolvePendingPrompt, executeAttack, endTurn,
@@ -386,8 +386,7 @@
         body.theme-light #app > :not(.fixed) [class*="bg-emerald-950"],
         body.theme-light #app > :not(.fixed) [class*="bg-indigo-500"],
         body.theme-light #app > :not(.fixed) [class*="bg-emerald-600"],
-        body.theme-light #app > :not(.fixed) [class*="bg-rose-600"],
-        body.theme-light #app > :not(.fixed) [class*=""] {
+        body.theme-light #app > :not(.fixed) [class*="bg-rose-600"] {
           color: #ffffff !important;
         }
         body.theme-light #app > :not(.fixed) [class*="bg-amber-500/20"],
@@ -1704,7 +1703,7 @@ ${typeTabs.map(t => `
               <span>•</span>
               <span>1v1 策略卡牌對戰</span>
             </div>
-            <h1 class="font-serif-tc ink-title-text text-3xl sm:text-5xl font-black tracking-wider text-transparent bg-clip-text    ">
+            <h1 class="font-serif-tc ink-title-text text-3xl sm:text-5xl font-black tracking-wider text-amber-300    ">
               三國・謀定天下
             </h1>
             <p class="text-slate-300 text-sm sm:text-base mt-2 max-w-xl mx-auto">
