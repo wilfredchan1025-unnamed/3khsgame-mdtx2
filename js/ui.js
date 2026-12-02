@@ -43,6 +43,11 @@
     aiBasicOnly: false,
     guideTab: 'TUTORIAL',
     profileTab: 'ACHIEVEMENTS',
+    campaignRun: null,
+    campaignSetupMode: 'EXPEDITION',
+    campaignSetupFaction: 'SHU',
+    campaignSetupPackId: null,
+    campaignRemovingCard: false,
     onlineRole: null,
     onlineRoomCode: '',
     onlineInputCode: '',
@@ -212,7 +217,6 @@
         body.theme-dark.bg-battlefield {
           background-color: #0b0f18 !important;
           background-image:
-            linear-gradient(180deg, rgba(10, 14, 24, 0.28) 0%, rgba(10, 14, 24, 0.46) 100%),
             url('./assets/lobby_dark.jpg') !important;
           background-size: cover !important;
           background-position: center !important;
@@ -233,7 +237,6 @@
         body.theme-light.bg-battlefield {
           background-color: #efe5d2 !important;
           background-image:
-            linear-gradient(180deg, rgba(248, 241, 227, 0.22) 0%, rgba(238, 226, 204, 0.36) 100%),
             url('./assets/lobby_light.jpg') !important;
           background-size: cover !important;
           background-position: center !important;
@@ -247,12 +250,10 @@
         }
         body.theme-dark .lobby-ink-hero {
           background-image:
-            linear-gradient(180deg, rgba(13, 18, 30, 0.30) 0%, rgba(19, 24, 34, 0.72) 100%),
             url('./assets/lobby_dark.jpg') !important;
         }
         body.theme-light .lobby-ink-hero {
           background-image:
-            linear-gradient(180deg, rgba(252, 247, 236, 0.40) 0%, rgba(246, 237, 219, 0.84) 100%),
             url('./assets/lobby_light.jpg') !important;
         }
 
@@ -263,12 +264,10 @@
         }
         body.theme-dark .battle-ink-bg {
           background-image:
-            linear-gradient(180deg, rgba(10, 14, 22, 0.14) 0%, rgba(10, 14, 22, 0.24) 100%),
             url('./assets/board_dark.jpg') !important;
         }
         body.theme-light .battle-ink-bg {
           background-image:
-            linear-gradient(180deg, rgba(250, 244, 232, 0.14) 0%, rgba(242, 233, 214, 0.24) 100%),
             url('./assets/board_light.jpg') !important;
         }
 
@@ -302,7 +301,7 @@
         }
         body.theme-light #app > :not(.fixed) .ink-card-unit,
         body.theme-light #app > :not(.fixed) .ink-card-hand {
-          background: linear-gradient(180deg, rgba(254, 250, 241, 0.97) 0%, rgba(242, 232, 212, 0.97) 100%) !important;
+          background: #f3ede0 !important;
           border-color: rgba(146, 108, 48, 0.62) !important;
           color: #1c222b !important;
           box-shadow: 0 3px 10px rgba(45, 32, 12, 0.14);
@@ -388,7 +387,7 @@
         body.theme-light #app > :not(.fixed) [class*="bg-indigo-500"],
         body.theme-light #app > :not(.fixed) [class*="bg-emerald-600"],
         body.theme-light #app > :not(.fixed) [class*="bg-rose-600"],
-        body.theme-light #app > :not(.fixed) [class*="from-indigo-500"] {
+        body.theme-light #app > :not(.fixed) [class*=""] {
           color: #ffffff !important;
         }
         body.theme-light #app > :not(.fixed) [class*="bg-amber-500/20"],
@@ -417,8 +416,8 @@
     const el = document.createElement('div');
     el.className = 'tactic-showcase-card w-[290px] sm:w-[340px] rounded-2xl border-2 p-4 shadow-2xl backdrop-blur-md ' +
       (isMine
-        ? 'bg-gradient-to-b from-[#1a2438]/95 to-[#0f1524]/95 border-amber-400/90'
-        : 'bg-gradient-to-b from-[#2b141c]/95 to-[#140d14]/95 border-rose-400/90');
+        ? 'bg-[#161d2b] border-amber-400/90'
+        : 'bg-[#26141a] border-rose-400/90');
     el.innerHTML = `
       <div class="flex items-center justify-between gap-2 mb-2">
         <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${isMine ? 'bg-amber-400 text-slate-950' : 'bg-rose-500 text-white'}">
@@ -1134,7 +1133,7 @@
               <div>⚔️ <b>突襲與直擊國力：</b>擊破敵陣後直取對手國力，將其降至 0 獲勝</div>
             </div>
             <div class="pt-2 flex flex-col gap-2.5">
-              <button type="button" data-action="start-tutorial" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg gold-glow transition">
+              <button type="button" data-action="start-tutorial" class="w-full py-3 rounded-xl woodblock-btn-primary text-slate-950 font-extrabold text-sm sm:text-base shadow-lg gold-glow transition">
                 ⚔️ 開始互動實戰教學（推薦新手）
               </button>
               <button type="button" data-action="dismiss-tutorial-welcome" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs sm:text-sm font-semibold transition">
@@ -1330,6 +1329,16 @@
             </div>
           </div>
         </div>
+        <div class="p-3.5 rounded-xl bg-sky-950/50 border border-sky-400/50">
+          <div class="font-bold text-sky-200">🛡️ 什麼是「臨時護甲」？與基礎護甲有什麼不同？</div>
+          <p class="text-slate-200 mt-1 leading-relaxed"><b>臨時護甲</b>是由技能或謀略（如《空城計》、甄姬【傾城】、曹仁【據守】、諸葛亮【八陣】）附加的限時護甲值，會直接疊加在武將當前的護甲數字上。受到<b>普通攻擊</b>時會先消耗護甲抵銷傷害；當持續回合到期時，未消耗完的臨時護甲會自動消失（保留原本的基礎護甲）。請注意：與基礎護甲相同，臨時護甲<b>無法抵銷謀略牌、主動技、灼燒或中毒傷害</b>，也會被「破甲」或「驅散增益」移除。</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
+          <div class="font-bold text-amber-300">🌱 「基本版」與「擴展版」卡牌有何差別？</div>
+          <p class="text-slate-300 mt-1 leading-relaxed"><b>基本版</b>收錄各勢力最直覺的核心武將與基礎謀略（共 76 張），適合剛入門熟悉站位、護衛與糧倉節奏；<b>擴展版</b>則加入勢力精銳兵種、進階連鎖機制與 v3.8 九位新武將（共 40 張）。在大廳 AI 區域勾選「僅使用基本版卡牌對戰」即可先從純基本版環境練習。</p>
+        </div>
+
         <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
           <div class="font-bold text-amber-300">Q1：什麼是 v3.4 新增的「國力防線補償」？會重複觸發嗎？</div>
           <p class="text-slate-300 mt-1 leading-relaxed">當任一方國力<b>首次跌至 ≤ 20</b> 時會立即標記觸發，並在該玩家<b>下一個己方回合開始時</b>額外抽 1 張牌且獲得 +1 點臨時糧草，用來避免前期略處下風就一路被滾雪球。每名玩家每場對局僅觸發 1 次，即使之後回復國力高於 20 再跌落也不會重複觸發。</p>
@@ -1695,7 +1704,7 @@ ${typeTabs.map(t => `
               <span>•</span>
               <span>1v1 策略卡牌對戰</span>
             </div>
-            <h1 class="font-serif-tc ink-title-text text-3xl sm:text-5xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200">
+            <h1 class="font-serif-tc ink-title-text text-3xl sm:text-5xl font-black tracking-wider text-transparent bg-clip-text    ">
               三國・謀定天下
             </h1>
             <p class="text-slate-300 text-sm sm:text-base mt-2 max-w-xl mx-auto">
@@ -1838,6 +1847,7 @@ ${typeTabs.map(t => `
                 <button type="button" data-action="open-guide" class="px-3.5 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-100 text-sm font-semibold transition">🎓 規則教學與 FAQ</button>
                 <button type="button" data-action="open-deckbuilder" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">🃏 組牌工坊</button>
                 <button type="button" data-action="open-compendium" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">📚 卡牌圖鑑</button>
+                <button type="button" data-action="open-campaign" class="px-3.5 py-2.5 rounded-xl bg-[#2a1d14] hover:bg-[#38271b] border border-amber-500/70 text-amber-200 text-sm font-bold transition">🚩 北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ' v4.0'}</button>
                 <button type="button" data-action="open-profile" class="px-3.5 py-2.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">🏆 成就藏館${Profile ? ` (${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length})` : ''}</button>
                 <button type="button" data-action="toggle-theme" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">${UI.theme === 'dark' ? '🌙 深墨夜戰' : '☀️ 宣紙水墨'}</button>
                 <button type="button" data-action="toggle-mute" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">${Sound.muted ? '🔇 靜音' : '🔊 音效'}</button>
@@ -1845,7 +1855,7 @@ ${typeTabs.map(t => `
               ${UI.lobbyMode === 'ONLINE' ? `
                 <span class="text-xs text-emerald-300/90 font-medium">🌐 請於右側建立或加入房間開始連線對戰</span>
               ` : `
-                <button type="button" data-action="start-match" class="px-7 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-base shadow-lg gold-glow transition">⚔️ 鳴鼓開戰</button>
+                <button type="button" data-action="start-match" class="px-7 py-3 rounded-xl woodblock-btn-primary text-slate-950 font-extrabold text-base shadow-lg gold-glow transition">⚔️ 鳴鼓開戰</button>
               `}
             </div>
           </div>
@@ -2087,7 +2097,7 @@ ${typeTabs.map(t => `
 
     return `
       <div data-unit-click="${ownerIdx}:${slotIdx}"
-        class="ink-card-unit relative w-full h-full min-h-[112px] sm:min-h-[122px] unit-card-frame rounded-xl bg-gradient-to-b from-[#1e2536]/95 to-[#121722]/95 border p-2.5 flex flex-col justify-between transition select-none ${stateClasses} ${animClasses} ${u.isPrep ? 'opacity-85' : ''}">
+        class="ink-card-unit relative w-full h-full min-h-[112px] sm:min-h-[122px] unit-card-frame rounded-xl bg-[#181d26] border p-2.5 flex flex-col justify-between transition select-none ${stateClasses} ${animClasses} ${u.isPrep ? 'opacity-85' : ''}">
         <div class="flex items-start justify-between gap-1">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="text-base leading-none">${u.icon}</span>
@@ -2202,7 +2212,7 @@ ${typeTabs.map(t => `
             </div>
             <div class="flex items-center gap-2 mt-1">
               <div class="w-28 sm:w-40 h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
-                <div class="h-full transition-all duration-300 ${hpPct > 40 ? 'bg-gradient-to-r from-emerald-600 to-emerald-400' : 'bg-gradient-to-r from-red-700 to-rose-400'}" style="width:${hpPct}%"></div>
+                <div class="h-full transition-all duration-300 ${hpPct > 40 ? 'bg-emerald-700' : '  '}" style="width:${hpPct}%"></div>
               </div>
               <span class="mobile-hp-text text-xs font-extrabold ${p.hp <= 10 ? 'text-rose-400' : 'text-emerald-300'}">國力 ${p.hp}/${p.maxHp}</span>${p.defenseLinePending ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/60 font-bold">🛡️下回防線+1牌+1糧</span>` : p.defenseLineTriggered ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800/80 text-slate-400 border border-slate-700">🛡️防線已觸發</span>` : `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-950/70 text-sky-300 border border-sky-500/40" title="國力首次跌至≤20，下回合額外抽1牌+1臨時糧">🛡️防線≤20</span>`}
             </div>
@@ -2216,7 +2226,7 @@ ${typeTabs.map(t => `
           <div class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 border border-orange-500/35 text-orange-200 font-bold" title="糧倉：回合結束自動儲存未用完的普通糧草（上限 3），僅可用於謀略牌與主動技">
             🏯 糧倉 ${p.reserveFood || 0}/${p.board.some(u => u && u.id === 'shu_liyan' && !isUnitSilenced(u)) ? MAX_RESERVE_FOOD + 1 : MAX_RESERVE_FOOD}
           </div>
-          <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-amber-500/35 text-slate-200" title="已裝備卡背與剩餘牌庫張數"><span class="ink-card-back battle-deck-stack ${(Profile && Profile.getEquippedCardBack && Profile.getEquippedCardBack().previewClass) || 'cb-preview-default'}"></span><div class="leading-tight"><div class="text-[10px] text-amber-300/80">牌庫</div><div class="text-sm font-black">${p.deck.length}</div></div></div>${isOpponent && p.hand.length > 0 ? `<div class="flex items-center -space-x-2.5 px-1.5 py-0.5" title="敵方手牌（${p.hand.length}張）">${Array.from({ length: Math.min(6, p.hand.length) }).map(() => `<span class="ink-card-back opp-hand-cardback ${(Profile && Profile.getEquippedCardBack && Profile.getEquippedCardBack().previewClass) || 'cb-preview-default'} inline-block shrink-0"></span>`).join('')}</div>` : ''}
+          <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 border ${isOpponent ? 'border-rose-500/40' : 'border-amber-500/35'} text-slate-200" title="${isOpponent ? '敵方牌庫與剩餘張數' : '我方已裝備卡背與剩餘牌庫張數'}"><span class="${isOpponent ? 'enemy-card-back' : `ink-card-back ${(Profile && Profile.getEquippedCardBack && Profile.getEquippedCardBack().previewClass) || 'cb-preview-default'}`} battle-deck-stack"></span><div class="leading-tight"><div class="text-[10px] ${isOpponent ? 'text-rose-300/90' : 'text-amber-300/80'}">牌庫</div><div class="text-sm font-black">${p.deck.length}</div></div></div>${isOpponent && p.hand.length > 0 ? `<div class="flex items-center -space-x-2.5 px-1.5 py-0.5" title="敵方手牌（${p.hand.length}張）">${Array.from({ length: Math.min(6, p.hand.length) }).map(() => `<span class="enemy-card-back opp-hand-cardback inline-block shrink-0"></span>`).join('')}</div>` : ''}
           <div class="px-2.5 py-1.5 rounded-lg border ${p.hand.length > getHandLimit(p.hp) ? 'bg-rose-950/90 border-rose-500 text-rose-200 animate-pulse' : 'bg-slate-800/90 border-slate-700 text-slate-200'}" title="手牌上限隨國力遞減：21-30國力=8張、11-20=6張、1-10=4張">
             🃏 手牌 <b>${p.hand.length}</b>/${getHandLimit(p.hp)}
           </div>
@@ -2342,7 +2352,7 @@ ${typeTabs.map(t => `
             }).join('')}
           </div>
           <div class="flex justify-end gap-3">
-            <button type="button" data-action="confirm-mulligan" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-sm shadow-lg">確認調度並繼續</button>
+            <button type="button" data-action="confirm-mulligan" class="px-6 py-2.5 rounded-xl woodblock-btn-primary text-slate-950 font-extrabold text-sm shadow-lg">確認調度並繼續</button>
           </div>
         </div>
       </div>
@@ -2693,7 +2703,7 @@ ${typeTabs.map(t => `
               <div>✅ <b>進階提示：</b>國力首次跌至 ≤ 20 會觸發「國力防線補償」（下回 +1 抽牌、+1 臨時糧草），記得靈活反擊！</div>
             </div>
             <div class="mt-5 flex flex-wrap justify-center gap-3">
-              <button type="button" data-action="back-lobby" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-sm shadow-lg gold-glow transition">
+              <button type="button" data-action="back-lobby" class="px-6 py-2.5 rounded-xl woodblock-btn-primary text-slate-950 font-extrabold text-sm shadow-lg gold-glow transition">
                 ⚔️ 進入大廳開始正式對戰
               </button>
               <button type="button" data-action="start-tutorial" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-sm transition">
@@ -2755,6 +2765,7 @@ ${typeTabs.map(t => `
           <div class="flex flex-wrap items-center justify-center gap-3 mt-5">
             <button type="button" data-action="rematch" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm">⚔️ 再戰一局</button>
             ${hl ? `<button type="button" data-action="copy-highlight" class="px-4 py-2.5 rounded-xl bg-indigo-900/80 hover:bg-indigo-800 text-amber-100 font-semibold text-sm border border-amber-500/40">📋 複製戰報高光</button>` : ''}
+            ${G.mode === 'CAMPAIGN' ? `<button type="button" data-action="campaign-resolve-gameover" class="px-6 py-2.5 rounded-xl woodblock-btn-primary text-sm">🚩 結算本關戰功並繼續北伐</button>` : ''}
             <button type="button" data-action="back-lobby" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm border border-slate-600">返回主選單</button>
           </div>
         </div>
@@ -2841,7 +2852,7 @@ ${typeTabs.map(t => `
                   const su = G.players[viewIdx].board[UI.selectedAttackerSlot];
                   const usesNote = su.activeSkill.maxUses ? ` 剩${su.activeSkill.maxUses - (su.activeUsesTotal || 0)}次` : '';
                   return `
-                    <button type="button" data-action="trigger-active-skill" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white text-xs font-extrabold shadow">
+                    <button type="button" data-action="trigger-active-skill" class="px-3.5 py-1.5 rounded-lg bg-indigo-700   text-white text-xs font-extrabold shadow">
                       ✨ 發動【${su.activeSkill.name}】${su.activeSkill.cost > 0 ? `(${su.activeSkill.cost}糧${usesNote})` : `(免費${usesNote})`}
                     </button>
                   `;
@@ -2852,7 +2863,7 @@ ${typeTabs.map(t => `
                 ` : ''}
                 <button type="button" data-action="end-turn"
                   class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition ${isMyTurn
-                    ? 'bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 shadow'
+                    ? 'woodblock-btn-primary text-slate-950 shadow'
                     : 'bg-slate-800 text-slate-500 cursor-not-allowed'}"
                   ${isMyTurn ? '' : 'disabled'}>結束回合 ⏭</button>
               </div>
@@ -2992,25 +3003,25 @@ ${typeTabs.map(t => `
       const list = Profile.ACHIEVEMENTS.filter(a => a.category === cat);
       return `
         <div class="space-y-2.5">
-          <h3 class="font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">${cat}</h3>
+          <h3 class="ach-section-title font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">${cat}</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             ${list.map(a => {
               const unlocked = Boolean(prof.achievements[a.id]);
               const val = Math.min(a.target, a.getVal(prof));
               const pct = Math.round((val / a.target) * 100);
               return `
-                <div class="p-3 rounded-xl border ${unlocked ? 'bg-amber-950/35 border-amber-400/60' : 'bg-slate-900/75 border-slate-700/80'}">
+                <div class="p-3 rounded-xl border ${unlocked ? 'ach-card-unlocked bg-amber-950/35 border-amber-400/60' : 'ach-card-locked bg-slate-900/75 border-slate-700/80'}">
                   <div class="flex items-start justify-between gap-2">
                     <div>
-                      <div class="font-bold text-sm ${unlocked ? 'text-amber-200' : 'text-slate-200'}">${unlocked ? '🏅 ' : '🔒 '}${a.name}</div>
-                      <div class="text-xs text-slate-400 mt-0.5">${a.desc}</div>
+                      <div class="ach-card-title font-bold text-sm ${unlocked ? 'text-amber-200' : 'text-slate-200'}">${unlocked ? '🏅 ' : '🔒 '}${a.name}</div>
+                      <div class="ach-card-desc text-xs text-slate-400 mt-0.5">${a.desc}</div>
                     </div>
-                    <span class="shrink-0 text-[11px] px-2 py-0.5 rounded-full border ${unlocked ? 'bg-emerald-900/80 border-emerald-400/60 text-emerald-200 font-bold' : 'bg-slate-800 border-slate-600 text-slate-400'}">${unlocked ? '已達成' : `${val}/${a.target}`}</span>
+                    <span class="shrink-0 text-[11px] px-2 py-0.5 rounded-full border ${unlocked ? 'ach-badge-unlocked bg-emerald-900/80 border-emerald-400/60 text-emerald-200 font-bold' : 'ach-badge-locked bg-slate-800 border-slate-600 text-slate-400'}">${unlocked ? '已達成' : `${val}/${a.target}`}</span>
                   </div>
-                  <div class="mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-                    <div class="h-full ${unlocked ? 'bg-amber-400' : 'bg-indigo-400/80'}" style="width:${pct}%"></div>
+                  <div class="ach-progress-track mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full ${unlocked ? 'bg-amber-500' : 'bg-indigo-500'}" style="width:${pct}%"></div>
                   </div>
-                  <div class="mt-1.5 text-[11px] text-amber-300/90">獎勵：${a.rewardLabel}</div>
+                  <div class="ach-reward-text mt-1.5 text-[11px] text-amber-300/90">獎勵：${a.rewardLabel}</div>
                 </div>
               `;
             }).join('')}
@@ -3022,36 +3033,23 @@ ${typeTabs.map(t => `
     const cosmeticsTabHtml = `
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="space-y-3">
-          <div class="p-3.5 rounded-xl bg-sky-950/50 border border-sky-400/50">
-            <div class="text-sky-200 font-bold text-sm mb-1">🛡️ 什麼是「臨時護甲」？與基礎護甲有什麼不同？</div>
-            <p class="text-xs text-slate-200 leading-relaxed">
-              <b>臨時護甲</b>是由技能或謀略（如《空城計》、甄姬【傾城】、曹仁【據守】）附加的限時護甲值，會直接疊加在武將當前的護甲數字上。受到<b>普通攻擊</b>時會先消耗護甲抵銷傷害；當持續回合到期時，未消耗完的臨時護甲會自動消失（保留原本的基礎護甲）。請注意：與基礎護甲相同，臨時護甲<b>無法抵銷謀略牌、主動技、灼燒或中毒傷害</b>，也會被「破甲」或「驅散增益」移除。
-            </p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
-            <div class="text-amber-300 font-bold text-sm mb-1">🌱 「基本版」與「擴展版」卡牌有何差別？</div>
-            <p class="text-xs text-slate-300 leading-relaxed">
-              <b>基本版</b>收錄各勢力最直覺的核心武將與基礎謀略（共 76 張），適合剛入門熟悉站位、護衛與糧倉節奏；<b>擴展版</b>則加入勢力精銳兵種、進階連鎖機制與 v3.8 九位新武將（共 40 張）。在大廳 AI 區域勾選「僅使用基本版卡牌對戰」即可先從純基本版環境練習。
-            </p>
-          </div>
-
-          <h3 class="font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">🎴 水墨卡背（點擊裝備）</h3>
+          <h3 class="ach-section-title font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">🎴 水墨卡背（點擊裝備）</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${Profile.CARD_BACKS.map(cb => {
               const unlocked = prof.cosmetics.unlockedCardBacks.includes(cb.id);
               const equipped = prof.cosmetics.equippedCardBack === cb.id;
               return `
-                <div class="p-3 rounded-xl border ${equipped ? 'border-amber-400 bg-amber-950/35 ring-1 ring-amber-400/40' : 'border-slate-700 bg-slate-900/75'} flex gap-3 items-center">
+                <div class="p-3 rounded-xl border ${equipped ? 'cosmetic-card-equipped border-amber-400 bg-amber-950/35 ring-1 ring-amber-400/40' : 'cosmetic-card-locked border-slate-700 bg-slate-900/75'} flex gap-3 items-center">
                   <div class="w-12 h-16 rounded-lg border shrink-0 ${cb.previewClass}"></div>
                   <div class="min-w-0 flex-1">
-                    <div class="font-bold text-sm text-amber-100 truncate">${cb.name}</div>
-                    <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${cb.desc}</div>
+                    <div class="ach-card-title font-bold text-sm text-amber-100 truncate">${cb.name}</div>
+                    <div class="ach-card-desc text-[11px] text-slate-400 leading-snug mt-0.5">${cb.desc}</div>
                     <div class="mt-2">
                       ${equipped
-                        ? '<span class="text-[11px] font-bold text-emerald-300">✓ 裝備中</span>'
+                        ? '<span class="ach-equipped-label text-[11px] font-bold text-emerald-300">✓ 裝備中</span>'
                         : unlocked
                           ? `<button type="button" data-equip-cardback="${cb.id}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">裝備</button>`
-                          : `<span class="text-[10px] text-slate-500">🔒 ${cb.unlockText}</span>`}
+                          : `<span class="ach-lock-hint text-[10px] text-slate-500">🔒 ${cb.unlockText}</span>`}
                     </div>
                   </div>
                 </div>
@@ -3061,23 +3059,23 @@ ${typeTabs.map(t => `
         </div>
 
         <div class="space-y-3">
-          <h3 class="font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">🖼️ 武將邊框（點擊裝備）</h3>
+          <h3 class="ach-section-title font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">🖼️ 武將邊框（點擊裝備）</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${Profile.UNIT_FRAMES.map(uf => {
               const unlocked = prof.cosmetics.unlockedFrames.includes(uf.id);
               const equipped = prof.cosmetics.equippedFrame === uf.id;
               return `
-                <div class="p-3 rounded-xl border ${equipped ? 'border-amber-400 bg-amber-950/35 ring-1 ring-amber-400/40' : 'border-slate-700 bg-slate-900/75'} flex gap-3 items-center">
+                <div class="p-3 rounded-xl border ${equipped ? 'cosmetic-card-equipped border-amber-400 bg-amber-950/35 ring-1 ring-amber-400/40' : 'cosmetic-card-locked border-slate-700 bg-slate-900/75'} flex gap-3 items-center">
                   <div class="w-12 h-16 rounded-lg border-2 bg-slate-800/90 shrink-0 flex items-center justify-center text-lg ${uf.previewClass}">⚔️</div>
                   <div class="min-w-0 flex-1">
-                    <div class="font-bold text-sm text-amber-100 truncate">${uf.name}</div>
-                    <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${uf.desc}</div>
+                    <div class="ach-card-title font-bold text-sm text-amber-100 truncate">${uf.name}</div>
+                    <div class="ach-card-desc text-[11px] text-slate-400 leading-snug mt-0.5">${uf.desc}</div>
                     <div class="mt-2">
                       ${equipped
-                        ? '<span class="text-[11px] font-bold text-emerald-300">✓ 裝備中</span>'
+                        ? '<span class="ach-equipped-label text-[11px] font-bold text-emerald-300">✓ 裝備中</span>'
                         : unlocked
                           ? `<button type="button" data-equip-frame="${uf.id}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">裝備</button>`
-                          : `<span class="text-[10px] text-slate-500">🔒 ${uf.unlockText}</span>`}
+                          : `<span class="ach-lock-hint text-[10px] text-slate-500">🔒 ${uf.unlockText}</span>`}
                     </div>
                   </div>
                 </div>
@@ -3089,7 +3087,7 @@ ${typeTabs.map(t => `
     `;
 
     return `
-      <div class="min-h-screen p-4 sm:p-6 flex justify-center">
+      <div class="profile-gallery-root min-h-screen p-4 sm:p-6 flex justify-center">
         <div class="w-full max-w-5xl bg-[#131822]/94 ink-surface gold-border rounded-2xl shadow-2xl overflow-hidden">
           <div class="px-5 py-4 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -3105,35 +3103,342 @@ ${typeTabs.map(t => `
 
           <div class="p-5 space-y-5">
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
-              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                <div class="text-[11px] text-slate-400">總對戰／勝率</div>
+              <div class="ach-stat-box p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div class="ach-card-desc text-[11px] text-slate-400">總對戰／勝率</div>
                 <div class="text-base font-extrabold text-amber-200 mt-0.5">${prof.lifetime.totalMatches} 場（${winRate}%）</div>
               </div>
-              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                <div class="text-[11px] text-slate-400">四勢力勝場</div>
-                <div class="text-xs font-bold text-slate-200 mt-1">蜀${prof.factionWins.SHU} 魏${prof.factionWins.WEI} 吳${prof.factionWins.WU} 群${prof.factionWins.QUN}</div>
+              <div class="ach-stat-box p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div class="ach-card-desc text-[11px] text-slate-400">四勢力勝場</div>
+                <div class="ach-card-title text-xs font-bold text-slate-200 mt-1">蜀${prof.factionWins.SHU} 魏${prof.factionWins.WEI} 吳${prof.factionWins.WU} 群${prof.factionWins.QUN}</div>
               </div>
-              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                <div class="text-[11px] text-slate-400">單回合最高傷害</div>
+              <div class="ach-stat-box p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div class="ach-card-desc text-[11px] text-slate-400">單回合最高傷害</div>
                 <div class="text-base font-extrabold text-rose-300 mt-0.5">${prof.lifetime.maxTurnDamageEver || 0}</div>
               </div>
-              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                <div class="text-[11px] text-slate-400">成就進度</div>
+              <div class="ach-stat-box p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div class="ach-card-desc text-[11px] text-slate-400">成就進度</div>
                 <div class="text-base font-extrabold text-emerald-300 mt-0.5">${unlockedCount} / ${totalCount}</div>
               </div>
-              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                <div class="text-[11px] text-slate-400">稱號印記</div>
+              <div class="ach-stat-box p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                <div class="ach-card-desc text-[11px] text-slate-400">稱號印記</div>
                 <div class="text-sm font-extrabold text-amber-300 mt-0.5">${prof.cosmetics.equippedTitle || '尚未解鎖'}</div>
               </div>
             </div>
 
             <div class="flex gap-2 border-b border-slate-800 pb-2">
-              <button type="button" data-profile-tab="ACHIEVEMENTS" class="px-4 py-2 rounded-xl text-sm font-bold transition ${UI.profileTab === 'ACHIEVEMENTS' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">🏅 成就圖鑑 (${unlockedCount}/${totalCount})</button>
-              <button type="button" data-profile-tab="COSMETICS" class="px-4 py-2 rounded-xl text-sm font-bold transition ${UI.profileTab === 'COSMETICS' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">🎨 外觀藏館</button>
+              <button type="button" data-profile-tab="ACHIEVEMENTS" class="px-4 py-2 rounded-xl text-sm font-bold transition ${UI.profileTab === 'ACHIEVEMENTS' ? 'bg-amber-500 text-slate-950' : 'ach-tab-inactive bg-slate-800 text-slate-300 hover:bg-slate-700'}">🏅 成就圖鑑 (${unlockedCount}/${totalCount})</button>
+              <button type="button" data-profile-tab="COSMETICS" class="px-4 py-2 rounded-xl text-sm font-bold transition ${UI.profileTab === 'COSMETICS' ? 'bg-amber-500 text-slate-950' : 'ach-tab-inactive bg-slate-800 text-slate-300 hover:bg-slate-700'}">🎨 外觀藏館</button>
             </div>
 
             ${UI.profileTab === 'COSMETICS' ? cosmeticsTabHtml : achTabHtml}
           </div>
+        </div>
+      </div>
+    `;
+  }
+
+
+  function renderCampaignScreen() {
+    if (!Campaign) return '<div class="p-8 text-center text-slate-300">北伐模組尚未載入</div>';
+    const run = UI.campaignRun;
+
+    if (!run) {
+      const packs = Campaign.STARTER_PACK_DEFS[UI.campaignSetupFaction] || [];
+      const activePackId = UI.campaignSetupPackId && packs.some(p => p.id === UI.campaignSetupPackId)
+        ? UI.campaignSetupPackId
+        : (packs[0] ? packs[0].id : null);
+
+      return `
+        <div class="min-h-screen p-4 sm:p-6 flex justify-center">
+          <div class="w-full max-w-4xl woodblock-panel rounded-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-amber-500/30 flex items-center justify-between gap-3">
+              <div>
+                <div class="woodblock-seal mb-1">v4.0 ROGUELIKE</div>
+                <h2 class="font-serif-tc text-2xl font-black text-amber-300">🚩 北伐／討伐・出征點將台</h2>
+                <p class="text-xs text-slate-400 mt-0.5">雙岔行軍抉擇・12+6 主題軍包開局・O(1) 軍印快取與行腳商補給</p>
+              </div>
+              <button type="button" data-action="back-lobby" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-bold">← 返回大廳</button>
+            </div>
+
+            <div class="p-5 space-y-5">
+              <div>
+                <div class="text-xs font-bold text-amber-300 mb-2">一、選擇征戰路線</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button type="button" data-campaign-mode="CRUSADE" class="p-3.5 rounded-xl text-left transition ${UI.campaignSetupMode === 'CRUSADE' ? 'woodblock-card-active' : 'woodblock-card'}">
+                    <div class="font-bold text-sm text-amber-200">⚔️ 討伐模式（5 層・標準）</div>
+                    <div class="text-xs text-slate-400 mt-1">約 15–20 分鐘・內建 1 次合法「軍令重整」容錯・通關加碼 +40 銅錢</div>
+                  </button>
+                  <button type="button" data-campaign-mode="EXPEDITION" class="p-3.5 rounded-xl text-left transition ${UI.campaignSetupMode === 'EXPEDITION' ? 'woodblock-card-active' : 'woodblock-card'}">
+                    <div class="font-bold text-sm text-amber-200">🔥 北伐模式（7 層・完整）</div>
+                    <div class="text-xs text-slate-400 mt-1">約 25–35 分鐘・硬核單命制・直面終極呂布・通關加碼 +80 銅錢</div>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div class="text-xs font-bold text-amber-300 mb-2">二、選擇出征勢力</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  ${['SHU', 'WEI', 'WU', 'QUN'].map(fid => {
+                    const f = FACTIONS[fid];
+                    return `
+                      <button type="button" data-campaign-faction="${fid}" class="p-3 rounded-xl text-center transition ${UI.campaignSetupFaction === fid ? 'woodblock-card-active' : 'woodblock-card'}">
+                        <div class="text-lg font-serif-tc font-black text-amber-200">${f ? f.name : fid}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">18 張精簡初始軍容</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div>
+                <div class="text-xs font-bold text-amber-300 mb-2">三、開局三選一主題軍包（12 骨幹＋6 主題牌）</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  ${packs.map(p => `
+                    <button type="button" data-campaign-pack="${p.id}" class="p-3 rounded-xl text-left transition ${activePackId === p.id ? 'woodblock-card-active' : 'woodblock-card'}">
+                      <div class="font-bold text-sm text-amber-100">${p.name}</div>
+                      <div class="text-xs text-slate-400 mt-1 leading-snug">${p.desc}</div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-700/70 flex justify-end">
+                <button type="button" data-action="campaign-start-run" class="px-7 py-3 rounded-xl woodblock-btn-primary text-sm">🚩 誓師出征</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const route = Campaign.getStageRoute(run.mode);
+    const nextBoss = Campaign.getNextBossPreview(run);
+    const relicHtml = run.relics.length
+      ? run.relics.map(rid => {
+          const r = Campaign.RELICS.find(x => x.id === rid);
+          return r ? `<span class="px-2 py-1 rounded border border-amber-500/50 bg-[#251f14] text-amber-200 text-xs font-bold" title="${r.desc}">🏺 ${r.name}</span>` : '';
+        }).join('')
+      : '<span class="text-xs text-slate-500">尚未獲得軍印（上限 5 枚）</span>';
+
+    let bodyHtml = '';
+
+    if (run.phase === 'FINISHED' && run.result) {
+      const res = run.result;
+      bodyHtml = `
+        <div class="p-5 woodblock-card rounded-xl text-center space-y-4">
+          <div class="text-3xl">${res.victory ? '🏆' : '📜'}</div>
+          <h3 class="font-serif-tc text-2xl font-black text-amber-300">${res.reason}</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            <div class="p-2.5 rounded-lg bg-[#141820] border border-slate-700">
+              <div class="text-[11px] text-slate-400">通關層數</div>
+              <div class="text-lg font-extrabold text-amber-200">${res.clearedStages} / ${route.length}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#141820] border border-slate-700">
+              <div class="text-[11px] text-slate-400">層數遞增銅錢</div>
+              <div class="text-lg font-extrabold text-amber-200">+${res.stageCoins}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#141820] border border-slate-700">
+              <div class="text-[11px] text-slate-400">通關＋餘資折算</div>
+              <div class="text-lg font-extrabold text-emerald-300">+${res.clearBonus + res.leftoverBonus}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#141820] border border-amber-500/60">
+              <div class="text-[11px] text-amber-300">總計獲得銅錢</div>
+              <div class="text-lg font-extrabold text-amber-300">🪙 ${res.totalCoins}</div>
+            </div>
+          </div>
+          <div class="flex justify-center gap-3 pt-2">
+            <button type="button" data-action="campaign-abandon" class="px-6 py-2.5 rounded-xl woodblock-btn-primary text-sm">再啟新征程</button>
+            <button type="button" data-action="back-lobby" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-sm font-bold">返回大廳</button>
+          </div>
+        </div>
+      `;
+    } else if (run.phase === 'REWARD') {
+      bodyHtml = `
+        <div class="space-y-3">
+          <h3 class="font-serif-tc text-lg font-bold text-amber-300">🎁 戰後軍功：三選一強化鍛造卡</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            ${(run.pendingRewards || []).map((item, idx) => {
+              const card = CARD_DB[item.cardId];
+              return `
+                <button type="button" data-campaign-reward="${idx}" class="p-3.5 rounded-xl woodblock-card hover:border-amber-400 text-left transition space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-sm text-amber-100">${card ? `${card.icon || ''} ${card.name}` : item.cardId}</span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-[#251f14] text-amber-300 border border-amber-500/40">${card ? card.cost : '?'} 費</span>
+                  </div>
+                  <div class="woodblock-seal">鍛造：${item.modLabel}</div>
+                  <div class="text-xs text-amber-200/90">${item.modDesc}</div>
+                  <div class="text-[11px] text-slate-400 leading-snug">${card ? card.text : ''}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <div class="flex justify-end">
+            <button type="button" data-campaign-reward="-1" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-bold">跳過選卡（回復 4 點國力）</button>
+          </div>
+        </div>
+      `;
+    } else if (run.phase === 'FORK') {
+      bodyHtml = `
+        <div class="space-y-3">
+          <h3 class="font-serif-tc text-lg font-bold text-amber-300">🧭 雙岔行軍抉擇（請擇一前進）</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${(run.pendingForks || []).map(f => `
+              <button type="button" data-campaign-fork="${f.id}" class="p-4 rounded-xl woodblock-card hover:border-amber-400 text-left transition space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-base text-amber-200">${f.title}</span>
+                  <span class="woodblock-seal">${f.tag}</span>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">${f.desc}</p>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    } else if (run.phase === 'SHOP' && run.shop) {
+      const rmCost = Campaign.getRemoveCardCost(run);
+      const rfCost = Campaign.getShopRefreshCost(run);
+      const canRemove = !run.shop.removedThisVisit && run.deck.length > Campaign.MIN_DECK_SIZE_FOR_REMOVAL && run.gold >= rmCost;
+      bodyHtml = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-serif-tc text-lg font-bold text-amber-300">🏮 軍需行腳商隊（軍資：🪙 ${run.gold}）</h3>
+            <button type="button" data-action="campaign-leave-shop" class="px-4 py-1.5 rounded-lg woodblock-btn-primary text-xs">離開商隊 → 前往備戰</button>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-slate-300 mb-2">募兵與謀略貨架</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              ${[...run.shop.generals, ...run.shop.tactics].map(item => {
+                const c = CARD_DB[item.cardId];
+                return `
+                  <div class="p-3 rounded-xl woodblock-card flex flex-col justify-between gap-2">
+                    <div>
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="font-bold text-sm text-amber-100">${c ? `${c.icon || ''} ${c.name}` : item.cardId}</span>
+                        ${item.discounted ? '<span class="woodblock-seal">急售5折</span>' : ''}
+                      </div>
+                      <div class="text-[11px] text-slate-400 mt-1">${c ? c.text : ''}</div>
+                    </div>
+                    <button type="button" data-shop-buy-card="${item.uid}" ${item.sold || run.gold < item.price ? 'disabled' : ''} class="w-full py-1.5 rounded-lg text-xs font-bold ${item.sold ? 'bg-slate-800 text-slate-500' : run.gold >= item.price ? 'woodblock-btn-primary' : 'bg-slate-800 text-slate-500'}">
+                      ${item.sold ? '已售罄' : `🪙 ${item.price} 招募`}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-slate-300 mb-2">軍印專櫃（最多持有 5 枚）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${(run.shop.relics || []).map(item => {
+                const r = Campaign.RELICS.find(x => x.id === item.relicId);
+                return `
+                  <div class="p-3 rounded-xl woodblock-card flex items-center justify-between gap-3">
+                    <div>
+                      <div class="font-bold text-sm text-amber-200">🏺 ${r ? r.name : item.relicId}</div>
+                      <div class="text-[11px] text-slate-400 mt-0.5">${r ? r.desc : ''}</div>
+                    </div>
+                    <button type="button" data-shop-buy-relic="${item.relicId}" ${item.sold || run.gold < item.price || run.relics.length >= Campaign.MAX_RELICS ? 'disabled' : ''} class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${item.sold ? 'bg-slate-800 text-slate-500' : run.gold >= item.price ? 'woodblock-btn-primary' : 'bg-slate-800 text-slate-500'}">
+                      ${item.sold ? '已購' : `🪙 ${item.price}`}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-700/70">
+            <button type="button" data-action="campaign-shop-heal" ${run.shop.healedThisVisit || run.hp >= run.maxHp || run.gold < 45 ? 'disabled' : ''} class="p-2.5 rounded-xl woodblock-card text-xs font-bold text-emerald-300 disabled:opacity-45">
+              🩺 軍糧醫官（回 35% 血・🪙 45）
+            </button>
+            <button type="button" data-action="campaign-shop-refresh" ${run.gold < rfCost ? 'disabled' : ''} class="p-2.5 rounded-xl woodblock-card text-xs font-bold text-amber-200 disabled:opacity-45">
+              🔄 更替貨單（🪙 ${rfCost}）
+            </button>
+            <button type="button" data-action="campaign-shop-toggle-remove" ${!canRemove ? 'disabled' : ''} class="p-2.5 rounded-xl woodblock-card text-xs font-bold text-rose-300 disabled:opacity-45">
+              ✂️ 整軍裁員（🪙 ${rmCost}・下限 ${Campaign.MIN_DECK_SIZE_FOR_REMOVAL} 張）
+            </button>
+          </div>
+
+          ${UI.campaignRemovingCard ? `
+            <div class="p-3 rounded-xl bg-[#141820] border border-rose-500/50 space-y-2">
+              <div class="text-xs font-bold text-rose-300">點擊欲移除的牌（目前 ${run.deck.length} 張，最低保留 ${Campaign.MIN_DECK_SIZE_FOR_REMOVAL} 張）：</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${run.deck.map((entry, idx) => {
+                  const c = CARD_DB[entry.cardId];
+                  return `<button type="button" data-shop-remove-idx="${idx}" class="px-2 py-1 rounded bg-slate-800 hover:bg-rose-900 border border-slate-600 text-xs text-slate-200">${c ? `${c.name}(${c.cost})` : entry.cardId}</button>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div class="space-y-4">
+          ${run.lastNotice ? `<div class="p-2.5 rounded-lg border border-amber-500/50 bg-[#251f14] text-xs text-amber-200">📣 ${run.lastNotice}</div>` : ''}
+          ${nextBoss ? `
+            <div class="p-4 rounded-xl woodblock-card-active space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="woodblock-seal">下一關軍情預覽・第 ${run.stageIdx + 1}/${route.length} 層</span>
+                  <h3 class="font-serif-tc text-xl font-black text-amber-200 mt-1">${nextBoss.name}</h3>
+                </div>
+                <div class="text-right text-xs text-slate-300">
+                  <div>主題：<b>${nextBoss.theme}</b></div>
+                  <div>國力：<b>${nextBoss.hp + (run.eliteBoostNext ? 4 : 0)}</b>・AI：<b>${nextBoss.aiDifficulty.toUpperCase()}</b></div>
+                </div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[#12161e] border border-slate-700 text-xs text-amber-100">
+                <b>Boss 天命【${nextBoss.passiveName}】：</b>${nextBoss.passiveDesc}
+              </div>
+              <div class="pt-2 flex justify-end">
+                <button type="button" data-action="campaign-enter-battle" class="px-7 py-2.5 rounded-xl woodblock-btn-primary text-sm">⚔️ 鳴鼓進軍（開戰）</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-2 sm:grid-cols-7 gap-2">
+            ${route.map((st, idx) => {
+              const status = idx < run.stageIdx ? '已破' : idx === run.stageIdx ? '當前' : '待戰';
+              const cls = idx === run.stageIdx ? 'woodblock-card-active' : 'woodblock-card opacity-75';
+              return `
+                <div class="p-2 rounded-lg text-center ${cls}">
+                  <div class="text-[10px] text-slate-400">第 ${idx + 1} 層・${status}</div>
+                  <div class="text-xs font-bold text-amber-200 truncate mt-0.5">${st.name.split('・').pop()}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="min-h-screen p-4 sm:p-6 flex justify-center">
+        <div class="w-full max-w-5xl woodblock-panel rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif-tc text-xl sm:text-2xl font-black text-amber-300">🚩 ${run.mode === 'CRUSADE' ? '討伐模式（5 層）' : '北伐模式（7 層）'}</h2>
+              <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300 mt-1">
+                <span>❤️ 國力 <b>${run.hp}/${run.maxHp}</b></span>
+                <span>🪙 軍資 <b>${run.gold}</b></span>
+                <span>🃏 牌組 <b>${run.deck.length} 張</b></span>
+                <span>🛡️ 軍令重整 <b>${run.retryCharges} 次</b></span>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" data-action="campaign-abandon" class="px-3 py-1.5 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-500/50 text-xs text-rose-200 font-bold">撤軍重置</button>
+              <button type="button" data-action="back-lobby" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-bold">暫存回大廳</button>
+            </div>
+          </div>
+
+          <div class="px-5 py-2.5 border-b border-slate-800 flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-slate-400">已攜帶軍印：</span>
+            ${relicHtml}
+          </div>
+
+          <div class="p-5">${bodyHtml}</div>
         </div>
       </div>
     `;
@@ -3151,6 +3456,7 @@ ${typeTabs.map(t => `
     if (UI.screen === 'LOBBY') app.innerHTML = renderLobby();
     else if (UI.screen === 'DECKBUILDER') app.innerHTML = renderDeckBuilder();
     else if (UI.screen === 'PROFILE') app.innerHTML = renderProfileGallery();
+    else if (UI.screen === 'CAMPAIGN') app.innerHTML = renderCampaignScreen();
     else if (UI.screen === 'GAME') {
       const tacticEvts = (UI.G && UI.G.animEvents) ? UI.G.animEvents.filter(a => a.kind === 'tactic') : [];
       const skillEvts = (UI.G && UI.G.animEvents) ? UI.G.animEvents.filter(a => a.kind === 'skill') : [];
@@ -3175,6 +3481,36 @@ ${typeTabs.map(t => `
   }
 
   document.addEventListener('click', (e) => {
+    const cModeBtn = e.target.closest('[data-campaign-mode]');
+    if (cModeBtn) { UI.campaignSetupMode = cModeBtn.getAttribute('data-campaign-mode'); render(); return; }
+    const cFacBtn = e.target.closest('[data-campaign-faction]');
+    if (cFacBtn) { UI.campaignSetupFaction = cFacBtn.getAttribute('data-campaign-faction'); UI.campaignSetupPackId = null; render(); return; }
+    const cPackBtn = e.target.closest('[data-campaign-pack]');
+    if (cPackBtn) { UI.campaignSetupPackId = cPackBtn.getAttribute('data-campaign-pack'); render(); return; }
+    const cRewBtn = e.target.closest('[data-campaign-reward]');
+    if (cRewBtn && Campaign && UI.campaignRun) { Campaign.pickRewardCard(UI.campaignRun, Number(cRewBtn.getAttribute('data-campaign-reward'))); render(); return; }
+    const cForkBtn = e.target.closest('[data-campaign-fork]');
+    if (cForkBtn && Campaign && UI.campaignRun) { Campaign.pickForkChoice(UI.campaignRun, cForkBtn.getAttribute('data-campaign-fork')); render(); return; }
+    const sCardBtn = e.target.closest('[data-shop-buy-card]');
+    if (sCardBtn && Campaign && UI.campaignRun) {
+      const r = Campaign.buyShopCard(UI.campaignRun, sCardBtn.getAttribute('data-shop-buy-card'));
+      showToast(r.ok ? '招募成功！已加入北伐牌組' : r.msg, r.ok ? 'success' : 'error');
+      render(); return;
+    }
+    const sRelBtn = e.target.closest('[data-shop-buy-relic]');
+    if (sRelBtn && Campaign && UI.campaignRun) {
+      const r = Campaign.buyShopRelic(UI.campaignRun, sRelBtn.getAttribute('data-shop-buy-relic'));
+      showToast(r.ok ? '軍印已納入囊中！' : r.msg, r.ok ? 'success' : 'error');
+      render(); return;
+    }
+    const sRmBtn = e.target.closest('[data-shop-remove-idx]');
+    if (sRmBtn && Campaign && UI.campaignRun) {
+      const r = Campaign.useShopRemoveCard(UI.campaignRun, Number(sRmBtn.getAttribute('data-shop-remove-idx')));
+      if (r.ok) UI.campaignRemovingCard = false;
+      showToast(r.ok ? '已裁撤該張卡牌！' : r.msg, r.ok ? 'success' : 'error');
+      render(); return;
+    }
+
     const profTabBtn = e.target.closest('[data-profile-tab]');
     if (profTabBtn) {
       UI.profileTab = profTabBtn.getAttribute('data-profile-tab') || 'ACHIEVEMENTS';
@@ -3641,6 +3977,81 @@ ${typeTabs.map(t => `
         startNewMatch();
         return;
       }
+      if (action === 'open-campaign') {
+        if (Campaign) {
+          UI.campaignRun = Campaign.load();
+          UI.campaignRemovingCard = false;
+          UI.screen = 'CAMPAIGN';
+          render();
+        }
+        return;
+      }
+      if (action === 'campaign-start-run' && Campaign) {
+        const packs = Campaign.STARTER_PACK_DEFS[UI.campaignSetupFaction] || [];
+        const packId = UI.campaignSetupPackId && packs.some(p => p.id === UI.campaignSetupPackId)
+          ? UI.campaignSetupPackId : (packs[0] ? packs[0].id : null);
+        UI.campaignRun = Campaign.startNewRun({
+          mode: UI.campaignSetupMode,
+          faction: UI.campaignSetupFaction,
+          packId
+        });
+        render();
+        return;
+      }
+      if (action === 'campaign-enter-battle' && Campaign && UI.campaignRun) {
+        const cfg = Campaign.enterBattle(UI.campaignRun);
+        if (cfg) {
+          clearAiTimer();
+          closeModal();
+          UI.selectedHandUid = null;
+          UI.selectedAttackerSlot = null;
+          UI.mulliganSelected = new Set();
+          UI.promptSelected = new Set();
+          UI.G = createGameState(cfg);
+          UI.screen = 'GAME';
+          Sound.playTurn();
+          render();
+        }
+        return;
+      }
+      if (action === 'campaign-resolve-gameover' && Campaign && UI.campaignRun && UI.G) {
+        const won = UI.G.winner === 0;
+        Campaign.resolveBattleResult(UI.campaignRun, won, UI.G);
+        UI.screen = 'CAMPAIGN';
+        render();
+        return;
+      }
+      if (action === 'campaign-abandon' && Campaign) {
+        Campaign.clear();
+        UI.campaignRun = null;
+        UI.campaignRemovingCard = false;
+        render();
+        return;
+      }
+      if (action === 'campaign-leave-shop' && Campaign && UI.campaignRun) {
+        Campaign.leaveShop(UI.campaignRun);
+        UI.campaignRemovingCard = false;
+        render();
+        return;
+      }
+      if (action === 'campaign-shop-heal' && Campaign && UI.campaignRun) {
+        const r = Campaign.useShopHeal(UI.campaignRun);
+        showToast(r.ok ? '已由軍糧醫官調治回血！' : r.msg, r.ok ? 'success' : 'error');
+        render();
+        return;
+      }
+      if (action === 'campaign-shop-refresh' && Campaign && UI.campaignRun) {
+        const r = Campaign.refreshShop(UI.campaignRun);
+        showToast(r.ok ? '已更替商隊貨單！' : r.msg, r.ok ? 'success' : 'error');
+        render();
+        return;
+      }
+      if (action === 'campaign-shop-toggle-remove') {
+        UI.campaignRemovingCard = !UI.campaignRemovingCard;
+        render();
+        return;
+      }
+
       if (action === 'open-profile') {
         UI.screen = 'PROFILE';
         render();

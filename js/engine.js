@@ -372,7 +372,7 @@
     return getTotalFood(p, 'TACTIC') >= u.activeSkill.cost;
   }
 
-  function createGameState({ mode = 'AI', p0Faction = 'SHU', p1Faction = 'WEI', firstPlayer = 0, p0Deck = null, p1Deck = null, aiDifficulty = null }) {
+  function createGameState({ mode = 'AI', p0Faction = 'SHU', p1Faction = 'WEI', firstPlayer = 0, p0Deck = null, p1Deck = null, aiDifficulty = null, campaignMeta = null }) {
     const d0 = shuffle((p0Deck || getDeckForFaction(p0Faction)).map(createCardInstance));
     const d1 = shuffle((p1Deck || getDeckForFaction(p1Faction)).map(createCardInstance));
 
@@ -431,9 +431,21 @@
     for (let i = 0; i < 3; i++) players[firstPlayer].hand.push(players[firstPlayer].deck.pop());
     for (let i = 0; i < 4; i++) players[secondPlayer].hand.push(players[secondPlayer].deck.pop());
 
+    const effectiveMode = campaignMeta ? 'CAMPAIGN' : mode;
+    if (campaignMeta) {
+      players[0].hp = campaignMeta.playerHp || INITIAL_HP;
+      players[0].maxHp = INITIAL_HP;
+      players[1].name = campaignMeta.bossName || '北伐守將';
+      players[1].isAI = true;
+      players[1].hp = campaignMeta.bossHp || INITIAL_HP;
+      players[1].maxHp = campaignMeta.bossHp || INITIAL_HP;
+    }
+
     const state = {
-      mode,
+      mode: effectiveMode,
       aiDifficulty,
+      campaign: campaignMeta || null,
+      campaignCache: (campaignMeta && campaignMeta.campaignCache) ? campaignMeta.campaignCache : null,
       silent: false,
       firstPlayer,
       secondPlayer,
@@ -458,6 +470,9 @@
       animEvents: []
     };
     if (global.Sanguo && global.Sanguo.Stats) {global.Sanguo.Stats.initMatchStats(state);}
+    if (state.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.Campaign) {
+      global.Sanguo.Campaign.runHook(state, 'onBattleStart', {});
+    }
     return state;
   }
 
@@ -1900,10 +1915,10 @@
         owner: pIdx,
         sourceName: u.name,
         sourceIcon: u.icon,
-        skillName: '錦囊',
+        skillName: '八陣',
         options: [
-          { id: 'zgl_armor', label: '🛡️ 八陣護軍', desc: '消耗 1 糧，所有友方武將 +1 臨時護甲（1大回合）' },
-          { id: 'zgl_draw', label: '📜 運籌屯糧', desc: '消耗 1 糧，抽 1 張牌並存入 1 點糧倉' }
+          { id: 'zgl_armor', label: '🛡️ 八陣護軍', desc: '消耗 1 糧，全友軍 +1 臨時護甲（1大回合）並移除負面減益' },
+          { id: 'zgl_draw', label: '🏯 屯糧積穀', desc: '消耗 1 糧，往己方糧倉存入 2 點糧草' }
         ],
         context: { sourceSlot: slotIdx, cost: 1 }
       };
@@ -2906,6 +2921,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
           }
           break;
         case 'zgl_armor':
+          pushSkillAnim(G, pIdx, u, '八陣', '八陣護軍！全友軍 +1 臨時護甲並移除負面減益！', 'buff');
           for (let s = 0; s < BOARD_SIZE; s++) {
             const au = p.board[s];
             if (au) {
@@ -2916,6 +2932,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
           }
           break;
         case 'zgl_draw':
+          pushSkillAnim(G, pIdx, u, '八陣', '屯糧積穀！往己方糧倉存入 2 點糧草！', 'buff');
           addReserveFood(G, pIdx, 2, '【諸葛亮·八陣】');
           break;
         case 'huatuo_hero':
@@ -3650,6 +3667,9 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
 
   function endTurn(G) {
     if (G.phase !== 'MAIN' || G.pendingPrompt) return false;
+    if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.Campaign) {
+      global.Sanguo.Campaign.runHook(G, 'onTurnEnd', { pIdx: G.activePlayer });
+    }
     const pIdx = G.activePlayer;
     const p = G.players[pIdx];
     const handLimit = getHandLimit(p.hp);
