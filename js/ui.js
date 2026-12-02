@@ -1846,7 +1846,7 @@ ${typeTabs.map(t => `
                 <button type="button" data-action="open-guide" class="px-3.5 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-100 text-sm font-semibold transition">🎓 規則教學與 FAQ</button>
                 <button type="button" data-action="open-deckbuilder" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">🃏 組牌工坊</button>
                 <button type="button" data-action="open-compendium" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">📚 卡牌圖鑑</button>
-                <button type="button" data-action="open-campaign" class="px-3.5 py-2.5 rounded-xl bg-[#2a1d14] hover:bg-[#38271b] border border-amber-500/70 text-amber-200 text-sm font-bold transition">🚩 北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ' v4.0'}</button>
+                <button type="button" data-action="open-campaign" class="px-3.5 py-2.5 rounded-xl campaign-lobby-btn text-sm font-bold transition">🚩 北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ' v4.0'}</button>
                 <button type="button" data-action="open-profile" class="px-3.5 py-2.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">🏆 成就藏館${Profile ? ` (${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length})` : ''}</button>
                 <button type="button" data-action="toggle-theme" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">${UI.theme === 'dark' ? '🌙 深墨夜戰' : '☀️ 宣紙水墨'}</button>
                 <button type="button" data-action="toggle-mute" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">${Sound.muted ? '🔇 靜音' : '🔊 音效'}</button>
@@ -2226,7 +2226,7 @@ ${typeTabs.map(t => `
             🏯 糧倉 ${p.reserveFood || 0}/${p.board.some(u => u && u.id === 'shu_liyan' && !isUnitSilenced(u)) ? MAX_RESERVE_FOOD + 1 : MAX_RESERVE_FOOD}
           </div>
           <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 border ${isOpponent ? 'border-rose-500/40' : 'border-amber-500/35'} text-slate-200" title="${isOpponent ? '敵方牌庫與剩餘張數' : '我方已裝備卡背與剩餘牌庫張數'}"><span class="${isOpponent ? 'enemy-card-back' : `ink-card-back ${(Profile && Profile.getEquippedCardBack && Profile.getEquippedCardBack().previewClass) || 'cb-preview-default'}`} battle-deck-stack"></span><div class="leading-tight"><div class="text-[10px] ${isOpponent ? 'text-rose-300/90' : 'text-amber-300/80'}">牌庫</div><div class="text-sm font-black">${p.deck.length}</div></div></div>${isOpponent && p.hand.length > 0 ? `<div class="flex items-center -space-x-2.5 px-1.5 py-0.5" title="敵方手牌（${p.hand.length}張）">${Array.from({ length: Math.min(6, p.hand.length) }).map(() => `<span class="enemy-card-back opp-hand-cardback inline-block shrink-0"></span>`).join('')}</div>` : ''}
-          <div class="px-2.5 py-1.5 rounded-lg border ${p.hand.length > getHandLimit(p.hp) ? 'bg-rose-950/90 border-rose-500 text-rose-200 animate-pulse' : 'bg-slate-800/90 border-slate-700 text-slate-200'}" title="手牌上限隨國力遞減：21-30國力=8張、11-20=6張、1-10=4張">
+          <div class="px-2.5 py-1.5 rounded-lg border ${p.hand.length > getHandLimit(p.hp) ? 'bg-rose-950/90 border-rose-500 text-rose-200' : 'bg-slate-800/90 border-slate-700 text-slate-200'}" title="手牌上限隨國力遞減：21-30國力=8張、11-20=6張、1-10=4張">
             🃏 手牌 <b>${p.hand.length}</b>/${getHandLimit(p.hp)}
           </div>
           <button type="button" data-open-graveyard="${pIdx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">🪨 墓地 <b>${p.graveyard.length}</b></button>
@@ -2818,7 +2818,7 @@ ${typeTabs.map(t => `
             <span class="font-serif-tc font-bold text-base sm:text-lg text-amber-300">三國·謀定天下</span>
             <span class="px-2 py-0.5 rounded bg-slate-800 text-xs text-slate-200 font-semibold">第 ${roundNum} 大回合</span>
             ${G.mode === 'AI' ? `<span class="px-2 py-0.5 rounded bg-indigo-950/90 text-indigo-200 border border-indigo-500/40 text-xs font-bold">🧠 ${diffCfg.name}</span>` : ''}
-            ${G.mode === 'ONLINE' ? `<span class="px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 text-xs font-bold">🌐 房號 ${UI.onlineRoomCode}（${UI.onlineRole === 'HOST' ? '房主' : '客軍'}）</span>${UI.onlineReconnecting ? `<span class="px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-400/60 text-xs font-bold animate-pulse">🔄 自動重連中…</span>` : ''}` : ''}
+            ${G.mode === 'ONLINE' ? `<span class="px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 text-xs font-bold">🌐 房號 ${UI.onlineRoomCode}（${UI.onlineRole === 'HOST' ? '房主' : '客軍'}）</span>${UI.onlineReconnecting ? `<span class="px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-400/60 text-xs font-bold">🔄 自動重連中…</span>` : ''}` : ''}
             <span class="hidden md:inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
               v3.8 • 糧草上限 ${MAX_FOOD_CAP}→10 + 糧倉 ${MAX_RESERVE_FOOD} • 防線≤20
             </span>
@@ -3215,7 +3215,7 @@ ${typeTabs.map(t => `
     const relicHtml = run.relics.length
       ? run.relics.map(rid => {
           const r = Campaign.RELICS.find(x => x.id === rid);
-          return r ? `<span class="px-2 py-1 rounded border border-amber-500/50 bg-[#251f14] text-amber-200 text-xs font-bold" title="${r.desc}">🏺 ${r.name}</span>` : '';
+          return r ? `<span class="px-2 py-1 rounded campaign-chip text-xs font-bold" title="${r.desc}">🏺 ${r.name}</span>` : '';
         }).join('')
       : '<span class="text-xs text-slate-500">尚未獲得軍印（上限 5 枚）</span>';
 
@@ -3228,19 +3228,19 @@ ${typeTabs.map(t => `
           <div class="text-3xl">${res.victory ? '🏆' : '📜'}</div>
           <h3 class="font-serif-tc text-2xl font-black text-amber-300">${res.reason}</h3>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-            <div class="p-2.5 rounded-lg bg-[#141820] border border-slate-700">
+            <div class="p-2.5 rounded-lg campaign-inset-box">
               <div class="text-[11px] text-slate-400">通關層數</div>
               <div class="text-lg font-extrabold text-amber-200">${res.clearedStages} / ${route.length}</div>
             </div>
-            <div class="p-2.5 rounded-lg bg-[#141820] border border-slate-700">
+            <div class="p-2.5 rounded-lg campaign-inset-box">
               <div class="text-[11px] text-slate-400">層數遞增銅錢</div>
               <div class="text-lg font-extrabold text-amber-200">+${res.stageCoins}</div>
             </div>
-            <div class="p-2.5 rounded-lg bg-[#141820] border border-slate-700">
+            <div class="p-2.5 rounded-lg campaign-inset-box">
               <div class="text-[11px] text-slate-400">通關＋餘資折算</div>
               <div class="text-lg font-extrabold text-emerald-300">+${res.clearBonus + res.leftoverBonus}</div>
             </div>
-            <div class="p-2.5 rounded-lg bg-[#141820] border border-amber-500/60">
+            <div class="p-2.5 rounded-lg campaign-chip">
               <div class="text-[11px] text-amber-300">總計獲得銅錢</div>
               <div class="text-lg font-extrabold text-amber-300">🪙 ${res.totalCoins}</div>
             </div>
@@ -3262,7 +3262,7 @@ ${typeTabs.map(t => `
                 <button type="button" data-campaign-reward="${idx}" class="p-3.5 rounded-xl woodblock-card hover:border-amber-400 text-left transition space-y-1.5">
                   <div class="flex items-center justify-between">
                     <span class="font-bold text-sm text-amber-100">${card ? `${card.icon || ''} ${card.name}` : item.cardId}</span>
-                    <span class="text-xs px-2 py-0.5 rounded bg-[#251f14] text-amber-300 border border-amber-500/40">${card ? card.cost : '?'} 費</span>
+                    <span class="text-xs px-2 py-0.5 rounded campaign-chip font-bold">${card ? card.cost : '?'} 費</span>
                   </div>
                   <div class="woodblock-seal">鍛造：${item.modLabel}</div>
                   <div class="text-xs text-amber-200/90">${item.modDesc}</div>
@@ -3360,7 +3360,7 @@ ${typeTabs.map(t => `
           </div>
 
           ${UI.campaignRemovingCard ? `
-            <div class="p-3 rounded-xl bg-[#141820] border border-rose-500/50 space-y-2">
+            <div class="p-3 rounded-xl campaign-inset-box border-rose-500/60 space-y-2">
               <div class="text-xs font-bold text-rose-300">點擊欲移除的牌（目前 ${run.deck.length} 張，最低保留 ${Campaign.MIN_DECK_SIZE_FOR_REMOVAL} 張）：</div>
               <div class="flex flex-wrap gap-1.5">
                 ${run.deck.map((entry, idx) => {
@@ -3375,7 +3375,7 @@ ${typeTabs.map(t => `
     } else {
       bodyHtml = `
         <div class="space-y-4">
-          ${run.lastNotice ? `<div class="p-2.5 rounded-lg border border-amber-500/50 bg-[#251f14] text-xs text-amber-200">📣 ${run.lastNotice}</div>` : ''}
+          ${run.lastNotice ? `<div class="p-2.5 rounded-lg campaign-chip text-xs font-semibold">📣 ${run.lastNotice}</div>` : ''}
           ${nextBoss ? `
             <div class="p-4 rounded-xl woodblock-card-active space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3388,7 +3388,7 @@ ${typeTabs.map(t => `
                   <div>國力：<b>${nextBoss.hp + (run.eliteBoostNext ? 4 : 0)}</b>・AI：<b>${nextBoss.aiDifficulty.toUpperCase()}</b></div>
                 </div>
               </div>
-              <div class="p-2.5 rounded-lg bg-[#12161e] border border-slate-700 text-xs text-amber-100">
+              <div class="p-2.5 rounded-lg campaign-inset-box text-xs">
                 <b>Boss 天命【${nextBoss.passiveName}】：</b>${nextBoss.passiveDesc}
               </div>
               <div class="pt-2 flex justify-end">

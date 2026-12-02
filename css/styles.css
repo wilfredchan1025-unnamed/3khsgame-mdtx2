@@ -31,10 +31,10 @@ html, body {
 .gold-glow {
   box-shadow: 0 2px 0 rgba(9, 11, 14, 0.85), inset 0 0 0 1px rgba(197, 155, 39, 0.45);
 }
-.attack-ready { box-shadow: 0 0 0 2px #4ade80, 0 0 18px rgba(74, 222, 128, 0.45); }
+.attack-ready { box-shadow: 0 0 0 2px #4ade80, 0 0 0 2px rgba(74, 222, 128, 0.45); }
 
 .target-valid {
-  box-shadow: 0 0 0 2.5px #f87171, 0 0 20px rgba(248, 113, 113, 0.65);
+  box-shadow: 0 0 0 2.5px #f87171, 0 0 0 2px rgba(248, 113, 113, 0.65);
   animation: pulseTarget 1.15s infinite ease-in-out;
   cursor: pointer;
 }
@@ -42,12 +42,12 @@ html, body {
 .slot-deployable {
   border-color: #facc15 !important;
   background: rgba(250, 204, 21, 0.12) !important;
-  box-shadow: inset 0 0 16px rgba(250, 204, 21, 0.3);
+  box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.3);
   cursor: pointer;
 }
 
 .center-guard-aura {
-  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.85), 0 0 22px rgba(212, 175, 55, 0.35);
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.85), 0 0 0 2px rgba(212, 175, 55, 0.35);
 }
 
 @keyframes pulseTarget {
@@ -246,31 +246,31 @@ body[data-card-back="mountain_river"] .ink-card-back,
 body[data-unit-frame="gold_dragon"] .unit-card-frame,
 .uf-preview-gold_dragon {
   border-color: #eab308 !important;
-  box-shadow: 0 0 0 1.5px rgba(250, 204, 21, 0.55), inset 0 0 14px rgba(234, 179, 8, 0.24) !important;
+  box-shadow: 0 0 0 1.5px rgba(250, 204, 21, 0.55), inset 0 0 0 2px rgba(234, 179, 8, 0.24) !important;
 }
 
 body[data-unit-frame="crimson_flame"] .unit-card-frame,
 .uf-preview-crimson_flame {
   border-color: #f97316 !important;
-  box-shadow: 0 0 0 1.5px rgba(249, 115, 22, 0.55), 0 0 14px rgba(239, 68, 68, 0.35), inset 0 0 12px rgba(249, 115, 22, 0.22) !important;
+  box-shadow: 0 0 0 1.5px rgba(249, 115, 22, 0.55), 0 0 0 2px rgba(239, 68, 68, 0.35), inset 0 0 0 2px rgba(249, 115, 22, 0.22) !important;
 }
 
 body[data-unit-frame="blood_ink"] .unit-card-frame,
 .uf-preview-blood_ink {
   border-color: #ef4444 !important;
-  box-shadow: 0 0 0 1.5px rgba(220, 38, 38, 0.6), inset 0 0 16px rgba(153, 27, 27, 0.34) !important;
+  box-shadow: 0 0 0 1.5px rgba(220, 38, 38, 0.6), inset 0 0 0 2px rgba(153, 27, 27, 0.34) !important;
 }
 
 body[data-unit-frame="jade_scroll"] .unit-card-frame,
 .uf-preview-jade_scroll {
   border-color: #34d399 !important;
-  box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.5), inset 0 0 14px rgba(16, 185, 129, 0.22) !important;
+  box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.5), inset 0 0 0 2px rgba(16, 185, 129, 0.22) !important;
 }
 
 body[data-unit-frame="dark_iron"] .unit-card-frame,
 .uf-preview-dark_iron {
   border-color: #94a3b8 !important;
-  box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.55), inset 0 0 18px rgba(15, 23, 42, 0.65) !important;
+  box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.55), inset 0 0 0 2px rgba(15, 23, 42, 0.65) !important;
 }
 
 .uf-preview-default {
@@ -659,8 +659,8 @@ body.theme-light {
   --ink-surface: #faf5ea;
   --ink-surface-soft: #ede4d1;
   --ink-border: #b8a88a;
-  --ink-gold: #9a7010;
-  --ink-gold-hover: #805c0a;
+  --ink-gold: #7c5808;
+  --ink-gold-hover: #654705;
   --ink-vermilion: #a12c1d;
   --ink-jade: #1e4d3f;
   --ink-text: #1e242b;
@@ -715,4 +715,55 @@ body.theme-light .woodblock-seal {
 
 body.theme-light .woodblock-btn-primary {
   color: #faf5ea;
+}
+
+/* v4.0 Phase 1.1: 雙主題按鈕與北伐元件高對比修補（確保 WCAG AA） */
+.campaign-lobby-btn {
+  background-color: #2a1d14;
+  border: 1px solid #c59b27;
+  color: #fde68a;
+  box-shadow: 0 2px 0 #0b0e14;
+}
+.campaign-lobby-btn:hover {
+  background-color: #3a281b;
+}
+body.theme-light .campaign-lobby-btn {
+  background-color: #7c5808 !important;
+  border-color: #5c4004 !important;
+  color: #faf5ea !important;
+  box-shadow: 0 2px 0 #422d02;
+}
+body.theme-light .campaign-lobby-btn:hover {
+  background-color: #654705 !important;
+}
+
+.campaign-inset-box {
+  background-color: #141820;
+  border: 1px solid #384152;
+  color: #ebe6da;
+}
+body.theme-light .campaign-inset-box {
+  background-color: #f3ede0 !important;
+  border-color: #b8a88a !important;
+  color: #1e242b !important;
+}
+
+.campaign-chip {
+  background-color: #251f14;
+  border: 1px solid rgba(197, 155, 39, 0.55);
+  color: #fde68a;
+}
+body.theme-light .campaign-chip {
+  background-color: #ede2c8 !important;
+  border-color: #8a6412 !important;
+  color: #5c3d04 !important;
+}
+
+body.theme-light .woodblock-btn-primary {
+  background-color: #7c5808 !important;
+  border-color: #5c4004 !important;
+  color: #faf5ea !important;
+}
+body.theme-light .woodblock-btn-primary:hover {
+  background-color: #654705 !important;
 }
