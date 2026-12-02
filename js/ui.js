@@ -4,7 +4,7 @@
   const {
     FACTIONS, FACTION_LIST, BOARD_SIZE, SLOT_NAMES, MAX_HAND_SIZE, MAX_FOOD_CAP, MAX_RESERVE_FOOD, MAX_SUB_FACTION_CARDS, SUB_FACTION_MAX_COST, DECK_SIZE, MAX_COPIES, getHandLimit,
     CARD_DB, isBasicCard, buildBasicDeckForFaction, STARTER_DECKS, RECOMMENDED_DECKS, buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots, saveDeckToSlot, deleteDeckSlot, validateDeck,
-    getDeckForFaction, saveCustomDeck, Sound, Stats, VFX, Profile, Tutorial, Campaign,
+    getDeckForFaction, saveCustomDeck, Sound, Stats, VFX, Profile, Tutorial, Campaign, Shop,
     isUnitSilenced, getUnitAtk, getUnitMaxAttacks, unitHasGuard, unitHasSnipe, isProtectedByAdjacentGuard, canUnitAttack, canUseActiveSkill, createGameState,
     getTotalFood, performMulligan, getValidAttackTargets, canPlayCard,
     playGeneral, playTactic, activateUnitSkill, resolvePendingPrompt, executeAttack, endTurn,
@@ -43,6 +43,7 @@
     aiBasicOnly: false,
     guideTab: 'TUTORIAL',
     profileTab: 'ACHIEVEMENTS',
+    shopTab: 'ALL',
     campaignRun: null,
     campaignSetupMode: 'EXPEDITION',
     campaignSetupFaction: 'SHU',
@@ -1663,6 +1664,92 @@ ${typeTabs.map(t => `
 
 
 
+
+  function openShopModal(tab) {
+    if (tab) UI.shopTab = tab;
+    const root = document.getElementById('modal-root');
+    if (!root || !Shop || !Profile) return;
+    const prof = Profile.load();
+    const coins = (prof.wallet && prof.wallet.coins) || 0;
+    const deal = Shop.getDailyDeal(prof);
+    const tabs = [
+      { id: 'ALL', label: '全部商品' },
+      { id: 'CARD_BACK', label: '🎴 水墨卡背' },
+      { id: 'UNIT_FRAME', label: '🖼️ 武將邊框' },
+      { id: 'BOARD_SKIN', label: '🗺️ 戰場桌布' },
+      { id: 'TITLE', label: '🏷️ 稱號' }
+    ];
+    const items = Shop.SHOP_CATALOG.filter(it => UI.shopTab === 'ALL' || it.category === UI.shopTab);
+    const rarityLabel = { COMMON: '普通', RARE: '稀有', EPIC: '史詩', LEGENDARY: '典藏' };
+
+    root.innerHTML = `
+      <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
+        <div class="woodblock-panel rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-2 bg-[#141820]">
+            <div>
+              <h2 class="font-serif-tc text-xl font-black text-amber-300">🏯 軍需藏寶閣（外觀商店）</h2>
+              <p class="text-[11px] text-slate-400">對戰勝敗、每日首勝與北伐結算皆可累積銅錢，絕不販售影響 1v1 平衡之數值道具</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="px-3 py-1 rounded-lg bg-[#251f14] border border-amber-500/60 text-amber-200 text-sm font-black">🪙 ${coins} 銅錢</span>
+              <button type="button" data-close-modal="1" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold">✕</button>
+            </div>
+          </div>
+
+          ${deal ? `
+            <div class="px-5 py-2.5 bg-[#241a10] border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="woodblock-seal">今日 8 折特惠</span>
+                <span class="font-bold text-amber-200">${deal.item.name}</span>
+                <span class="text-slate-400 line-through">${deal.item.price}</span>
+                <span class="font-black text-amber-300">🪙 ${deal.salePrice}</span>
+              </div>
+              <button type="button" data-meta-shop-buy="${deal.item.id}" ${coins < deal.salePrice ? 'disabled' : ''} class="px-3 py-1 rounded-lg text-xs font-bold ${coins >= deal.salePrice ? 'woodblock-btn-primary' : 'bg-slate-800 text-slate-500'}">
+                ${coins >= deal.salePrice ? `立即特惠購入 🪙 ${deal.salePrice}` : '銅錢不足'}
+              </button>
+            </div>
+          ` : ''}
+
+          <div class="px-5 py-2.5 bg-[#12161e] border-b border-slate-800 flex flex-wrap gap-1.5">
+            ${tabs.map(t => `
+              <button type="button" data-shop-tab="${t.id}" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${UI.shopTab === t.id ? 'woodblock-btn-primary' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">${t.label}</button>
+            `).join('')}
+          </div>
+
+          <div class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-[#11141a]">
+            ${items.map(it => {
+              const owned = Shop.isOwned(prof, it);
+              const equipped = Shop.isEquipped(prof, it);
+              const price = Shop.getItemPrice(prof, it);
+              const isDeal = deal && deal.item.id === it.id;
+              return `
+                <div class="p-3.5 rounded-xl woodblock-card flex flex-col justify-between gap-3">
+                  <div class="flex gap-3 items-start">
+                    <div class="w-12 h-16 rounded-lg border shrink-0 flex items-center justify-center text-base font-serif-tc ${it.previewClass}">印</div>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-bold text-sm text-amber-100 truncate">${it.name}</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">${rarityLabel[it.rarity] || it.rarity}</span>
+                      </div>
+                      <p class="text-[11px] text-slate-400 mt-1 leading-snug">${it.desc}</p>
+                    </div>
+                  </div>
+                  <div>
+                    ${equipped
+                      ? '<div class="w-full py-1.5 text-center rounded-lg bg-emerald-950 border border-emerald-500/60 text-emerald-200 text-xs font-bold">✓ 裝備中</div>'
+                      : owned
+                        ? `<button type="button" data-meta-shop-equip="${it.id}" class="w-full py-1.5 rounded-lg woodblock-btn-primary text-xs">裝備外觀</button>`
+                        : `<button type="button" data-meta-shop-buy="${it.id}" ${coins < price ? 'disabled' : ''} class="w-full py-1.5 rounded-lg text-xs font-bold ${coins >= price ? 'woodblock-btn-primary' : 'bg-slate-800 text-slate-500'}">${coins >= price ? `🪙 ${price}${isDeal ? '（8折）' : ''} 購買` : `🪙 ${price}（銅錢不足）`}</button>`}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function closeModal() {
     const root = document.getElementById('modal-root');
     if (root) root.innerHTML = '';
@@ -1846,6 +1933,7 @@ ${typeTabs.map(t => `
                 <button type="button" data-action="open-guide" class="px-3.5 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-100 text-sm font-semibold transition">🎓 規則教學與 FAQ</button>
                 <button type="button" data-action="open-deckbuilder" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">🃏 組牌工坊</button>
                 <button type="button" data-action="open-compendium" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">📚 卡牌圖鑑</button>
+                <button type="button" data-action="open-shop" class="px-3.5 py-2.5 rounded-xl shop-lobby-btn text-sm font-bold transition">🏯 藏寶閣${(Profile && Profile.load) ? ` (🪙${Profile.load().wallet ? Profile.load().wallet.coins : 0})` : ''}</button>
                 <button type="button" data-action="open-campaign" class="px-3.5 py-2.5 rounded-xl campaign-lobby-btn text-sm font-bold transition">🚩 北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ' v4.0'}</button>
                 <button type="button" data-action="open-profile" class="px-3.5 py-2.5 rounded-xl profile-lobby-btn text-sm font-bold transition">🏆 成就藏館${Profile ? ` (${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length})` : ''}</button>
                 <button type="button" data-action="toggle-theme" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">${UI.theme === 'dark' ? '🌙 深墨夜戰' : '☀️ 宣紙水墨'}</button>
@@ -3480,6 +3568,25 @@ ${typeTabs.map(t => `
   }
 
   document.addEventListener('click', (e) => {
+    const shopTabBtn = e.target.closest('[data-shop-tab]');
+    if (shopTabBtn) { openShopModal(shopTabBtn.getAttribute('data-shop-tab')); return; }
+    const metaBuyBtn = e.target.closest('[data-meta-shop-buy]');
+    if (metaBuyBtn && Shop) {
+      const r = Shop.buyItem(metaBuyBtn.getAttribute('data-meta-shop-buy'));
+      showToast(r.ok ? `已購入【${r.item.name}】！` : r.msg, r.ok ? 'success' : 'error');
+      openShopModal();
+      render();
+      return;
+    }
+    const metaEquipBtn = e.target.closest('[data-meta-shop-equip]');
+    if (metaEquipBtn && Shop) {
+      const r = Shop.equipItem(metaEquipBtn.getAttribute('data-meta-shop-equip'));
+      showToast(r.ok ? `已裝備【${r.item.name}】！` : r.msg, r.ok ? 'success' : 'error');
+      openShopModal();
+      render();
+      return;
+    }
+
     const cModeBtn = e.target.closest('[data-campaign-mode]');
     if (cModeBtn) { UI.campaignSetupMode = cModeBtn.getAttribute('data-campaign-mode'); render(); return; }
     const cFacBtn = e.target.closest('[data-campaign-faction]');
@@ -3974,6 +4081,10 @@ ${typeTabs.map(t => `
           return;
         }
         startNewMatch();
+        return;
+      }
+      if (action === 'open-shop') {
+        openShopModal();
         return;
       }
       if (action === 'open-campaign') {

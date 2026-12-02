@@ -795,3 +795,36 @@ body.theme-light #app > :not(.fixed) .enemy-card-back {
   height: 20px !important;
   border-radius: 3px !important;
 }
+
+/* v4.0 Phase 3: 藏寶閣按鈕高對比白字 + 12 件外觀純色雕版預覽（零漸層） */
+.shop-lobby-btn,
+body.theme-light #app > :not(.fixed) .shop-lobby-btn,
+body.theme-light .shop-lobby-btn {
+  background-color: #1f4e43 !important;
+  border: 1px solid #c59b27 !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 0 #0f2923;
+}
+.shop-lobby-btn:hover,
+body.theme-light #app > :not(.fixed) .shop-lobby-btn:hover,
+body.theme-light .shop-lobby-btn:hover {
+  background-color: #296658 !important;
+  color: #ffffff !important;
+}
+
+.shop-prev-title-gold { background-color: #2b2210; border-color: #c59b27; color: #fde68a; }
+.shop-prev-title-crimson { background-color: #361515; border-color: #b83b2a; color: #fca5a5; }
+.shop-prev-cb-shu { background-color: #1b3828; border-color: #c59b27; color: #bbf7d0; }
+.shop-prev-cb-wei { background-color: #182740; border-color: #60a5fa; color: #bfdbfe; }
+.shop-prev-cb-wu { background-color: #3a1814; border-color: #ea580c; color: #fed7aa; }
+.shop-prev-cb-qun { background-color: #24172b; border-color: #b83b2a; color: #e9d5ff; }
+.shop-prev-frame-bronze { background-color: #26231d; border: 2px solid #9a7b4f; color: #e7d7b9; }
+.shop-prev-frame-gilded { background-color: #2b2312; border: 2px solid #d4af37; color: #fef08a; }
+.shop-prev-frame-dragon { background-color: #14161d; border: 2px solid #c59b27; color: #fde68a; box-shadow: inset 0 0 0 2px #7c5808; }
+.shop-prev-board-bamboo { background-color: #1b2e26; border-color: #4d7c6b; color: #d1fae5; }
+.shop-prev-board-redcliff { background-color: #2b1815; border-color: #b83b2a; color: #fecaca; }
+.shop-prev-board-luoyang { background-color: #2a2112; border-color: #c59b27; color: #fef3c7; }
+
+body[data-board-skin="bamboo_desk"] .battle-ink-bg { background-color: #16261f !important; }
+body[data-board-skin="redcliff_night"] .battle-ink-bg { background-color: #261412 !important; }
+body[data-board-skin="luoyang_palace"] .battle-ink-bg { background-color: #241c10 !important; }

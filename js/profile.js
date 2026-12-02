@@ -52,7 +52,7 @@
 
   function createDefaultProfile() {
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       factionWins: { SHU: 0, WEI: 0, WU: 0, QUN: 0 },
       campaignClears: { normal: 0, hard: 0, factionsCleared: [] },
       lifetime: {
@@ -62,13 +62,28 @@
         totalComebacks: 0,
         totalBurnKills: 0
       },
+      wallet: {
+        coins: 0,
+        totalEarned: 0,
+        totalSpent: 0,
+        winStreak: 0,
+        dailyDate: '',
+        dailyFirstWinClaimed: false,
+        dailyMatchesToday: 0,
+        dailyThreeClaimed: false
+      },
+      shop: {
+        purchasedLog: []
+      },
       achievements: {},
       cosmetics: {
         unlockedCardBacks: ['default'],
         unlockedFrames: ['default'],
+        unlockedBoardSkins: ['default'],
         unlockedTitles: [],
         equippedCardBack: 'default',
         equippedFrame: 'default',
+        equippedBoardSkin: 'default',
         equippedTitle: ''
       }
     };
@@ -92,7 +107,24 @@
     if (!Array.isArray(p.cosmetics.unlockedFrames) || !p.cosmetics.unlockedFrames.includes('default')) {
       p.cosmetics.unlockedFrames = Array.from(new Set(['default', ...(p.cosmetics.unlockedFrames || [])]));
     }
+    if (!Array.isArray(p.cosmetics.unlockedBoardSkins) || !p.cosmetics.unlockedBoardSkins.includes('default')) {
+      p.cosmetics.unlockedBoardSkins = Array.from(new Set(['default', ...(p.cosmetics.unlockedBoardSkins || [])]));
+    }
+    if (!p.cosmetics.equippedBoardSkin) p.cosmetics.equippedBoardSkin = 'default';
     if (!Array.isArray(p.cosmetics.unlockedTitles)) p.cosmetics.unlockedTitles = [];
+    p.wallet = Object.assign({}, def.wallet, raw.wallet || {});
+    p.shop = Object.assign({}, def.shop, raw.shop || {});
+    if (!Array.isArray(p.shop.purchasedLog)) p.shop.purchasedLog = [];
+    // v4.0 Phase 3: 舊存檔升級至 schemaVersion 2 時，依已解鎖成就自動補發銅錢
+    if ((raw.schemaVersion || 1) < 2) {
+      const achCount = Object.keys(p.achievements || {}).length;
+      if (achCount > 0 && p.wallet.totalEarned === 0) {
+        const bonus = achCount * 80;
+        p.wallet.coins += bonus;
+        p.wallet.totalEarned += bonus;
+      }
+      p.schemaVersion = 2;
+    }
     return p;
   }
 
@@ -226,11 +258,111 @@
     return true;
   }
 
+  function equipBoardSkin(id) {
+    const p = load();
+    if (!p.cosmetics.unlockedBoardSkins.includes(id)) return false;
+    p.cosmetics.equippedBoardSkin = id;
+    save(p);
+    applyCosmeticsToDOM();
+    return true;
+  }
+
+  function addCoins(amount) {
+    const amt = Math.max(0, Math.floor(Number(amount) || 0));
+    if (amt <= 0) return 0;
+    const p = load();
+    p.wallet.coins = (p.wallet.coins || 0) + amt;
+    p.wallet.totalEarned = (p.wallet.totalEarned || 0) + amt;
+    save(p);
+    return amt;
+  }
+
+  function getTodayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function awardMatchCoins(G, humanIdx = 0) {
+    if (!G || G.silent || G.isTutorial || G.mode === 'CAMPAIGN' || G._coinsAwarded) return 0;
+    G._coinsAwarded = true;
+    const p = load();
+    const today = getTodayStr();
+    if (p.wallet.dailyDate !== today) {
+      p.wallet.dailyDate = today;
+      p.wallet.dailyFirstWinClaimed = false;
+      p.wallet.dailyMatchesToday = 0;
+      p.wallet.dailyThreeClaimed = false;
+    }
+    const won = G.winner === humanIdx;
+    const turns = G.turnNumber || 0;
+    let earned = 0;
+    if (won) {
+      p.wallet.winStreak = (p.wallet.winStreak || 0) + 1;
+      const streakBonus = p.wallet.winStreak >= 2 ? Math.min(15, (p.wallet.winStreak - 1) * 5) : 0;
+      earned += 30 + streakBonus;
+      if (!p.wallet.dailyFirstWinClaimed) {
+        p.wallet.dailyFirstWinClaimed = true;
+        earned += 50;
+      }
+    } else {
+      p.wallet.winStreak = 0;
+      if (turns >= 4) earned += 12;
+    }
+    p.wallet.dailyMatchesToday = (p.wallet.dailyMatchesToday || 0) + 1;
+    if (p.wallet.dailyMatchesToday >= 3 && !p.wallet.dailyThreeClaimed) {
+      p.wallet.dailyThreeClaimed = true;
+      earned += 30;
+    }
+    if (earned > 0) {
+      p.wallet.coins = (p.wallet.coins || 0) + earned;
+      p.wallet.totalEarned = (p.wallet.totalEarned || 0) + earned;
+    }
+    save(p);
+    G._earnedCoins = earned;
+    return earned;
+  }
+
+  function recordCampaignCompletion(run, settlement) {
+    const p = load();
+    const newlyUnlocked = [];
+    if (settlement && settlement.totalCoins > 0) {
+      p.wallet.coins = (p.wallet.coins || 0) + settlement.totalCoins;
+      p.wallet.totalEarned = (p.wallet.totalEarned || 0) + settlement.totalCoins;
+    }
+    if (settlement && settlement.victory && run) {
+      if (run.mode === 'CRUSADE') {
+        p.campaignClears.normal = (p.campaignClears.normal || 0) + 1;
+        unlockAchievement(p, 'campaign_normal', newlyUnlocked);
+      } else {
+        p.campaignClears.hard = (p.campaignClears.hard || 0) + 1;
+        unlockAchievement(p, 'campaign_hard', newlyUnlocked);
+      }
+      if (run.faction && !p.campaignClears.factionsCleared.includes(run.faction)) {
+        p.campaignClears.factionsCleared.push(run.faction);
+      }
+      if (p.campaignClears.factionsCleared.length >= 4) {
+        unlockAchievement(p, 'campaign_all_4', newlyUnlocked);
+      }
+      if (Array.isArray(run.relics) && run.relics.length >= 4) {
+        unlockAchievement(p, 'campaign_4_relics', newlyUnlocked);
+      }
+    }
+    // 成就解鎖額外發放銅錢
+    if (newlyUnlocked.length > 0) {
+      const achCoins = newlyUnlocked.length * 100;
+      p.wallet.coins += achCoins;
+      p.wallet.totalEarned += achCoins;
+    }
+    save(p);
+    return { newlyUnlocked, coinsNow: p.wallet.coins };
+  }
+
   function applyCosmeticsToDOM() {
     if (typeof document === 'undefined' || !document.body) return;
     const p = load();
     document.body.dataset.cardBack = p.cosmetics.equippedCardBack || 'default';
     document.body.dataset.unitFrame = p.cosmetics.equippedFrame || 'default';
+    document.body.dataset.boardSkin = p.cosmetics.equippedBoardSkin || 'default';
   }
 
   function exportSaveCode() {
@@ -282,6 +414,10 @@
     equipCardBack,
     equipFrame,
     equipTitle,
+    equipBoardSkin,
+    addCoins,
+    awardMatchCoins,
+    recordCampaignCompletion,
     applyCosmeticsToDOM,
     exportSaveCode,
     importSaveCode,

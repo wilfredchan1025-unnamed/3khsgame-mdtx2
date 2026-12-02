@@ -372,13 +372,13 @@
     qun_yuanshao: {
       id: 'qun_yuanshao', name: '袁紹', type: 'GENERAL', faction: 'QUN', cost: 5, atk: 3, hp: 5, armor: 1,
       keywords: ['ARMOR'], icon: '🚩', skillName: '亂擊',
-      text: '【亂擊】登場：對敵全體造成 1 傷，友方全體 +1 攻（持續 2 大回合）。'
+      text: '【亂擊】登場：對敵全體造成 1 傷，友方全體 +1 攻（持續 1 大回合）。'
     },
     qun_dongzhuo: {
       id: 'qun_dongzhuo', name: '董卓', type: 'GENERAL', faction: 'QUN', cost: 5, atk: 4, hp: 5, armor: 1,
       keywords: ['ARMOR'], icon: '👹', skillName: '暴政・酒池',
       activeSkill: { name: '酒池', cost: 1, maxUses: 2, desc: '每場限2次：消耗己方2點國力，回復董卓2點生命、永久+1攻並抽1張牌' },
-      text: '【暴政】登場：己方國力 -3，對敵方最高攻武將造成 2 點傷害並使其 -1 攻（1大回合）。【酒池】主動(1糧，每場限2次)：消耗己方 2 點國力，回復董卓 2 點生命、使其永久 +1 攻並抽 1 張牌。'
+      text: '【暴政】登場：己方國力 -3，對敵方最高攻武將造成 1 點傷害並使其 -1 攻（1大回合）。【酒池】主動(1糧，每場限2次)：消耗己方 2 點國力，回復董卓 2 點生命、使其永久 +1 攻並抽 1 張牌。'
     },
     qun_lubu: {
       id: 'qun_lubu', name: '呂布', type: 'GENERAL', faction: 'QUN', cost: 7, atk: 6, hp: 6, armor: 0,

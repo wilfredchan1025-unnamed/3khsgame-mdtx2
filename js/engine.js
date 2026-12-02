@@ -1748,16 +1748,16 @@
         if (!unit.keywords.includes('GUARD')) unit.keywords.push('GUARD');
         break;
       case 'qun_yuanshao':
-        pushSkillAnim(G, ownerIdx, unit, '亂擊', '敵全體 1 傷，全友軍 +1 攻（2大回合）！', 'slash');
+        pushSkillAnim(G, ownerIdx, unit, '亂擊', '敵全體 1 傷，全友軍 +1 攻（1大回合）！', 'slash');
         for (let s = 0; s < BOARD_SIZE; s++) {
           if (enemy.board[s]) dealDamageToUnit(G, enemyIdx, s, 1, '【袁紹·亂擊】');
-          if (p.board[s]) applyEffect(G, ownerIdx, s, { type: 'atk_buff', val: 1, halfTurns: 4, label: '+1攻' });
+          if (p.board[s]) applyEffect(G, ownerIdx, s, { type: 'atk_buff', val: 1, halfTurns: 2, label: '+1攻' });
         }
         break;
       case 'qun_dongzhuo': {
         const hasLiru = p.board.some(au => au && au.id === 'qun_liru' && !isUnitSilenced(au));
         const dzHpCost = hasLiru ? 2 : 3;
-        pushSkillAnim(G, ownerIdx, unit, '暴政', `己方國力 -${dzHpCost}${hasLiru ? '（李儒輔虐-1）' : ''}，重創敵方最高攻武將 2 傷且 -1 攻！`, 'burn');
+        pushSkillAnim(G, ownerIdx, unit, '暴政', `己方國力 -${dzHpCost}${hasLiru ? '（李儒輔虐-1）' : ''}，重創敵方最高攻武將 1 傷且 -1 攻！`, 'burn');
         dealDamageToHero(G, ownerIdx, dzHpCost, '【董卓·暴政】', { selfDamage: true });
         let bestSlot = -1, bestAtk = -1;
         for (let s = 0; s < BOARD_SIZE; s++) {
@@ -1765,7 +1765,7 @@
           if (eu && getUnitAtk(eu, G) > bestAtk) { bestAtk = getUnitAtk(eu, G); bestSlot = s; }
         }
         if (bestSlot !== -1) {
-          dealDamageToUnit(G, enemyIdx, bestSlot, 2, '【董卓·暴政】', { sourceOwner: ownerIdx, sourceUnit: unit });
+          dealDamageToUnit(G, enemyIdx, bestSlot, 1, '【董卓·暴政】', { sourceOwner: ownerIdx, sourceUnit: unit });
           if (enemy.board[bestSlot] && enemy.board[bestSlot].hp > 0) {
             applyEffect(G, enemyIdx, bestSlot, { type: 'atk_buff', val: -1, halfTurns: 2, label: '暴政-1攻' });
           }

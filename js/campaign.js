@@ -778,6 +778,10 @@
       }
       run.phase = 'FINISHED';
       run.result = computeFinalSettlement(run, false, `止步於「${stage ? stage.name : '北伐戰場'}」`);
+    if (!run.coinsAwarded && global.Sanguo && global.Sanguo.Profile && typeof global.Sanguo.Profile.recordCampaignCompletion === 'function') {
+      run.coinsAwarded = true;
+      global.Sanguo.Profile.recordCampaignCompletion(run, run.result);
+    }
       save(run);
       return { status: 'DEFEAT', run, settlement: run.result };
     }
@@ -808,6 +812,10 @@
     if (run.stageIdx + 1 >= route.length) {
       run.phase = 'FINISHED';
       run.result = computeFinalSettlement(run, true, run.mode === 'CRUSADE' ? '討伐大勝・掃平群雄！' : '北伐克復中原・威震天下！');
+    if (!run.coinsAwarded && global.Sanguo && global.Sanguo.Profile && typeof global.Sanguo.Profile.recordCampaignCompletion === 'function') {
+      run.coinsAwarded = true;
+      global.Sanguo.Profile.recordCampaignCompletion(run, run.result);
+    }
       save(run);
       return { status: 'VICTORY', run, settlement: run.result, earnedGold };
     }
