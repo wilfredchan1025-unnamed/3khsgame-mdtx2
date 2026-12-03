@@ -468,7 +468,7 @@
       document.body.appendChild(root);
     }
     const el = document.createElement('div');
-    el.className = 'tactic-showcase-card w-[290px] sm:w-[340px] rounded-2xl border-2 p-4 shadow-2xl backdrop-blur-md ' +
+    el.className = 'tactic-showcase-card w-[290px] sm:w-[340px] rounded-2xl border-2 p-4 shadow-2xl ' +
       (isMine
         ? 'bg-[#161d2b] border-amber-400/90'
         : 'bg-[#26141a] border-rose-400/90');
@@ -507,7 +507,7 @@
       document.body.appendChild(root);
     }
     const el = document.createElement('div');
-    el.className = 'skill-showcase-banner flex items-center gap-3 px-4 py-2.5 rounded-2xl border-2 shadow-2xl backdrop-blur-md max-w-[92vw] ' +
+    el.className = 'skill-showcase-banner flex items-center gap-3 px-4 py-2.5 rounded-2xl border-2 shadow-2xl max-w-[92vw] ' +
       (isMine
         ? 'bg-slate-900/95 border-amber-400/90 text-amber-50'
         : 'bg-rose-950/95 border-rose-400/90 text-rose-50');
@@ -1169,7 +1169,7 @@
     const root = document.getElementById('modal-root');
     if (!root) return;
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
         <div class="bg-[#141923] gold-border rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
           <div class="px-6 py-5 border-b border-amber-500/25 bg-[#1b2230] text-center">
             <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-200 border border-amber-400/35 mb-2">
@@ -1441,7 +1441,7 @@
     `;
 
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" data-close-backdrop="1">
+      <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" data-close-backdrop="1">
         <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full mobile-modal-box max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
           <div class="px-5 py-3.5 border-b border-amber-500/25 flex items-center justify-between bg-[#1b2230]">
             <div class="flex items-center gap-2">
@@ -1470,7 +1470,7 @@
   function openRulebookModal() {
     const root = document.getElementById('modal-root');
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" data-close-backdrop="1">
+      <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" data-close-backdrop="1">
         <div class="bg-[#141923] gold-border rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
           <div class="px-5 py-4 border-b border-amber-500/25 flex items-center justify-between bg-[#1b2230]">
             <h2 class="font-serif-tc text-xl font-bold text-amber-300">《三國·謀定天下》完整遊戲規則手冊（v3.4）</h2>
@@ -1553,7 +1553,7 @@
         }).join('')}
       </div>`;
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" data-close-backdrop="1">
+      <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" data-close-backdrop="1">
         <div class="bg-[#141923] gold-border rounded-2xl max-w-xl w-full max-h-[80vh] flex flex-col shadow-2xl overflow-hidden">
           <div class="px-5 py-3.5 border-b border-amber-500/25 flex items-center justify-between bg-[#1b2230]">
             <h2 class="font-serif-tc text-lg font-bold text-amber-300">${p.name} 的墓地（${p.graveyard.length} 張）</h2>
@@ -1598,7 +1598,7 @@
     ];
 
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
+      <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
         <div class="bg-[#141923] gold-border rounded-2xl max-w-5xl w-full mobile-modal-box max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
           <div class="px-5 py-3.5 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-2 bg-[#1b2230]">
             <div class="flex items-center gap-2.5">
@@ -1676,7 +1676,7 @@ ${typeTabs.map(t => `
     const m = document.getElementById('modal-root');
     if (!m) return;
     m.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4" data-close-backdrop="1">
+      <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" data-close-backdrop="1">
         <div class="bg-[#141925] gold-border rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3.5">
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -1738,7 +1738,7 @@ ${typeTabs.map(t => `
 
     root.innerHTML = `
       <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
-        <div class="woodblock-panel rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+        <div class="woodblock-panel mobile-modal-box rounded-2xl max-w-4xl w-full max-h-[90dvh] flex flex-col overflow-hidden">
           <div class="px-5 py-3.5 border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-2 bg-[#141820]">
             <div>
               <h2 class="font-serif-tc text-xl font-black text-amber-300">🏯 軍需藏寶閣（外觀商店）</h2>
@@ -1764,9 +1764,9 @@ ${typeTabs.map(t => `
             </div>
           ` : ''}
 
-          <div class="px-5 py-2.5 bg-[#12161e] border-b border-slate-800 flex flex-wrap gap-1.5">
+          <div class="px-4 sm:px-5 py-2 bg-[#12161e] border-b border-slate-800 flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-1.5">
             ${tabs.map(t => `
-              <button type="button" data-shop-tab="${t.id}" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${UI.shopTab === t.id ? 'woodblock-btn-primary' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">${t.label}</button>
+              <button type="button" data-shop-tab="${t.id}" class="shrink-0 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold transition ${UI.shopTab === t.id ? 'woodblock-btn-primary' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">${t.label}</button>
             `).join('')}
           </div>
 
@@ -1837,7 +1837,7 @@ ${typeTabs.map(t => `
 
     return `
       <div class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
-        <div class="w-full max-w-4xl bg-[#131822]/92 ink-surface gold-border rounded-2xl shadow-2xl overflow-hidden backdrop-blur-xs">
+        <div class="w-full max-w-4xl bg-[#131822]/92 ink-surface gold-border rounded-2xl shadow-2xl overflow-hidden">
           <div class="relative px-6 py-7 sm:py-9 text-center border-b border-amber-500/25 lobby-ink-hero">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium mb-3">
               <span>完整規則 v3.8</span>
@@ -1981,23 +1981,29 @@ ${typeTabs.map(t => `
               `}
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
-              <div class="flex flex-wrap gap-2">
-                <button type="button" data-action="start-tutorial" class="px-3.5 py-2.5 rounded-xl bg-emerald-950/85 hover:bg-emerald-900 border border-emerald-500/55 text-emerald-100 text-sm font-semibold transition">🧭 互動新手教學</button>
-                <button type="button" data-action="open-guide" class="px-3.5 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-100 text-sm font-semibold transition">🎓 規則教學與 FAQ</button>
-                <button type="button" data-action="open-deckbuilder" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">🃏 組牌工坊</button>
-                <button type="button" data-action="open-compendium" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">📚 卡牌圖鑑</button>
-                <button type="button" data-action="open-shop" class="px-3.5 py-2.5 rounded-xl shop-lobby-btn text-sm font-bold transition">🏯 藏寶閣${(Profile && Profile.load) ? ` (🪙${Profile.load().wallet ? Profile.load().wallet.coins : 0})` : ''}</button>
-                <button type="button" data-action="open-campaign" class="px-3.5 py-2.5 rounded-xl campaign-lobby-btn text-sm font-bold transition">🚩 北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ' v4.0'}</button>
-                <button type="button" data-action="open-profile" class="px-3.5 py-2.5 rounded-xl profile-lobby-btn text-sm font-bold transition">🏆 成就藏館${Profile ? ` (${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length})` : ''}</button>
-                <button type="button" data-action="toggle-theme" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-amber-200 text-sm font-semibold transition">${UI.theme === 'dark' ? '🌙 深墨夜戰' : '☀️ 宣紙水墨'}</button>
-                <button type="button" data-action="toggle-mute" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-sm font-semibold transition">${Sound.muted ? '🔇 靜音' : '🔊 音效'}</button>
+            <div class="pt-4 border-t border-slate-800 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  ${UI.lobbyMode === 'ONLINE' ? `
+                    <span class="text-xs text-emerald-300/90 font-medium">🌐 請於右側建立或加入房間開始連線對戰</span>
+                  ` : `
+                    <button type="button" data-action="start-match" class="w-full sm:w-auto px-7 py-3 rounded-lg woodblock-btn-primary text-base transition">⚔️ 鳴鼓開戰</button>
+                  `}
+                  <button type="button" data-action="open-campaign" class="px-5 py-3 rounded-lg campaign-lobby-btn text-sm font-extrabold transition">🚩 北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ' v4.0'}</button>
+                  <button type="button" data-action="open-shop" class="px-4 py-3 rounded-lg shop-lobby-btn text-sm font-bold transition">🏯 藏寶閣${(Profile && Profile.load) ? ` (🪙${Profile.load().wallet ? Profile.load().wallet.coins : 0})` : ''}</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" data-action="open-profile" class="px-3.5 py-2.5 rounded-lg profile-lobby-btn text-xs sm:text-sm font-bold transition">🏆 成就藏館${Profile ? ` (${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length})` : ''}</button>
+                  <button type="button" data-action="toggle-theme" class="px-3 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-amber-200 text-xs sm:text-sm font-semibold transition">${UI.theme === 'dark' ? '🌙 深墨夜戰' : '☀️ 宣紙水墨'}</button>
+                  <button type="button" data-action="toggle-mute" class="px-3 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs sm:text-sm font-semibold transition">${Sound.muted ? '🔇 靜音' : '🔊 音效'}</button>
+                </div>
               </div>
-              ${UI.lobbyMode === 'ONLINE' ? `
-                <span class="text-xs text-emerald-300/90 font-medium">🌐 請於右側建立或加入房間開始連線對戰</span>
-              ` : `
-                <button type="button" data-action="start-match" class="px-7 py-3 rounded-xl woodblock-btn-primary text-slate-950 font-extrabold text-base shadow-lg gold-glow transition">⚔️ 鳴鼓開戰</button>
-              `}
+              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/70">
+                <button type="button" data-action="open-deckbuilder" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-semibold transition">🃏 組牌工坊</button>
+                <button type="button" data-action="open-compendium" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-semibold transition">📚 卡牌圖鑑</button>
+                <button type="button" data-action="start-tutorial" class="px-3 py-1.5 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-500/55 text-emerald-100 text-xs font-semibold transition">🧭 互動新手教學</button>
+                <button type="button" data-action="open-guide" class="px-3 py-1.5 rounded-lg bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-100 text-xs font-semibold transition">🎓 規則教學與 FAQ</button>
+              </div>
             </div>
           </div>
         </div>
@@ -2434,7 +2440,7 @@ ${typeTabs.map(t => `
     const p = G.players[actor];
     if (G.mode === 'ONLINE' && actor !== getViewingPlayerIdx()) {
       return `
-        <div class="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-4">
           <div class="bg-[#141923] gold-border rounded-2xl max-w-md w-full p-6 text-center shadow-2xl">
             <div class="text-3xl mb-2">⏳</div>
             <h2 class="font-serif-tc text-xl font-bold text-amber-300">等待對手完成起手調度…</h2>
@@ -2445,7 +2451,7 @@ ${typeTabs.map(t => `
     }
     if (p.isAI) {
       return `
-        <div class="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-40 bg-black/80 flex items-center justify-center p-4">
           <div class="bg-[#151b26] gold-border rounded-2xl p-6 text-center max-w-sm w-full">
             <div class="text-3xl mb-2">🤖</div>
             <h2 class="font-serif-tc text-xl font-bold text-amber-300">${p.name} 正在進行起手調度…</h2>
@@ -2456,7 +2462,7 @@ ${typeTabs.map(t => `
     }
 
     return `
-      <div class="fixed inset-0 z-40 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="fixed inset-0 z-40 bg-black/85 flex items-center justify-center p-4">
         <div class="bg-[#141a26] gold-border rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl">
           <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
             <div>
@@ -2503,7 +2509,7 @@ ${typeTabs.map(t => `
   function renderHotseatCurtain() {
     const p = UI.G.players[UI.hotseatPrivacyFor];
     return `
-      <div class="fixed inset-0 z-50 bg-[#0b0e14]/95 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="fixed inset-0 z-50 bg-[#0b0e14]/95 flex items-center justify-center p-4">
         <div class="bg-[#151b26] gold-border rounded-2xl p-7 text-center max-w-md w-full shadow-2xl">
           <div class="text-4xl mb-3">🛡️</div>
           <h2 class="font-serif-tc text-2xl font-bold text-amber-300">請交給 ${p.name}</h2>
@@ -2522,7 +2528,7 @@ ${typeTabs.map(t => `
 
     if (pr.owner !== viewIdx) {
       return `
-        <div class="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4">
           <div class="bg-[#141923] gold-border rounded-2xl max-w-sm w-full p-5 text-center shadow-2xl">
             <div class="text-2xl mb-2">⏳</div>
             <h3 class="font-serif-tc text-lg font-bold text-amber-300">等待對手做出決策…</h3>
@@ -2538,7 +2544,7 @@ ${typeTabs.map(t => `
     // v3.4 新增：賈詡【亂武】二選一（棄1牌 或 全體1傷且-1攻）
     if (pr.kind === 'JIAXU_LUANWU') {
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div class="bg-[#141923] gold-border rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col p-5 shadow-2xl gap-4 overflow-hidden">
             <div class="flex items-center gap-2.5">
               <span class="text-2xl">${pr.sourceIcon || '☠️'}</span>
@@ -2574,7 +2580,7 @@ ${typeTabs.map(t => `
     if (pr.kind === 'REVEAL_ENEMY_HAND') {
       const cards = pr.cards || [];
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col p-5 shadow-2xl gap-4 overflow-hidden">
             <div class="flex items-center gap-2.5">
               <span class="text-2xl">${pr.sourceIcon || '🐺'}</span>
@@ -2611,7 +2617,7 @@ ${typeTabs.map(t => `
     if (pr.kind === 'PICK_ENEMY_HAND') {
       const cards = pr.cards || [];
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col p-5 shadow-2xl gap-4 overflow-hidden">
             <div class="flex items-center gap-2.5">
               <span class="text-2xl">${pr.sourceIcon || '🎯'}</span>
@@ -2643,7 +2649,7 @@ ${typeTabs.map(t => `
 
     if (pr.kind === 'CHOICE') {
       return `
-        <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div class="bg-[#141923] gold-border rounded-2xl max-w-xl w-full p-5 shadow-2xl space-y-4">
             <div class="flex items-center gap-2.5">
               <span class="text-2xl">${pr.sourceIcon || '✨'}</span>
@@ -2669,7 +2675,7 @@ ${typeTabs.map(t => `
       const excludeSlot = pr.context && typeof pr.context.excludeSlot === 'number' ? pr.context.excludeSlot : -1;
       const allies = p.board.map((u, s) => ({ u, s })).filter(x => x.u !== null && x.s !== excludeSlot);
       return `
-        <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div class="bg-[#141923] gold-border rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-4">
             <div class="flex items-center gap-2.5">
               <span class="text-2xl">${pr.sourceIcon || '✨'}</span>
@@ -2700,7 +2706,7 @@ ${typeTabs.map(t => `
     if (pr.kind === 'GUYONG_DISCARD' || pr.kind === 'ZHANGZHAO_DISCARD') {
       const isGuyong = pr.kind === 'GUYONG_DISCARD';
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col p-5 shadow-2xl gap-4 overflow-hidden">
             <div>
               <h3 class="font-serif-tc text-xl font-bold text-amber-300">${pr.sourceIcon || '📜'} ${pr.sourceName}・【${pr.skillName}】</h3>
@@ -2737,7 +2743,7 @@ ${typeTabs.map(t => `
     if (pr.kind === 'TARGET_ENEMY') {
       const enemies = enemy.board.map((u, s) => ({ u, s })).filter(x => x.u !== null);
       return `
-        <div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div class="bg-[#141923] gold-border rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-4">
             <div class="flex items-center gap-2.5">
               <span class="text-2xl">${pr.sourceIcon || '🎯'}</span>
@@ -2787,7 +2793,7 @@ ${typeTabs.map(t => `
         ? (selCount >= 1 && selCount <= pr.maxDiscard && getTotalFood(p, 'TACTIC') >= zhihengCost)
         : (selCount === pr.count);
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col p-5 shadow-2xl gap-4 overflow-hidden">
             <div>
               <h3 class="font-serif-tc text-xl font-bold text-amber-300">
@@ -2832,7 +2838,7 @@ ${typeTabs.map(t => `
     if (G && G.isTutorial) {
       if (Tutorial) Tutorial.markCompleted();
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <div class="bg-[#141923] gold-border rounded-2xl max-w-lg w-full p-6 text-center shadow-2xl">
             <div class="text-4xl mb-2">🎓</div>
             <h2 class="font-serif-tc text-2xl sm:text-3xl font-black text-amber-300">互動新手教學通關！</h2>
@@ -2879,7 +2885,7 @@ ${typeTabs.map(t => `
       </div>
     ` : '';
     return `
-      <div class="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div class="fixed inset-0 z-40 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-[#151b26] gold-border rounded-2xl p-6 sm:p-7 text-center max-w-2xl w-full shadow-2xl gold-glow">
           <div class="text-4xl mb-2">🏆</div>
           <h2 class="font-serif-tc text-3xl font-black text-amber-300">${title}</h2>
@@ -2955,7 +2961,7 @@ ${typeTabs.map(t => `
 
     return `
       <div class="flex-1 flex flex-col w-full">
-        <header class="ink-header px-3 sm:px-4 py-2 bg-[#0d111a]/92 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30 backdrop-blur-xs">
+        <header class="ink-header px-3 sm:px-4 py-2 bg-[#0d111a]/92 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
           <div class="flex items-center gap-2 sm:gap-3">
             <span class="font-serif-tc font-bold text-base sm:text-lg text-amber-300">三國·謀定天下</span>
             <span class="px-2 py-0.5 rounded bg-slate-800 text-xs text-slate-200 font-semibold">第 ${roundNum} 大回合</span>
@@ -3041,7 +3047,7 @@ ${typeTabs.map(t => `
             const oppHist = G.players[oppIdx].playedHistory || [];
             const myHist = G.players[viewIdx].playedHistory || [];
             return `
-              <aside class="w-full lg:w-64 xl:w-72 shrink-0 bg-[#121722]/92 ink-surface gold-border rounded-xl flex flex-col max-h-[380px] lg:max-h-[calc(100vh-88px)] backdrop-blur-xs">
+              <aside class="w-full lg:w-64 xl:w-72 shrink-0 bg-[#121722]/92 ink-surface gold-border rounded-xl flex flex-col max-h-[380px] lg:max-h-[calc(100vh-88px)]">
                 <div class="px-3 py-2 border-b border-slate-800 flex items-center justify-between">
                   <span class="font-bold text-xs text-amber-300">🗂️ 雙方已打出卡牌</span>
                   <button type="button" data-action="toggle-played-col" class="text-slate-400 hover:text-white text-xs">收起 ✕</button>
@@ -3570,12 +3576,12 @@ ${typeTabs.map(t => `
             </div>
           ` : ''}
 
-          <div class="grid grid-cols-2 sm:grid-cols-7 gap-2">
+          <div class="flex overflow-x-auto no-scrollbar pb-1 sm:grid sm:grid-cols-7 gap-2">
             ${route.map((st, idx) => {
               const status = idx < run.stageIdx ? '已破' : idx === run.stageIdx ? '當前' : '待戰';
               const cls = idx === run.stageIdx ? 'woodblock-card-active' : 'woodblock-card opacity-75';
               return `
-                <div class="p-2 rounded-lg text-center ${cls}">
+                <div class="min-w-[92px] sm:min-w-0 shrink-0 p-2 rounded-lg text-center ${cls}">
                   <div class="text-[10px] text-slate-400">第 ${idx + 1} 層・${status}</div>
                   <div class="text-xs font-bold text-amber-200 truncate mt-0.5">${st.name.split('・').pop()}</div>
                 </div>
@@ -4440,8 +4446,8 @@ ${typeTabs.map(t => `
     if (emptyEl && UI.selectedHandUid !== null) {
       const [ownerStr, slotStr] = emptyEl.getAttribute('data-empty-slot').split(':');
       const owner = Number(ownerStr), slot = Number(slotStr);
-      if (G.isTutorial && Tutorial) { const chk = Tutorial.checkActionAllowed(G, UI, 'DEPLOY_SLOT', { slot }); if (!chk.ok) { Sound.playError(); showToast(chk.hint,
- 'gold'); return; } }
+      if (G.isTutorial && Tutorial) { const chk = Tutorial.checkActionAllowed(G, UI, 'DEPLOY_SLOT', { slot }); if (!chk.ok) { Sound.playError(); showToast(
+chk.hint, 'gold'); return; } }
       if (owner === viewIdx) {
         const card = G.players[viewIdx].hand.find(c => c.uid === UI.selectedHandUid);
         if (card && card.type === 'GENERAL') {

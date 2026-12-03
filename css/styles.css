@@ -828,3 +828,147 @@ body.theme-light .shop-lobby-btn:hover {
 body[data-board-skin="bamboo_desk"] .battle-ink-bg { background-color: #16261f !important; }
 body[data-board-skin="redcliff_night"] .battle-ink-bg { background-color: #261412 !important; }
 body[data-board-skin="luoyang_palace"] .battle-ink-bg { background-color: #241c10 !important; }
+
+/* ==========================================================
+   v4.0 Phase 3.2: 資深遊戲設計師視覺與介面全面升級（雕版層次＋戰鬥可讀性）
+   ========================================================== */
+button:not(:disabled) {
+  transition: transform 0.08s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.hand-card.ink-card-hand {
+  border-radius: 8px !important;
+  box-shadow: 0 2px 0 rgba(9, 11, 14, 0.55);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.hand-card.ink-card-hand:hover {
+  transform: translateY(-6px);
+  border-color: var(--ink-gold) !important;
+  box-shadow: 0 6px 0 rgba(9, 11, 14, 0.65);
+  z-index: 10;
+}
+.hand-card.ink-card-hand.selected {
+  transform: translateY(-9px);
+  border-width: 2px !important;
+  border-color: var(--ink-gold) !important;
+  box-shadow: 0 8px 0 rgba(9, 11, 14, 0.72);
+}
+.card-type-general { border-top: 3px solid var(--ink-gold) !important; }
+.card-type-tactic { border-top: 3px solid var(--ink-vermilion) !important; }
+.ink-card-unit {
+  border-radius: 8px !important;
+  box-shadow: 0 2px 0 rgba(9, 11, 14, 0.48);
+}
+body.theme-light #app > :not(.fixed) .ink-card-unit {
+  background-color: #fbf7ee !important;
+  border: 1.5px solid #9c7d4b !important;
+  box-shadow: 0 2px 0 rgba(70, 52, 24, 0.25) !important;
+}
+body.theme-light #app > :not(.fixed) .border-dashed {
+  border-color: rgba(122, 92, 46, 0.52) !important;
+  background-color: rgba(235, 224, 202, 0.58) !important;
+  color: #5c4b34 !important;
+}
+body.theme-light #app > :not(.fixed) [class*="bg-indigo-500/25"] { background-color: #dce4f7 !important; border-color: #4f63a8 !important; color: #1e2f6d !important; }
+body.theme-light #app > :not(.fixed) [class*="bg-sky-500/20"] { background-color: #d6edf7 !important; border-color: #26789c !important; color: #0e4a66 !important; }
+body.theme-light #app > :not(.fixed) [class*="bg-emerald-500/20"] { background-color: #d3f0e2 !important; border-color: #247853 !important; color: #0b4d31 !important; }
+body.theme-light #app > :not(.fixed) [class*="bg-orange-500/25"] { background-color: #fae3d1 !important; border-color: #b85b18 !important; color: #7c2d06 !important; }
+body.theme-light #app > :not(.fixed) [class*="bg-rose-500/20"] { background-color: #f9d8dc !important; border-color: #b03040 !important; color: #7f1220 !important; }
+body.theme-light #app > :not(.fixed) [class*="bg-purple-500/20"],
+body.theme-light #app > :not(.fixed) [class*="bg-fuchsia-500/25"] { background-color: #ecddf7 !important; border-color: #7e40a8 !important; color: #4c1770 !important; }
+body.theme-light #app > :not(.fixed) [class*="bg-cyan-500/20"] { background-color: #d3f1f5 !important; border-color: #1c7c8c !important; color: #0b4c57 !important; }
+.battle-ink-bg {
+  border-radius: 10px !important;
+  border: 1.5px solid rgba(197, 155, 39, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(197, 155, 39, 0.14);
+}
+body.theme-light .battle-ink-bg { border: 1.5px solid rgba(138, 102, 42, 0.55); }
+@media (max-width: 640px) {
+  .hand-card.ink-card-hand:hover { transform: translateY(-3px); }
+  .woodblock-panel { border-radius: 10px !important; }
+}
+
+/* ==========================================================
+   v4.0 Phase 3.3: 手機優先（Mobile-First 375px–640px）互動與版面精修
+   ========================================================== */
+html, body {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-hand-strip {
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.mobile-hand-strip > .hand-card {
+  scroll-snap-align: start;
+}
+
+@media (max-width: 640px) {
+  body {
+    min-height: 100dvh;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  }
+
+  /* 1. 拇指 44px 安全觸控區（核心按鈕與分頁） */
+  button[data-action="start-match"],
+  button[data-action="open-campaign"],
+  button[data-action="open-shop"],
+  button[data-action="open-profile"],
+  button[data-action="campaign-start-run"],
+  button[data-action="campaign-enter-battle"],
+  button[data-action="campaign-resolve-gameover"],
+  button[data-action="end-turn"],
+  button[data-close-modal],
+  button[data-meta-shop-buy],
+  button[data-meta-shop-equip],
+  button[data-shop-buy-card],
+  button[data-shop-buy-relic] {
+    min-height: 44px;
+  }
+
+  /* 2. 大廳 Hero 緊湊化，縮短滑動至開戰鈕的距離 */
+  .lobby-ink-hero {
+    padding-top: 1rem !important;
+    padding-bottom: 1rem !important;
+  }
+
+  /* 3. 五格戰場在 375px 螢幕防擠壓、文字防爆行與清楚攻血數字 */
+  .grid-cols-5 {
+    gap: 4px !important;
+  }
+  .grid-cols-5 > * {
+    min-width: 0;
+  }
+  .ink-card-unit {
+    padding: 4px !important;
+    min-height: 92px;
+  }
+  .ink-card-unit .truncate,
+  .ink-card-unit h4 {
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+  }
+
+  /* 4. 手機手牌最佳寬度 116px（375px 螢幕剛剛好呈現 3 張完整 + 第 4 張露頭提示可滑）且防抬升裁切 */
+  .mobile-hand-strip {
+    padding-top: 14px !important;
+    padding-bottom: 12px !important;
+    gap: 8px !important;
+  }
+  .mobile-hand-strip > .hand-card {
+    width: 116px !important;
+    padding: 8px !important;
+  }
+  .hand-card.ink-card-hand.selected {
+    transform: translateY(-6px);
+  }
+
+  /* 5. 彈窗滿版友善高度與 iOS 安全區底距 */
+  .mobile-modal-box {
+    max-height: 92dvh !important;
+    margin-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
