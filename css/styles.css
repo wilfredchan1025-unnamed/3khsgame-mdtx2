@@ -96,7 +96,7 @@ body.theme-light.bg-battlefield {
 body.theme-dark {
   background-color: #0d1016 !important;
   background-image:
-    url('./assets/lobby_dark.jpg') !important;
+    url('../assets/lobby_dark.jpg') !important;
   background-size: cover !important;
   background-position: center !important;
   background-attachment: fixed !important;
@@ -106,7 +106,7 @@ body.theme-dark {
 body.theme-light {
   background-color: #efe5d2 !important;
   background-image:
-    url('./assets/lobby_light.jpg') !important;
+    url('../assets/lobby_light.jpg') !important;
   background-size: cover !important;
   background-position: center !important;
   background-attachment: fixed !important;
@@ -119,11 +119,11 @@ body.theme-light {
 }
 body.theme-dark .lobby-ink-hero {
   background-image:
-    url('./assets/lobby_dark.jpg') !important;
+    url('../assets/lobby_dark.jpg') !important;
 }
 body.theme-light .lobby-ink-hero {
   background-image:
-    url('./assets/lobby_light.jpg') !important;
+    url('../assets/lobby_light.jpg') !important;
 }
 
 .battle-ink-bg {
@@ -133,15 +133,15 @@ body.theme-light .lobby-ink-hero {
 }
 body.theme-dark .battle-ink-bg {
   background-image:
-    url('./assets/board_dark.jpg') !important;
+    url('../assets/board_dark.jpg') !important;
 }
 body.theme-light .battle-ink-bg {
   background-image:
-    url('./assets/board_light.jpg') !important;
+    url('../assets/board_light.jpg') !important;
 }
 
 .ink-card-back {
-  background-image: url('./assets/card_back.jpg') !important;
+  background-image: url('../assets/card_back.jpg') !important;
   background-size: cover !important;
   background-position: center !important;
   border: 1px solid rgba(212, 175, 55, 0.65);
@@ -980,7 +980,7 @@ html, body {
 /* 1. 藏寶閣 3 款寫實戰場桌布與預覽圖（預設深／淺主題已沿用 board_dark.jpg / board_light.jpg） */
 body[data-board-skin="bamboo_desk"] .battle-ink-bg,
 .shop-prev-board-bamboo {
-  background-image: url('./assets/board_bamboo.jpg') !important;
+  background-image: url('../assets/board_bamboo.jpg') !important;
   background-size: cover !important;
   background-position: center center !important;
   background-repeat: no-repeat !important;
@@ -988,7 +988,7 @@ body[data-board-skin="bamboo_desk"] .battle-ink-bg,
 
 body[data-board-skin="redcliff_night"] .battle-ink-bg,
 .shop-prev-board-redcliff {
-  background-image: url('./assets/board_redcliff.jpg') !important;
+  background-image: url('../assets/board_redcliff.jpg') !important;
   background-size: cover !important;
   background-position: center center !important;
   background-repeat: no-repeat !important;
@@ -996,7 +996,7 @@ body[data-board-skin="redcliff_night"] .battle-ink-bg,
 
 body[data-board-skin="luoyang_palace"] .battle-ink-bg,
 .shop-prev-board-luoyang {
-  background-image: url('./assets/board_luoyang.jpg') !important;
+  background-image: url('../assets/board_luoyang.jpg') !important;
   background-size: cover !important;
   background-position: center center !important;
   background-repeat: no-repeat !important;
@@ -1009,7 +1009,7 @@ body[data-board-skin="luoyang_palace"] .battle-ink-bg,
 /* 2. 預設與藏寶閣 4 款寫實浮雕卡背（同時相容預覽格與對戰卡背） */
 .ink-card-back,
 .cb-preview-default {
-  background-image: url('./assets/card_back.jpg') !important;
+  background-image: url('../assets/card_back.jpg') !important;
   background-size: cover !important;
   background-position: center center !important;
 }
@@ -1018,7 +1018,7 @@ body[data-card-back="shop_shu_jade"] .ink-card-back,
 body[data-card-back="shu_bamboo"] .ink-card-back,
 .shop-prev-cb-shu,
 .cb-preview-shu_bamboo {
-  background-image: url('./assets/cb_shu_jade.jpg') !important;
+  background-image: url('../assets/cb_shu_jade.jpg') !important;
   background-size: cover !important;
   background-position: center center !important;
 }
@@ -1027,7 +1027,7 @@ body[data-card-back="shop_wei_azure"] .ink-card-back,
 body[data-card-back="wei_tiger"] .ink-card-back,
 .shop-prev-cb-wei,
 .cb-preview-wei_tiger {
-  background-image: url('./assets/cb_wei_azure.jpg') !important;
+  background-image: url('../assets/cb_wei_azure.jpg') !important;
   background-size: cover !important;
   background-position: center center !important;
 }
@@ -1036,7 +1036,7 @@ body[data-card-back="shop_wu_vermilion"] .ink-card-back,
 body[data-card-back="wu_flame"] .ink-card-back,
 .shop-prev-cb-wu,
 .cb-preview-wu_flame {
-  background-image: url('./assets/cb_wu_vermilion.jpg') !important;
+  background-image: url('../assets/cb_wu_vermilion.jpg') !important;
   background-size: cover !important;
   background-position: center center !important;
 }
@@ -1045,7 +1045,7 @@ body[data-card-back="shop_qun_crimson"] .ink-card-back,
 body[data-card-back="qun_ink"] .ink-card-back,
 .shop-prev-cb-qun,
 .cb-preview-qun_ink {
-  background-image: url('./assets/cb_qun_crimson.jpg') !important;
+  background-image: url('../assets/cb_qun_crimson.jpg') !important;
   background-size: cover !important;
   background-position: center center !important;
 }
@@ -1073,34 +1073,34 @@ body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
 }
 
 body[data-unit-frame="shop_bronze"] .unit-card-frame::after {
-  background-image: url('./assets/frame_bronze.png');
+  background-image: url('../assets/frame_bronze.png');
 }
 
 body[data-unit-frame="shop_gilded"] .unit-card-frame::after {
-  background-image: url('./assets/frame_gilded.png');
+  background-image: url('../assets/frame_gilded.png');
 }
 
 body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
-  background-image: url('./assets/frame_ink_dragon.png');
+  background-image: url('../assets/frame_ink_dragon.png');
 }
 
 /* 藏寶閣商店內的邊框預覽格直接顯示透明 PNG 實圖 */
 .shop-prev-frame-bronze {
-  background-image: url('./assets/frame_bronze.png') !important;
+  background-image: url('../assets/frame_bronze.png') !important;
   background-size: 100% 100% !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
 }
 
 .shop-prev-frame-gilded {
-  background-image: url('./assets/frame_gilded.png') !important;
+  background-image: url('../assets/frame_gilded.png') !important;
   background-size: 100% 100% !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
 }
 
 .shop-prev-frame-dragon {
-  background-image: url('./assets/frame_ink_dragon.png') !important;
+  background-image: url('../assets/frame_ink_dragon.png') !important;
   background-size: 100% 100% !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
