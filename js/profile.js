@@ -2,8 +2,123 @@
   'use strict';
 
   const Sanguo = global.Sanguo = global.Sanguo || {};
-  const STORAGE_KEY = 'sanguo_profile_v36';
-  const LEGACY_KEY = 'sanguo_profile_v35';
+  const STORAGE_KEY = 'sanguo_profile_v37';
+  const LEGACY_V36_KEY = 'sanguo_profile_v36';
+  const LEGACY_V35_KEY = 'sanguo_profile_v35';
+  const ENVELOPE_VERSION = 3;
+
+  // 混淆組裝密鑰（防止直接字串搜尋與簡單偽造）
+  const _K1 = [0x53, 0x61, 0x6e, 0x67, 0x75, 0x6f, 0x5f, 0x33, 0x6b];
+  const _K2 = [0x4d, 0x44, 0x54, 0x58, 0x5f, 0x76, 0x34, 0x30, 0x21];
+  const _K3 = [0x7c, 0x9a, 0x3f, 0x1b, 0x6e, 0x42, 0x8d, 0x55];
+
+  function getSigningSecret() {
+    return _K1.map(c => String.fromCharCode(c)).join('') +
+      _K2.map(c => String.fromCharCode(c)).join('') +
+      _K3.map(c => c.toString(16).padStart(2, '0')).join('');
+  }
+
+  // 純 JS 同步 SHA-256（零外部依賴，支援瀏覽器與 Node.js）
+  const SHA256_K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+
+  function sha256Hex(str) {
+    const utf8 = unescape(encodeURIComponent(str));
+    const bytes = [];
+    for (let i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i) & 0xff);
+    const bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while ((bytes.length % 64) !== 56) bytes.push(0);
+    const hi = Math.floor(bitLen / 0x100000000);
+    const lo = bitLen >>> 0;
+    bytes.push((hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff);
+    bytes.push((lo >>> 24) & 0xff, (lo >>> 16) & 0xff, (lo >>> 8) & 0xff, lo & 0xff);
+
+    const H = [
+      0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+      0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+    ];
+    const W = new Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+    for (let offset = 0; offset < bytes.length; offset += 64) {
+      for (let i = 0; i < 16; i++) {
+        const j = offset + i * 4;
+        W[i] = ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) >>> 0;
+      }
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+        const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ ((~e) & g);
+        const temp1 = (h + S1 + ch + SHA256_K[i] + W[i]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0;
+      H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
+      H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    return H.map(v => v.toString(16).padStart(8, '0')).join('');
+  }
+
+  function canonicalStringify(val) {
+    if (val === null || typeof val !== 'object') return JSON.stringify(val);
+    if (Array.isArray(val)) return '[' + val.map(canonicalStringify).join(',') + ']';
+    const keys = Object.keys(val).sort();
+    return '{' + keys.map(k => JSON.stringify(k) + ':' + canonicalStringify(val[k])).join(',') + '}';
+  }
+
+  function signPayload(data) {
+    const secret = getSigningSecret();
+    const body = canonicalStringify(data);
+    return sha256Hex(secret + '::' + body + '::' + ENVELOPE_VERSION);
+  }
+
+  function verifyPayload(data, sig) {
+    if (!data || typeof data !== 'object' || typeof sig !== 'string' || sig.length !== 64) {
+      return false;
+    }
+    return signPayload(data) === sig;
+  }
+
+  function deepClone(obj) {
+    return obj ? JSON.parse(JSON.stringify(obj)) : obj;
+  }
+
+  function deepFreeze(obj) {
+    if (!obj || typeof obj !== 'object') return obj;
+    Object.freeze(obj);
+    for (const key of Object.keys(obj)) {
+      const val = obj[key];
+      if (val && typeof val === 'object' && !Object.isFrozen(val)) {
+        deepFreeze(val);
+      }
+    }
+    return obj;
+  }
+
+  function toSafeNonNegInt(val, maxVal = 9999999) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return Math.min(maxVal, Math.floor(n));
+  }
 
   const CARD_BACKS = [
     { id: 'default', name: '宣紙墨韻（預設）', desc: '經典三國水墨紋樣卡背。', unlockText: '預設解鎖', previewClass: 'cb-preview-default' },
@@ -40,7 +155,7 @@
     { id: 'luanwu_empty', category: '極限操作', name: '毒士亂武', desc: '使用賈詡【亂武】命中 0 手牌對手觸發全場 2 傷', target: 1, rewardType: 'title', rewardId: '幕後毒士', rewardLabel: '稱號【幕後毒士】', getVal: p => p.achievements.luanwu_empty ? 1 : 0 },
     { id: 'taoyuan_trio', category: '極限操作', name: '桃園結義', desc: '同一場對局中劉備、關羽、張飛同時立於我方戰場', target: 1, rewardType: 'title', rewardId: '桃園同心', rewardLabel: '稱號【桃園同心】', getVal: p => p.achievements.taoyuan_trio ? 1 : 0 },
 
-    // 北伐制霸 (4，預留 v4.0 爬塔連動)
+    // 北伐制霸 (4)
     { id: 'campaign_normal', category: '北伐制霸', name: '初戰告捷', desc: '首次通關「討伐模式（5 關）」（v4.0 開放）', target: 1, rewardType: 'cardBack', rewardId: 'campaign_dragon', rewardLabel: '卡背【北伐・金箔龍印】', getVal: p => Math.min(1, p.campaignClears.normal || 0) },
     { id: 'campaign_hard', category: '北伐制霸', name: '克復中原', desc: '首次通關「北伐模式（7 關）」（v4.0 開放）', target: 1, rewardType: 'frame', rewardId: 'dark_iron', rewardLabel: '邊框【玄鐵霸業框】', getVal: p => Math.min(1, p.campaignClears.hard || 0) },
     { id: 'campaign_all_4', category: '北伐制霸', name: '四路北伐', desc: '以四大勢力各通關至少 1 次討伐或北伐（v4.0 開放）', target: 4, rewardType: 'cardBack', rewardId: 'mountain_river', rewardLabel: '卡背【山河墨韻】', getVal: p => (p.campaignClears.factionsCleared || []).length },
@@ -54,7 +169,7 @@
     return {
       schemaVersion: 2,
       factionWins: { SHU: 0, WEI: 0, WU: 0, QUN: 0 },
-      campaignClears: { normal: 0, hard: 0, factionsCleared: [] },
+      campaignClears: { normal: 0, hard: 0, factionsCleared: [], rewardedRunIds: [] },
       lifetime: {
         totalMatches: 0,
         totalWins: 0,
@@ -90,6 +205,38 @@
   }
 
   let memoryProfile = null;
+  let tamperDetected = false;
+  const rewardedGameObjects = new WeakSet();
+  const rewardedMatchTokens = new Set();
+
+  function validateAndRepairWallet(p) {
+    const w = p.wallet;
+    w.coins = toSafeNonNegInt(w.coins);
+    w.totalEarned = toSafeNonNegInt(w.totalEarned);
+    w.totalSpent = toSafeNonNegInt(w.totalSpent);
+    w.winStreak = toSafeNonNegInt(w.winStreak, 9999);
+    w.dailyMatchesToday = toSafeNonNegInt(w.dailyMatchesToday, 9999);
+    w.dailyDate = typeof w.dailyDate === 'string' ? w.dailyDate.slice(0, 16) : '';
+    w.dailyFirstWinClaimed = Boolean(w.dailyFirstWinClaimed);
+    w.dailyThreeClaimed = Boolean(w.dailyThreeClaimed);
+
+    // 會計帳本不變量：可用銅錢不得超過 累積獲得 - 累積花費
+    const maxAllowed = Math.max(0, w.totalEarned - w.totalSpent);
+    if (w.coins > maxAllowed) {
+      tamperDetected = true;
+      w.coins = maxAllowed;
+    }
+
+    // 商店消費紀錄總額不得大於 totalSpent
+    const logSpent = (p.shop.purchasedLog || []).reduce((acc, entry) => {
+      return acc + toSafeNonNegInt(entry && entry.pricePaid, 100000);
+    }, 0);
+    if (w.totalSpent < logSpent) {
+      tamperDetected = true;
+      w.totalSpent = logSpent;
+      w.coins = Math.max(0, w.totalEarned - w.totalSpent);
+    }
+  }
 
   function normalizeProfile(raw) {
     const def = createDefaultProfile();
@@ -98,6 +245,8 @@
     p.factionWins = Object.assign({}, def.factionWins, raw.factionWins || {});
     p.campaignClears = Object.assign({}, def.campaignClears, raw.campaignClears || {});
     if (!Array.isArray(p.campaignClears.factionsCleared)) p.campaignClears.factionsCleared = [];
+    if (!Array.isArray(p.campaignClears.rewardedRunIds)) p.campaignClears.rewardedRunIds = [];
+    p.campaignClears.rewardedRunIds = p.campaignClears.rewardedRunIds.slice(-30);
     p.lifetime = Object.assign({}, def.lifetime, raw.lifetime || {});
     p.achievements = Object.assign({}, raw.achievements || {});
     p.cosmetics = Object.assign({}, def.cosmetics, raw.cosmetics || {});
@@ -115,6 +264,7 @@
     p.wallet = Object.assign({}, def.wallet, raw.wallet || {});
     p.shop = Object.assign({}, def.shop, raw.shop || {});
     if (!Array.isArray(p.shop.purchasedLog)) p.shop.purchasedLog = [];
+
     // v4.0 Phase 3: 舊存檔升級至 schemaVersion 2 時，依已解鎖成就自動補發銅錢
     if ((raw.schemaVersion || 1) < 2) {
       const achCount = Object.keys(p.achievements || {}).length;
@@ -125,32 +275,74 @@
       }
       p.schemaVersion = 2;
     }
+
+    validateAndRepairWallet(p);
     return p;
   }
 
-  function load() {
+  function persistProfile(p) {
+    memoryProfile = normalizeProfile(p || memoryProfile);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const envelope = {
+          v: ENVELOPE_VERSION,
+          data: memoryProfile,
+          sig: signPayload(memoryProfile)
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
+      }
+    } catch (_) {}
+    return memoryProfile;
+  }
+
+  function loadInternal() {
     if (memoryProfile) return memoryProfile;
     try {
       if (typeof localStorage !== 'undefined') {
-        const str = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
-        if (str) {
-          memoryProfile = normalizeProfile(JSON.parse(str));
+        const v37Raw = localStorage.getItem(STORAGE_KEY);
+        if (v37Raw) {
+          const parsed = JSON.parse(v37Raw);
+          if (parsed && parsed.v === ENVELOPE_VERSION && parsed.data && verifyPayload(parsed.data, parsed.sig)) {
+            memoryProfile = normalizeProfile(parsed.data);
+            return memoryProfile;
+          }
+          // 新版存檔存在但簽章驗證失敗：判定為遭竄改，絕不降級讀取舊版 key
+          tamperDetected = true;
+          memoryProfile = createDefaultProfile();
+          persistProfile(memoryProfile);
+          return memoryProfile;
+        }
+
+        // 一次性遷移舊版存檔（僅當 v37 尚未建立時）
+        const legacyStr = localStorage.getItem(LEGACY_V36_KEY) || localStorage.getItem(LEGACY_V35_KEY);
+        if (legacyStr) {
+          const legacyRaw = JSON.parse(legacyStr);
+          const migrated = normalizeProfile(legacyRaw);
+          // 遷移時額外檢查舊版帳本合理性：若無對局/成就卻有大量銅錢，歸零防注入
+          const hasActivity = (migrated.lifetime.totalMatches > 0) ||
+            (Object.keys(migrated.achievements).length > 0) ||
+            (migrated.campaignClears.normal > 0) ||
+            (migrated.campaignClears.hard > 0);
+          if (!hasActivity && migrated.wallet.coins > 0) {
+            tamperDetected = true;
+            migrated.wallet.coins = 0;
+            migrated.wallet.totalEarned = 0;
+            migrated.wallet.totalSpent = 0;
+          }
+          memoryProfile = persistProfile(migrated);
           return memoryProfile;
         }
       }
-    } catch (_) {}
+    } catch (_) {
+      tamperDetected = true;
+    }
     memoryProfile = createDefaultProfile();
     return memoryProfile;
   }
 
-  function save(p) {
-    memoryProfile = normalizeProfile(p || memoryProfile);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(memoryProfile));
-      }
-    } catch (_) {}
-    return memoryProfile;
+  // 對外只回傳深拷貝並凍結的快照，防止外部直接改寫 memoryProfile
+  function load() {
+    return deepFreeze(deepClone(loadInternal()));
   }
 
   function grantReward(p, ach) {
@@ -185,7 +377,7 @@
     if (G.phase !== 'GAMEOVER') return [];
     G._profileRecorded = true;
 
-    const p = load();
+    const p = loadInternal();
     const newlyUnlocked = [];
     const me = G.players && G.players[humanIdx];
     const ps = G.stats && G.stats.players && G.stats.players[humanIdx];
@@ -227,54 +419,95 @@
     }
     if ((p.lifetime.totalMatches || 0) >= 30) unlockAchievement(p, 'matches_30', newlyUnlocked);
 
-    save(p);
+    persistProfile(p);
     G._newAchievements = newlyUnlocked;
     return newlyUnlocked;
   }
 
   function equipCardBack(id) {
-    const p = load();
+    const p = loadInternal();
     if (!p.cosmetics.unlockedCardBacks.includes(id)) return false;
     p.cosmetics.equippedCardBack = id;
-    save(p);
+    persistProfile(p);
     applyCosmeticsToDOM();
     return true;
   }
 
   function equipFrame(id) {
-    const p = load();
+    const p = loadInternal();
     if (!p.cosmetics.unlockedFrames.includes(id)) return false;
     p.cosmetics.equippedFrame = id;
-    save(p);
+    persistProfile(p);
     applyCosmeticsToDOM();
     return true;
   }
 
   function equipTitle(title) {
-    const p = load();
+    const p = loadInternal();
     if (title !== '' && !p.cosmetics.unlockedTitles.includes(title)) return false;
     p.cosmetics.equippedTitle = title;
-    save(p);
+    persistProfile(p);
     return true;
   }
 
   function equipBoardSkin(id) {
-    const p = load();
+    const p = loadInternal();
     if (!p.cosmetics.unlockedBoardSkins.includes(id)) return false;
     p.cosmetics.equippedBoardSkin = id;
-    save(p);
+    persistProfile(p);
     applyCosmeticsToDOM();
     return true;
   }
 
-  function addCoins(amount) {
-    const amt = Math.max(0, Math.floor(Number(amount) || 0));
-    if (amt <= 0) return 0;
-    const p = load();
-    p.wallet.coins = (p.wallet.coins || 0) + amt;
-    p.wallet.totalEarned = (p.wallet.totalEarned || 0) + amt;
-    save(p);
-    return amt;
+  // 專屬商店扣款與解鎖交易（取代外部呼叫 save）
+  function purchaseCosmetic(item, expectedPrice) {
+    if (!item || typeof item !== 'object' || !item.id || !item.category || !item.cosmeticId) {
+      return { ok: false, msg: '商品資料無效' };
+    }
+    const price = Math.floor(Number(expectedPrice));
+    if (!Number.isSafeInteger(price) || price <= 0) {
+      return { ok: false, msg: '商品價格異常' };
+    }
+    // 若商店目錄已載入，交叉核對價格不得低於特惠價（8折）或高於原價
+    if (Sanguo.Shop && Array.isArray(Sanguo.Shop.SHOP_CATALOG)) {
+      const catalogItem = Sanguo.Shop.SHOP_CATALOG.find(x => x.id === item.id);
+      if (!catalogItem) return { ok: false, msg: '找不到該商品' };
+      const minValid = catalogItem.dailyEligible ? Math.round(catalogItem.price * 0.8) : catalogItem.price;
+      if (price < minValid || price > catalogItem.price) {
+        return { ok: false, msg: '價格校驗失敗' };
+      }
+    }
+
+    const p = loadInternal();
+    if (item.category === 'CARD_BACK' && p.cosmetics.unlockedCardBacks.includes(item.cosmeticId)) {
+      return { ok: false, msg: '已擁有此外觀' };
+    }
+    if (item.category === 'UNIT_FRAME' && p.cosmetics.unlockedFrames.includes(item.cosmeticId)) {
+      return { ok: false, msg: '已擁有此外觀' };
+    }
+    if (item.category === 'BOARD_SKIN' && p.cosmetics.unlockedBoardSkins.includes(item.cosmeticId)) {
+      return { ok: false, msg: '已擁有此外觀' };
+    }
+    if (item.category === 'TITLE' && p.cosmetics.unlockedTitles.includes(item.cosmeticId)) {
+      return { ok: false, msg: '已擁有此外觀' };
+    }
+
+    if ((p.wallet.coins || 0) < price) {
+      return { ok: false, msg: `銅錢不足（需要 ${price} 銅錢）` };
+    }
+
+    p.wallet.coins -= price;
+    p.wallet.totalSpent = (p.wallet.totalSpent || 0) + price;
+
+    if (item.category === 'CARD_BACK') p.cosmetics.unlockedCardBacks.push(item.cosmeticId);
+    else if (item.category === 'UNIT_FRAME') p.cosmetics.unlockedFrames.push(item.cosmeticId);
+    else if (item.category === 'BOARD_SKIN') p.cosmetics.unlockedBoardSkins.push(item.cosmeticId);
+    else if (item.category === 'TITLE') p.cosmetics.unlockedTitles.push(item.cosmeticId);
+    else return { ok: false, msg: '未知的商品類型' };
+
+    p.shop.purchasedLog.push({ itemId: item.id, pricePaid: price, at: Date.now() });
+    persistProfile(p);
+    return { ok: true, coinsLeft: p.wallet.coins };
   }
 
   function getTodayStr() {
@@ -283,9 +516,17 @@
   }
 
   function awardMatchCoins(G, humanIdx = 0) {
-    if (!G || G.silent || G.isTutorial || G.mode === 'CAMPAIGN' || G._coinsAwarded) return 0;
+    if (!G || typeof G !== 'object' || G.silent || G.isTutorial || G.mode === 'CAMPAIGN' || G._coinsAwarded) return 0;
+    if (G.phase !== 'GAMEOVER' || !Array.isArray(G.players) || G.players.length !== 2) return 0;
+    if (!Number.isInteger(G.turnNumber) || G.turnNumber < 1 || !G.stats || !Array.isArray(G.stats.players)) return 0;
+    if (rewardedGameObjects.has(G)) return 0;
+    if (G._matchToken && rewardedMatchTokens.has(G._matchToken)) return 0;
+
+    rewardedGameObjects.add(G);
+    if (G._matchToken) rewardedMatchTokens.add(G._matchToken);
     G._coinsAwarded = true;
-    const p = load();
+
+    const p = loadInternal();
     const today = getTodayStr();
     if (p.wallet.dailyDate !== today) {
       p.wallet.dailyDate = today;
@@ -313,21 +554,35 @@
       p.wallet.dailyThreeClaimed = true;
       earned += 30;
     }
+    earned = Math.min(125, Math.max(0, Math.floor(earned)));
     if (earned > 0) {
       p.wallet.coins = (p.wallet.coins || 0) + earned;
       p.wallet.totalEarned = (p.wallet.totalEarned || 0) + earned;
     }
-    save(p);
+    persistProfile(p);
     G._earnedCoins = earned;
     return earned;
   }
 
   function recordCampaignCompletion(run, settlement) {
-    const p = load();
+    const p = loadInternal();
     const newlyUnlocked = [];
+    if (!run || typeof run !== 'object' || typeof run.id !== 'string' || !run.id) {
+      return { newlyUnlocked, coinsNow: p.wallet.coins };
+    }
+    // 防止同一場北伐 run.id 重複領取結算銅錢
+    if (p.campaignClears.rewardedRunIds.includes(run.id)) {
+      return { newlyUnlocked, coinsNow: p.wallet.coins };
+    }
+    p.campaignClears.rewardedRunIds.push(run.id);
+    if (p.campaignClears.rewardedRunIds.length > 30) {
+      p.campaignClears.rewardedRunIds = p.campaignClears.rewardedRunIds.slice(-30);
+    }
+
     if (settlement && settlement.totalCoins > 0) {
-      p.wallet.coins = (p.wallet.coins || 0) + settlement.totalCoins;
-      p.wallet.totalEarned = (p.wallet.totalEarned || 0) + settlement.totalCoins;
+      const safeCoins = Math.min(250, toSafeNonNegInt(settlement.totalCoins, 250));
+      p.wallet.coins = (p.wallet.coins || 0) + safeCoins;
+      p.wallet.totalEarned = (p.wallet.totalEarned || 0) + safeCoins;
     }
     if (settlement && settlement.victory && run) {
       if (run.mode === 'CRUSADE') {
@@ -353,21 +608,26 @@
       p.wallet.coins += achCoins;
       p.wallet.totalEarned += achCoins;
     }
-    save(p);
+    persistProfile(p);
     return { newlyUnlocked, coinsNow: p.wallet.coins };
   }
 
   function applyCosmeticsToDOM() {
     if (typeof document === 'undefined' || !document.body) return;
-    const p = load();
+    const p = loadInternal();
     document.body.dataset.cardBack = p.cosmetics.equippedCardBack || 'default';
     document.body.dataset.unitFrame = p.cosmetics.equippedFrame || 'default';
     document.body.dataset.boardSkin = p.cosmetics.equippedBoardSkin || 'default';
   }
 
   function exportSaveCode() {
-    const p = load();
-    const json = JSON.stringify(p);
+    const p = loadInternal();
+    const envelope = {
+      v: ENVELOPE_VERSION,
+      data: p,
+      sig: signPayload(p)
+    };
+    const json = JSON.stringify(envelope);
     try {
       if (typeof btoa === 'function') {
         return btoa(unescape(encodeURIComponent(json)));
@@ -391,36 +651,45 @@
         return { ok: false, error: '存檔代碼格式不正確，請確認已完整複製。' };
       }
     }
-    if (!parsed || typeof parsed !== 'object' || !parsed.factionWins || !parsed.cosmetics) {
+    // 強制檢查簽章封裝，拒絕未簽章或簽章不符的存檔代碼
+    if (!parsed || typeof parsed !== 'object' || parsed.v !== ENVELOPE_VERSION || !parsed.data || !verifyPayload(parsed.data, parsed.sig)) {
+      return { ok: false, error: '存檔代碼驗證失敗或已遭竄改，無法匯入。' };
+    }
+    const inner = parsed.data;
+    if (!inner || typeof inner !== 'object' || !inner.factionWins || !inner.cosmetics) {
       return { ok: false, error: '存檔內容缺少必要欄位。' };
     }
-    save(parsed);
+    persistProfile(inner);
     applyCosmeticsToDOM();
     return { ok: true, profile: load() };
   }
 
   function getUnlockedCount() {
-    const p = load();
+    const p = loadInternal();
     return Object.keys(p.achievements || {}).length;
   }
 
-  Sanguo.Profile = {
+  function getTamperStatus() {
+    return tamperDetected;
+  }
+
+  Sanguo.Profile = Object.freeze({
     CARD_BACKS,
     UNIT_FRAMES,
     ACHIEVEMENTS,
     load,
-    save,
     recordMatchResult,
     equipCardBack,
     equipFrame,
     equipTitle,
     equipBoardSkin,
-    addCoins,
+    purchaseCosmetic,
     awardMatchCoins,
     recordCampaignCompletion,
     applyCosmeticsToDOM,
     exportSaveCode,
     importSaveCode,
-    getUnlockedCount
-  };
-})(window);
+    getUnlockedCount,
+    getTamperStatus
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

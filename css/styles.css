@@ -1050,7 +1050,7 @@ body[data-card-back="qun_ink"] .ink-card-back,
   background-position: center center !important;
 }
 
-/* 3. 藏寶閣 3 款透明 PNG 武將邊框（自動以偽元素疊層套用至 .unit-card-frame） */
+/* 3. 藏寶閣 3 款透明 PNG 武將邊框（九宮格切片外擴，避免厚邊框遮擋卡牌文字與數值） */
 body[data-unit-frame="shop_bronze"] .unit-card-frame,
 body[data-unit-frame="shop_gilded"] .unit-card-frame,
 body[data-unit-frame="shop_ink_dragon"] .unit-card-frame {
@@ -1063,25 +1063,29 @@ body[data-unit-frame="shop_gilded"] .unit-card-frame::after,
 body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
   content: "";
   position: absolute;
-  inset: -4px;
+  inset: -8px;
   pointer-events: none;
   z-index: 8;
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-  border-radius: 10px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 12px;
+  border-image-repeat: stretch;
+  border-radius: 12px;
 }
 
 body[data-unit-frame="shop_bronze"] .unit-card-frame::after {
-  background-image: url('../assets/frame_bronze.png');
+  border-image-source: url('../assets/frame_bronze.png');
+  border-image-slice: 108 66 118 66;
 }
 
 body[data-unit-frame="shop_gilded"] .unit-card-frame::after {
-  background-image: url('../assets/frame_gilded.png');
+  border-image-source: url('../assets/frame_gilded.png');
+  border-image-slice: 68 60 64 60;
 }
 
 body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
-  background-image: url('../assets/frame_ink_dragon.png');
+  border-image-source: url('../assets/frame_ink_dragon.png');
+  border-image-slice: 100 84 112 84;
 }
 
 /* 藏寶閣商店內的邊框預覽格直接顯示透明 PNG 實圖 */

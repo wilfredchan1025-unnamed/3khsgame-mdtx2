@@ -52,11 +52,12 @@
       }
     } catch (_) {}
 
-    for (const pKey of ['sanguo_profile_v36', 'sanguo_profile_v35']) {
+    for (const pKey of ['sanguo_profile_v37', 'sanguo_profile_v36', 'sanguo_profile_v35']) {
       const raw = safeGetStorage(pKey);
       if (raw) {
         try {
-          const parsed = JSON.parse(raw);
+          const parsedRaw = JSON.parse(raw);
+          const parsed = (parsedRaw && parsedRaw.data) ? parsedRaw.data : parsedRaw;
           if (parsed && parsed.lifetime && ((parsed.lifetime.totalMatches || 0) > 0 || (parsed.lifetime.totalWins || 0) > 0)) {
             return true;
           }

@@ -91,25 +91,11 @@
       return { ok: false, msg: `銅錢不足（需要 ${finalPrice} 銅錢）` };
     }
 
-    prof.wallet.coins -= finalPrice;
-    prof.wallet.totalSpent = (prof.wallet.totalSpent || 0) + finalPrice;
-
-    if (item.category === 'CARD_BACK' && !prof.cosmetics.unlockedCardBacks.includes(item.cosmeticId)) {
-      prof.cosmetics.unlockedCardBacks.push(item.cosmeticId);
-    } else if (item.category === 'UNIT_FRAME' && !prof.cosmetics.unlockedFrames.includes(item.cosmeticId)) {
-      prof.cosmetics.unlockedFrames.push(item.cosmeticId);
-    } else if (item.category === 'BOARD_SKIN' && !prof.cosmetics.unlockedBoardSkins.includes(item.cosmeticId)) {
-      prof.cosmetics.unlockedBoardSkins.push(item.cosmeticId);
-    } else if (item.category === 'TITLE' && !prof.cosmetics.unlockedTitles.includes(item.cosmeticId)) {
-      prof.cosmetics.unlockedTitles.push(item.cosmeticId);
+    const res = Profile.purchaseCosmetic(item, finalPrice);
+    if (!res || !res.ok) {
+      return { ok: false, msg: (res && res.msg) || '購買失敗' };
     }
-
-    prof.shop = prof.shop || { purchasedLog: [] };
-    if (!Array.isArray(prof.shop.purchasedLog)) prof.shop.purchasedLog = [];
-    prof.shop.purchasedLog.push({ itemId: item.id, pricePaid: finalPrice, at: Date.now() });
-
-    Profile.save(prof);
-    return { ok: true, item, pricePaid: finalPrice, coinsLeft: prof.wallet.coins };
+    return { ok: true, item, pricePaid: finalPrice, coinsLeft: res.coinsLeft };
   }
 
   function equipItem(itemId) {
@@ -127,7 +113,10 @@
     return { ok: true, item };
   }
 
-  Sanguo.Shop = {
+  SHOP_CATALOG.forEach(item => Object.freeze(item));
+  Object.freeze(SHOP_CATALOG);
+
+  Sanguo.Shop = Object.freeze({
     SHOP_CATALOG,
     isOwned,
     isEquipped,
@@ -135,5 +124,5 @@
     getItemPrice,
     buyItem,
     equipItem
-  };
+  });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -618,7 +618,7 @@
       stageIdx: Math.max(0, Number(raw.stageIdx) || 0),
       hp: Math.max(1, Math.min(INITIAL_HP, Number(raw.hp) || INITIAL_HP)),
       maxHp: INITIAL_HP,
-      gold: Math.max(0, (Number(raw.gold) || 0) + refundGold),
+      gold: Math.min(9999, Math.max(0, Math.floor(Number(raw.gold) || 0) + refundGold)),
       deck: cleanDeck,
       relics: cleanRelics,
       retryCharges: Math.max(0, Number(raw.retryCharges) || 0),
@@ -634,10 +634,23 @@
     };
   }
 
+  function signRun(run) {
+    const str = JSON.stringify(run);
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619);
+      h2 = Math.imul(h2 ^ (c + i), 2246822519);
+    }
+    return ((h1 >>> 0).toString(16).padStart(8, '0')) + ((h2 >>> 0).toString(16).padStart(8, '0'));
+  }
+
   function save(run) {
     try {
       if (global.localStorage) {
-        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(run));
+        const envelope = { v: 2, data: run, sig: signRun(run) };
+        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
       }
     } catch (_) {}
   }
@@ -653,7 +666,23 @@
       if (!global.localStorage) return null;
       const raw = global.localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
-      const run = sanitizeRunState(JSON.parse(raw));
+      const parsed = JSON.parse(raw);
+      let payload = parsed;
+      if (parsed && parsed.v === 2 && parsed.data) {
+        if (signRun(parsed.data) !== parsed.sig) {
+          clear();
+          return null;
+        }
+        payload = parsed.data;
+      } else if (parsed && typeof parsed === 'object' && parsed.id) {
+        // 舊版未簽章進行中戰役：驗證基本合理性後重新簽章
+        if (Number(parsed.gold) > 1000) {
+          clear();
+          return null;
+        }
+        payload = parsed;
+      }
+      const run = sanitizeRunState(payload);
       if (!run) return null;
       // 防重整網頁 S/L 檢查：若先前已鎖定開戰中
       if (run.inBattle && run.phase === 'BATTLE') {
