@@ -685,6 +685,15 @@
     addLog(G, `${sourceLabel}使【${u.name}】失去所有技能與關鍵字！`);
   }
 
+  function pushToDiscardPile(G, pIdx, card, category = 'DISCARD', reasonLabel = '棄置') {
+    if (!G || !G.players || !G.players[pIdx] || !card) return;
+    card.discardCategory = category;
+    card.discardReason = reasonLabel;
+    card.discardTurn = G.turnNumber || 1;
+    card.discardRound = Math.max(1, Math.ceil((G.turnNumber || 1) / 2));
+    G.players[pIdx].graveyard.push(card);
+  }
+
   function drawCard(G, pIdx, reason = '') {
     const p = G.players[pIdx];
     if (p.deck.length === 0) {
@@ -693,7 +702,7 @@
     }
     const card = p.deck.pop();
     if (p.hand.length >= 12) {
-      p.graveyard.push(card);
+      pushToDiscardPile(G, pIdx, card, 'DISCARD', '爆牌棄置');
       addLog(G, `【爆牌】${p.name} 手牌過滿，抽到的【${card.name}】直接進入墓地！`);
       return null;
     }
@@ -705,7 +714,7 @@
   function addCardToHand(G, pIdx, cardInstance) {
     const p = G.players[pIdx];
     if (p.hand.length >= 12) {
-      p.graveyard.push(cardInstance);
+      pushToDiscardPile(G, pIdx, cardInstance, 'DISCARD', '爆牌棄置');
       return false;
     }
     p.hand.push(cardInstance);
@@ -717,7 +726,8 @@
     if (p.hand.length === 0) return null;
     const idx = Math.floor(Math.random() * p.hand.length);
     const [card] = p.hand.splice(idx, 1);
-    p.graveyard.push(card);
+    const cleanSrc = sourceLabel ? sourceLabel.replace(/[【】]/g, '') : '';
+    pushToDiscardPile(G, pIdx, card, 'DISCARD', cleanSrc ? `${cleanSrc}棄牌` : '隨機棄置');
     pushVfx(G, `hero-${pIdx}`, `棄【${card.name}】`, 'text-rose-300');
     addLog(G, `${sourceLabel}${p.name} 隨機棄置了【${card.name}】！`);
     triggerGuzhengOnDiscard(G, pIdx);
@@ -1337,7 +1347,9 @@
         const u = p.board[s];
         if (u && u.hp <= 0) {
           p.board[s] = null;
-          p.graveyard.push(createCardInstance(u.id));
+          const deadCard = createCardInstance(u.id);
+          if (u.campaignModLabel) deadCard.campaignModLabel = u.campaignModLabel;
+          pushToDiscardPile(G, pIdx, deadCard, 'DEAD', '戰死沙場');
           deadList.push({ owner: pIdx, slot: s, unit: u });
           pushAnim(G, { kind: 'death', owner: pIdx, slot: s, name: u.name, icon: u.icon, faction: u.faction });
           addLog(G, `💀 ${p.name} 的【${u.name}】（${SLOT_NAMES[s]}）陣亡，進入墓地！`);
@@ -2347,7 +2359,7 @@
           const idx = enemy.hand.findIndex(c => c.uid === pick.uid);
           if (idx !== -1) {
             const [removed] = enemy.hand.splice(idx, 1);
-            enemy.graveyard.push(removed);
+            pushToDiscardPile(G, enemyIdx, removed, 'DISCARD', '賈詡·亂武');
             triggerGuzhengOnDiscard(G, enemyIdx);
             pushSkillAnim(G, pIdx, u, '亂武', `敵方被迫棄置【${removed.name}】！`, 'poison');
             addLog(G, `☠️【賈詡·亂武】${enemy.name} 選擇棄置 1 張手牌【${removed.name}】。`);
@@ -2505,7 +2517,7 @@
       const kept = [];
       for (const c of p.hand) {
         if (toDrop.has(c.uid)) {
-          p.graveyard.push(c);
+          pushToDiscardPile(G, pIdx, c, 'DISCARD', '手牌上限');
           addLog(G, `【手牌上限】${p.name} 棄置了【${c.name}】。`);
         } else {
           kept.push(c);
@@ -2576,7 +2588,7 @@
         if (enemy.hand.length > 0) {
           const rIdx = Math.floor(Math.random() * enemy.hand.length);
           const [eDrop] = enemy.hand.splice(rIdx, 1);
-          enemy.graveyard.push(eDrop);
+          pushToDiscardPile(G, enemyIdx, eDrop, 'DISCARD', '魯肅·締盟');
           triggerGuzhengOnDiscard(G, enemyIdx);
           addLog(G, `🤝【魯肅·締盟】迫使 ${enemy.name} 隨機棄置【${eDrop.name}】！`);
         }
@@ -2635,7 +2647,7 @@
         const idx = p.hand.findIndex(c => c.uid === uid);
         if (idx === -1) return false;
         const [removed] = p.hand.splice(idx, 1);
-        p.graveyard.push(removed);
+        pushToDiscardPile(G, pIdx, removed, 'DISCARD', '賈詡·亂武');
         triggerGuzhengOnDiscard(G, pIdx);
         addLog(G, `☠️【賈詡·亂武】${p.name} 選擇棄置手牌【${removed.name}】。`);
       } else {
@@ -2714,7 +2726,7 @@
           if (turbanSlot !== -1) {
             if (getTotalFood(p, 'TACTIC') < prompt.context.cost) return false;
             p.board[turbanSlot] = null;
-            p.graveyard.push(createCardInstance('qun_yellow_turban'));
+            pushToDiscardPile(G, pIdx, createCardInstance('qun_yellow_turban'), 'DEAD', '黃巾獻祭');
             spendFood(p, prompt.context.cost, 'TACTIC');
           } else {
             if (p.reserveFood < 1 || (p.food + p.tempFood + (p.reserveFood - 1)) < prompt.context.cost) return false;
@@ -3606,7 +3618,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     }
 
     } finally { G._resolvingTactic = false; }
-    p.graveyard.push(card);
+    pushToDiscardPile(G, pIdx, card, 'TACTIC', '計策施放');
     triggerCaocaoWeiwu(G, pIdx);
     triggerSimayiFanshi(G, pIdx);
     triggerJianyingOnCardPlay(G, pIdx);

@@ -7,7 +7,7 @@
   const {
     FACTIONS, FACTION_LIST, BOARD_SIZE, SLOT_NAMES,
     MAX_FOOD_CAP, MAX_RESERVE_FOOD, MAX_SUB_FACTION_CARDS, SUB_FACTION_MAX_COST,
-    DECK_SIZE, MAX_COPIES, getHandLimit,
+    DECK_SIZE, MAX_COPIES, getHandLimit, DISCARD_CATEGORIES, BATTLE_COMMS,
     CARD_DB, buildBasicDeckForFaction, STARTER_DECKS, RECOMMENDED_DECKS,
     buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots,
     saveDeckToSlot, deleteDeckSlot, validateDeck, getDeckForFaction,
@@ -175,8 +175,46 @@
     onlineReconnecting: false,
     onlineReconnectTimer: null,
     onlineGuestFaction: null,
-    onlineGuestDeck: null
+    onlineGuestDeck: null,
+    graveyardModalOwner: null,
+    graveyardModalFilter: 'ALL',
+    comms: {
+      panelOpen: false,
+      activeTab: 'ROAST_CLASSIC',
+      mutedOpponent: false,
+      lastSentAt: 0,
+      lastAiSpokeAt: 0,
+      lastAiText: '',
+      aiReplyTimer: null,
+      bubbles: { 0: null, 1: null },
+      bubbleTimers: { 0: null, 1: null },
+      cooldownTimer: null
+    }
   };
+
+  function resetBattleComms(resetMute = true) {
+    if (!UI.comms) return;
+    if (UI.comms.aiReplyTimer) {
+      clearTimeout(UI.comms.aiReplyTimer);
+      UI.comms.aiReplyTimer = null;
+    }
+    if (UI.comms.cooldownTimer) {
+      clearTimeout(UI.comms.cooldownTimer);
+      UI.comms.cooldownTimer = null;
+    }
+    [0, 1].forEach(idx => {
+      if (UI.comms.bubbleTimers[idx]) {
+        clearTimeout(UI.comms.bubbleTimers[idx]);
+        UI.comms.bubbleTimers[idx] = null;
+      }
+      UI.comms.bubbles[idx] = null;
+    });
+    UI.comms.panelOpen = false;
+    UI.comms.lastSentAt = 0;
+    UI.comms.lastAiSpokeAt = 0;
+    UI.comms.lastAiText = '';
+    if (resetMute) UI.comms.mutedOpponent = false;
+  }
 
   function resetMatchSelections(hotseatPrivacyFor = null) {
     UI.selectedHandUid = null;
@@ -184,6 +222,9 @@
     UI.mulliganSelected = new Set();
     UI.promptSelected = new Set();
     UI.hotseatPrivacyFor = hotseatPrivacyFor;
+    UI.graveyardModalOwner = null;
+    UI.graveyardModalFilter = 'ALL';
+    resetBattleComms(true);
   }
 
   function resolveFirstPlayer() {
@@ -929,9 +970,11 @@
     if (UI.G.mode === 'ONLINE' && UI.onlineRole === 'GUEST') {
       return sendGuestAction(guestAction, guestPayload);
     }
+    const prevSnap = captureBanterSnapshot(UI.G);
     const ok = localMutator(UI.G);
     if (ok !== false) {
       syncOnlineStateAndRender();
+      maybeTriggerAiBattleBanter(prevSnap, UI.G, false, false);
       scheduleAITurnIfNeeded();
     }
     return ok;
@@ -995,6 +1038,11 @@
       startOnlineHostMatch();
       return;
     }
+    if (msg.type === 'EMOTE' && UI.G) {
+      const item = findBattleCommsItem(msg.itemId);
+      if (item && !UI.comms.mutedOpponent) showBattleBubble(1, item);
+      return;
+    }
     if (msg.type === 'ACTION' && UI.G) {
       const G = UI.G;
       const p = msg.payload || {};
@@ -1042,6 +1090,11 @@
       UI.onlineStatus = 'ERROR';
       UI.onlineError = '房主已關閉房間或離開對戰';
       render();
+      return;
+    }
+    if (msg.type === 'EMOTE' && UI.G) {
+      const item = findBattleCommsItem(msg.itemId);
+      if (item && !UI.comms.mutedOpponent) showBattleBubble(0, item);
       return;
     }
     if (msg.type === 'STATE' && msg.state) {
@@ -1303,6 +1356,7 @@
         if (G.pendingPrompt && !G.players[G.pendingPrompt.owner].isAI) return;
 
         UI._aiStepsThisTurn = (UI._aiStepsThisTurn || 0) + 1;
+        const prevSnap = captureBanterSnapshot(G);
         let acted = false;
         try {
           if (UI._aiStepsThisTurn > 22) {
@@ -1326,6 +1380,7 @@
 
         const hadTactic = Boolean(G.animEvents && G.animEvents.some(a => a.kind === 'tactic'));
         render();
+        maybeTriggerAiBattleBanter(prevSnap, G, true, hadTactic);
         if (G.phase === 'MAIN' && G.players[G.activePlayer].isAI && !(G.pendingPrompt && !G.players[G.pendingPrompt.owner].isAI)) {
           UI._nextAiDelay = hadTactic ? 1350 : 680;
           scheduleAITurnIfNeeded();
@@ -1412,6 +1467,7 @@
   function closeModal() {
     const root = document.getElementById('modal-root');
     if (root) root.innerHTML = '';
+    UI.graveyardModalOwner = null;
   }
 
   // ==========================================================================
@@ -1617,27 +1673,80 @@
     `;
   }
 
-  function openGraveyardModal(pIdx) {
+  function getDiscardCategory(card) {
+    if (!card) return 'DISCARD';
+    if (card.discardCategory && ['DEAD', 'TACTIC', 'DISCARD'].includes(card.discardCategory)) {
+      return card.discardCategory;
+    }
+    return card.type === 'TACTIC' ? 'TACTIC' : 'DEAD';
+  }
+
+  function getDiscardBadgeMeta(category) {
+    if (category === 'DEAD') {
+      return { cls: 'bg-rose-950/90 text-rose-200 border-rose-500/45', defaultLabel: '陣亡武將', dotCls: 'bg-rose-400' };
+    }
+    if (category === 'TACTIC') {
+      return { cls: 'bg-sky-950/90 text-sky-200 border-sky-500/45', defaultLabel: '計策施放', dotCls: 'bg-sky-400' };
+    }
+    return { cls: 'bg-purple-950/90 text-purple-200 border-purple-500/45', defaultLabel: '棄置／爆牌', dotCls: 'bg-purple-400' };
+  }
+
+  function openGraveyardModal(pIdx, filter = 'ALL') {
     if (!UI.G || !UI.G.players[pIdx]) return;
     const p = UI.G.players[pIdx];
     const root = document.getElementById('modal-root');
     if (!root) return;
 
-    const items = p.graveyard.length === 0
-      ? `<p class="text-slate-400 text-sm py-8 text-center">墓地目前空無一物。</p>`
+    const validFilter = ['ALL', 'DEAD', 'TACTIC', 'DISCARD'].includes(filter) ? filter : 'ALL';
+    UI.graveyardModalOwner = pIdx;
+    UI.graveyardModalFilter = validFilter;
+
+    const allDesc = p.graveyard.slice().reverse();
+    const counts = { ALL: allDesc.length, DEAD: 0, TACTIC: 0, DISCARD: 0 };
+    allDesc.forEach(c => { counts[getDiscardCategory(c)] += 1; });
+
+    const filtered = validFilter === 'ALL'
+      ? allDesc
+      : allDesc.filter(c => getDiscardCategory(c) === validFilter);
+
+    const tabsHtml = ['ALL', 'DEAD', 'TACTIC', 'DISCARD'].map(catId => {
+      const meta = (DISCARD_CATEGORIES && DISCARD_CATEGORIES[catId]) || { id: catId, label: catId, icon: '' };
+      const active = validFilter === catId;
+      return `
+        <button type="button" data-graveyard-filter="${catId}"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1 ${active
+            ? 'bg-amber-500/25 border-amber-400 text-amber-200 shadow-sm'
+            : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'}">
+          <span>${meta.icon}</span>
+          <span>${meta.label}</span>
+          <span class="px-1.5 py-0.2 rounded-full text-[10px] ${active ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-slate-300'}">${counts[catId]}</span>
+        </button>
+      `;
+    }).join('');
+
+    const items = filtered.length === 0
+      ? `<p class="text-slate-400 text-sm py-10 text-center">${p.graveyard.length === 0 ? '棄牌堆目前空無一物。' : '此分類下尚無卡牌。'}</p>`
       : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        ${p.graveyard.slice().reverse().map(c => {
+        ${filtered.map(c => {
           const f = FACTIONS[c.faction] || FACTIONS.NEU;
+          const cat = getDiscardCategory(c);
+          const badge = getDiscardBadgeMeta(cat);
+          const reasonLabel = c.discardReason || badge.defaultLabel;
           return `
             <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-700/70 flex items-start gap-3">
-              <div class="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-lg shrink-0">${c.icon}</div>
+              <div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-xl shrink-0">${c.icon || '🃏'}</div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-bold text-slate-100 text-sm">${escapeHtml(c.name)}</span>
                   <span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
-                  <span class="text-xs text-amber-300 ml-auto">${c.cost} 糧</span>
+                  ${c.type === 'GENERAL' ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">⚔️${c.baseAtk || 0}/❤️${c.baseHp || 0}</span>` : ''}
+                  <span class="text-xs text-amber-300 ml-auto font-bold">${c.cost} 糧</span>
                 </div>
-                <p class="text-xs text-slate-400 mt-1">${escapeHtml(c.text)}</p>
+                <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                  <span class="text-[10px] px-1.5 py-0.5 rounded border font-semibold ${badge.cls}">${escapeHtml(reasonLabel)}</span>
+                  ${c.discardRound ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-400 border border-slate-700/60">第 ${c.discardRound} 大回合</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">${escapeHtml(c.text)}</p>
               </div>
             </div>
           `;
@@ -1646,10 +1755,16 @@
 
     root.innerHTML = `
       <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" data-close-backdrop="1">
-        <div class="bg-[#141923] gold-border rounded-2xl max-w-xl w-full mobile-modal-box max-h-[80vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="bg-[#141923] gold-border rounded-2xl max-w-2xl w-full mobile-modal-box max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
           <div class="px-5 py-3.5 border-b border-amber-500/25 flex items-center justify-between bg-[#1b2230]">
-            <h2 class="font-serif-tc text-lg font-bold text-amber-300">${escapeHtml(p.name)} 的墓地（${p.graveyard.length} 張）</h2>
+            <div>
+              <h2 class="font-serif-tc text-lg font-bold text-amber-300">🪦 ${escapeHtml(p.name)} 的棄牌堆（共 ${p.graveyard.length} 張）</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">收錄陣亡武將、已施放計策與被棄置／爆牌之卡牌（最新在最前）</p>
+            </div>
             <button type="button" data-close-modal="1" class="mobile-modal-close text-slate-400 hover:text-white px-2 py-1 rounded">✕</button>
+          </div>
+          <div class="px-4 py-2.5 border-b border-slate-800/90 bg-[#151b27] flex items-center gap-1.5 flex-wrap">
+            ${tabsHtml}
           </div>
           <div class="p-4 overflow-y-auto">${items}</div>
         </div>
@@ -2921,6 +3036,291 @@
     `;
   }
 
+  function findBattleCommsItem(itemId) {
+    if (!BATTLE_COMMS || !Array.isArray(BATTLE_COMMS.ITEMS)) return null;
+    return BATTLE_COMMS.ITEMS.find(x => x.id === itemId) || null;
+  }
+
+  function renderCommsBubbleHtml(pIdx) {
+    const b = UI.comms && UI.comms.bubbles ? UI.comms.bubbles[pIdx] : null;
+    if (!b || b.expiresAt <= Date.now()) return '';
+    const isOpp = UI.G && pIdx !== getViewingPlayerIdx();
+    const tailCls = isOpp ? 'comms-tail-top' : 'comms-tail-bottom';
+    const toneCls = `comms-tone-${b.tone || 'neutral'}`;
+    if (b.kind === 'emoji') {
+      return `
+        <div class="comms-bubble ${tailCls} ${toneCls}">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl sm:text-3xl leading-none">${escapeHtml(b.emoji)}</span>
+            <span class="text-xs font-extrabold tracking-wide">${escapeHtml(b.label || b.text)}</span>
+          </div>
+        </div>
+      `;
+    }
+    return `
+      <div class="comms-bubble ${tailCls} ${toneCls}">
+        <div class="flex items-start gap-1.5">
+          ${b.emoji ? `<span class="text-base leading-snug shrink-0">${escapeHtml(b.emoji)}</span>` : ''}
+          <span class="text-xs sm:text-[13px] font-bold leading-snug">${escapeHtml(b.text)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function spawnFloatingEmoji(pIdx, emoji) {
+    if (!emoji || typeof document === 'undefined') return;
+    const anchor = document.getElementById(`comms-bubble-slot-${pIdx}`) || document.querySelector(`[data-hero-click="${pIdx}"]`);
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'comms-float-emoji';
+    el.textContent = emoji;
+    const left = Math.min(window.innerWidth - 52, Math.max(16, rect.left + 28));
+    const top = Math.min(window.innerHeight - 60, Math.max(16, rect.top + 8));
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+    document.body.appendChild(el);
+    setTimeout(() => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 1900);
+  }
+
+  function showBattleBubble(pIdx, item, opts = {}) {
+    if (!item || !UI.comms) return;
+    const dur = (BATTLE_COMMS && BATTLE_COMMS.BUBBLE_DURATION_MS) || 4200;
+    UI.comms.bubbles[pIdx] = {
+      id: item.id || 'ai',
+      kind: item.kind || 'text',
+      emoji: item.emoji || '',
+      label: item.label || '',
+      text: item.text || '',
+      tone: item.tone || 'neutral',
+      expiresAt: Date.now() + dur
+    };
+    if (UI.comms.bubbleTimers[pIdx]) {
+      clearTimeout(UI.comms.bubbleTimers[pIdx]);
+      UI.comms.bubbleTimers[pIdx] = null;
+    }
+
+    const slotEl = document.getElementById(`comms-bubble-slot-${pIdx}`);
+    if (slotEl) {
+      slotEl.innerHTML = renderCommsBubbleHtml(pIdx);
+    }
+    if (item.emoji) spawnFloatingEmoji(pIdx, item.emoji);
+    if (!opts.silent && Sound && typeof Sound.playEmote === 'function') {
+      Sound.playEmote(['taunt', 'laugh', 'fire'].includes(item.tone));
+    }
+
+    UI.comms.bubbleTimers[pIdx] = setTimeout(() => {
+      UI.comms.bubbleTimers[pIdx] = null;
+      UI.comms.bubbles[pIdx] = null;
+      const curSlot = document.getElementById(`comms-bubble-slot-${pIdx}`);
+      if (curSlot) curSlot.innerHTML = '';
+    }, dur);
+  }
+
+  function pickAiReply(poolKey) {
+    const pools = BATTLE_COMMS && BATTLE_COMMS.AI_REPLIES;
+    const list = pools && pools[poolKey];
+    if (!Array.isArray(list) || list.length === 0) return null;
+    const candidates = list.length > 1
+      ? list.filter(x => x.text !== UI.comms.lastAiText)
+      : list;
+    const pick = candidates[Math.floor(Math.random() * candidates.length)] || list[0];
+    UI.comms.lastAiText = pick.text;
+    UI.comms.lastAiSpokeAt = Date.now();
+    return pick;
+  }
+
+  function scheduleAiEmoteReply(playerItem) {
+    if (!UI.G || UI.G.isTutorial || UI.comms.mutedOpponent) return;
+    if (UI.G.mode !== 'AI' && UI.G.mode !== 'CAMPAIGN') return;
+    const now = Date.now();
+    const minReplyGap = (BATTLE_COMMS && BATTLE_COMMS.AI_REPLY_COOLDOWN_MS) || 2200;
+    if (now - UI.comms.lastAiSpokeAt < minReplyGap) return;
+    if (Math.random() > 0.85) return;
+
+    let poolKey = 'ON_PLAYER_TAUNT';
+    if (playerItem.tone === 'gg' || playerItem.tone === 'neutral') poolKey = 'ON_PLAYER_POLITE';
+    else if (playerItem.tone === 'shock' || playerItem.tone === 'sweat') poolKey = 'ON_PLAYER_SHOCK';
+
+    const capturedG = UI.G;
+    if (UI.comms.aiReplyTimer) clearTimeout(UI.comms.aiReplyTimer);
+    UI.comms.aiReplyTimer = setTimeout(() => {
+      UI.comms.aiReplyTimer = null;
+      if (UI.screen !== 'GAME' || UI.G !== capturedG || UI.comms.mutedOpponent) return;
+      const reply = pickAiReply(poolKey);
+      if (reply) showBattleBubble(1, { id: 'ai_reply', kind: 'text', ...reply });
+    }, 900 + Math.floor(Math.random() * 800));
+  }
+
+  function captureBanterSnapshot(G) {
+    if (!G || !G.players || !G.players[0] || !G.players[1]) return null;
+    return {
+      phase: G.phase,
+      p0Hp: G.players[0].hp,
+      p1Hp: G.players[1].hp,
+      p0Dead: G.players[0].graveyard.filter(c => getDiscardCategory(c) === 'DEAD').length
+    };
+  }
+
+  function maybeTriggerAiBattleBanter(prev, G, isAiAction, hadTactic) {
+    if (!prev || !G || G.isTutorial || UI.comms.mutedOpponent) return;
+    if (G.mode !== 'AI' && G.mode !== 'CAMPAIGN') return;
+
+    if (prev.phase !== 'GAMEOVER' && G.phase === 'GAMEOVER') {
+      const poolKey = G.winner === 1 ? 'ON_GAMEOVER_AI_WIN' : 'ON_GAMEOVER_AI_LOSE';
+      const capturedG = G;
+      if (UI.comms.aiReplyTimer) clearTimeout(UI.comms.aiReplyTimer);
+      UI.comms.aiReplyTimer = setTimeout(() => {
+        UI.comms.aiReplyTimer = null;
+        if (UI.screen !== 'GAME' || UI.G !== capturedG || UI.comms.mutedOpponent) return;
+        const reply = pickAiReply(poolKey);
+        if (reply) showBattleBubble(1, { id: 'ai_end', kind: 'text', ...reply });
+      }, 450);
+      return;
+    }
+
+    const now = Date.now();
+    const autoCd = (BATTLE_COMMS && BATTLE_COMMS.AI_AUTONOMOUS_COOLDOWN_MS) || 6500;
+    if (now - UI.comms.lastAiSpokeAt < autoCd) return;
+
+    let poolKey = null;
+    if (isAiAction) {
+      const curP0Dead = G.players[0].graveyard.filter(c => getDiscardCategory(c) === 'DEAD').length;
+      const p0Dmg = prev.p0Hp - G.players[0].hp;
+      if (curP0Dead > prev.p0Dead && Math.random() < 0.6) {
+        poolKey = 'ON_AI_KILL';
+      } else if ((p0Dmg >= 4 || (prev.p0Hp > 12 && G.players[0].hp <= 12)) && Math.random() < 0.65) {
+        poolKey = 'ON_AI_BIG_HIT';
+      } else if (hadTactic && Math.random() < 0.35) {
+        poolKey = 'ON_AI_TACTIC';
+      }
+    } else {
+      const p1Dmg = prev.p1Hp - G.players[1].hp;
+      if (((prev.p1Hp > 12 && G.players[1].hp <= 12) || p1Dmg >= 5) && Math.random() < 0.65) {
+        poolKey = 'ON_AI_LOW_HP';
+      }
+    }
+
+    if (poolKey) {
+      const reply = pickAiReply(poolKey);
+      if (reply) showBattleBubble(1, { id: 'ai_auto', kind: 'text', ...reply });
+    }
+  }
+
+  function sendBattleComms(itemId) {
+    if (!UI.G) return;
+    const item = findBattleCommsItem(itemId);
+    if (!item) return;
+
+    const cdMs = (BATTLE_COMMS && BATTLE_COMMS.COOLDOWN_MS) || 2500;
+    const elapsed = Date.now() - UI.comms.lastSentAt;
+    if (elapsed < cdMs) {
+      if (Sound && typeof Sound.playError === 'function') Sound.playError();
+      const remSec = ((cdMs - elapsed) / 1000).toFixed(1);
+      showToast(`發言冷卻中，請稍候 ${remSec} 秒～`, 'gold');
+      return;
+    }
+
+    UI.comms.lastSentAt = Date.now();
+    UI.comms.panelOpen = false;
+    const popEl = document.getElementById('battle-comms-popover');
+    if (popEl && popEl.parentNode) popEl.parentNode.removeChild(popEl);
+    const toggleBtn = document.querySelector('[data-action="toggle-comms-panel"]');
+    if (toggleBtn) {
+      toggleBtn.classList.remove('bg-amber-500/25', 'border-amber-400', 'text-amber-200');
+      toggleBtn.classList.add('bg-slate-800/90', 'border-slate-600', 'text-slate-100');
+    }
+
+    const senderIdx = getViewingPlayerIdx();
+    showBattleBubble(senderIdx, item);
+
+    if (UI.G.mode === 'ONLINE') {
+      if (UI.onlineRole === 'HOST') {
+        sendOnlineMessage('h2c', {
+          type: 'EMOTE',
+          hostId: UI.onlineSessionId,
+          guestId: UI.onlineGuestId,
+          senderIdx: 0,
+          itemId: item.id,
+          ts: Date.now()
+        });
+      } else if (UI.onlineRole === 'GUEST') {
+        sendOnlineMessage('c2h', {
+          type: 'EMOTE',
+          guestId: UI.onlineSessionId,
+          senderIdx: 1,
+          itemId: item.id,
+          ts: Date.now()
+        });
+      }
+    } else if ((UI.G.mode === 'AI' || UI.G.mode === 'CAMPAIGN') && !UI.G.isTutorial && senderIdx === 0) {
+      scheduleAiEmoteReply(item);
+    }
+  }
+
+  function renderCommsPopover() {
+    if (!UI.comms || !UI.comms.panelOpen || !UI.G || !BATTLE_COMMS) return '';
+    const activeTab = UI.comms.activeTab || 'ROAST_CLASSIC';
+    const tabsHtml = BATTLE_COMMS.TABS.map(t => {
+      const isAct = t.id === activeTab;
+      return `
+        <button type="button" data-comms-tab="${t.id}"
+          class="px-2 py-1.5 rounded-lg text-[11px] font-bold border transition whitespace-nowrap ${isAct
+            ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+            : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'}">
+          ${t.label}
+        </button>
+      `;
+    }).join('');
+
+    const cdMs = BATTLE_COMMS.COOLDOWN_MS || 2500;
+    const remMs = Math.max(0, cdMs - (Date.now() - UI.comms.lastSentAt));
+    const items = BATTLE_COMMS.ITEMS.filter(x => x.tab === activeTab);
+    const bodyHtml = activeTab === 'EMOJI'
+      ? `<div class="grid grid-cols-4 gap-2">
+          ${items.map(it => `
+            <button type="button" data-send-comms="${it.id}"
+              class="comms-item-btn flex flex-col items-center justify-center gap-1 p-2 rounded-xl bg-slate-800/85 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-400/70 transition">
+              <span class="text-2xl leading-none">${escapeHtml(it.emoji)}</span>
+              <span class="text-[10px] font-semibold text-slate-300 truncate max-w-full">${escapeHtml(it.label)}</span>
+            </button>
+          `).join('')}
+        </div>`
+      : `<div class="space-y-1.5">
+          ${items.map(it => `
+            <button type="button" data-send-comms="${it.id}"
+              class="comms-item-btn w-full text-left px-3 py-2 rounded-xl bg-slate-800/85 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-400/70 transition flex items-center gap-2">
+              <span class="text-base shrink-0">${escapeHtml(it.emoji)}</span>
+              <span class="text-xs font-medium text-slate-100 leading-snug">${escapeHtml(it.text)}</span>
+            </button>
+          `).join('')}
+        </div>`;
+
+    return `
+      <div id="battle-comms-popover" class="comms-popover bg-[#141923]/95 gold-border rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b border-amber-500/25 bg-[#1b2230] flex items-center justify-between gap-2">
+          <span class="font-serif-tc text-sm font-bold text-amber-300">💬 戰場互動與嘴砲</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-action="toggle-mute-opp"
+              class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${UI.comms.mutedOpponent
+                ? 'bg-rose-950/90 border-rose-500/60 text-rose-200'
+                : 'bg-slate-800 border-slate-600 text-slate-300 hover:text-white'}">
+              ${UI.comms.mutedOpponent ? '🔇 已靜音對手' : '🔔 靜音對手'}
+            </button>
+            <button type="button" data-action="close-comms-panel" class="text-slate-400 hover:text-white px-1.5 py-0.5 text-xs">✕</button>
+          </div>
+        </div>
+        <div class="px-2.5 py-2 border-b border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          ${tabsHtml}
+        </div>
+        ${remMs > 0 ? `<div class="px-3 py-1 bg-amber-950/60 border-b border-amber-500/30 text-[11px] text-amber-200 font-semibold">⏳ 發言冷卻中（約 ${(remMs / 1000).toFixed(1)} 秒）</div>` : ''}
+        <div class="p-2.5 overflow-y-auto flex-1">${bodyHtml}</div>
+      </div>
+    `;
+  }
+
   function renderPlayerBar(pIdx, isOpponent) {
     const G = UI.G;
     const p = G.players[pIdx];
@@ -2942,17 +3342,30 @@
       : MAX_RESERVE_FOOD;
     const equippedCardBackCls = (Profile && Profile.getEquippedCardBack && Profile.getEquippedCardBack().previewClass) || 'cb-preview-default';
     const handLimit = getHandLimit(p.hp);
+    const topDiscard = p.graveyard.length > 0 ? p.graveyard[p.graveyard.length - 1] : null;
+    const topDiscardCat = topDiscard ? getDiscardCategory(topDiscard) : null;
+    const topDiscardMeta = topDiscardCat ? getDiscardBadgeMeta(topDiscardCat) : null;
+    const topDiscardFaction = topDiscard ? (FACTIONS[topDiscard.faction] || FACTIONS.NEU) : null;
+    const stackLayerCls = p.graveyard.length === 0
+      ? 'is-empty'
+      : p.graveyard.length >= 5
+        ? 'has-deep-layers'
+        : p.graveyard.length >= 2
+          ? 'has-layers'
+          : '';
 
     return `
       <div data-hero-click="${pIdx}"
         class="mobile-player-bar relative flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#141a26]/95 border ${canHitThisHero ? 'target-valid border-red-400' : G.activePlayer === pIdx ? 'border-amber-400/70 shadow-md' : 'border-slate-800'} transition">
         ${vfxHtml}
+        <div id="comms-bubble-slot-${pIdx}" class="comms-bubble-anchor ${isOpponent ? 'comms-anchor-opp' : 'comms-anchor-me'}">${renderCommsBubbleHtml(pIdx)}</div>
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-xl flex items-center justify-center font-serif-tc font-black text-lg border ${f.badgeBg}">${f.name}</div>
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <span class="font-bold text-sm sm:text-base text-slate-100">${escapeHtml(p.name)}</span>
               <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${pIdx === G.firstPlayer ? '先手' : '後手'}</span>
+              ${isOpponent ? `<button type="button" data-action="toggle-mute-opp" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition ${UI.comms && UI.comms.mutedOpponent ? 'bg-rose-950/85 border-rose-500/60 text-rose-300' : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:border-amber-400/50'}" title="${UI.comms && UI.comms.mutedOpponent ? '已靜音對手表情與嘴砲（點擊解除）' : '靜音對手的表情與嘴砲'}">${UI.comms && UI.comms.mutedOpponent ? '🔇 已靜音' : '💬'}</button>` : ''}
               ${G.activePlayer === pIdx && G.phase === 'MAIN' ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold">行動中</span>` : ''}
               ${canHitThisHero ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-red-500 text-white font-bold">⚔️ 點擊直擊國力!</span>` : ''}
             </div>
@@ -2993,7 +3406,20 @@
           <div class="px-2.5 py-1.5 rounded-lg border ${p.hand.length > handLimit ? 'bg-rose-950/90 border-rose-500 text-rose-200' : 'bg-slate-800/90 border-slate-700 text-slate-200'}" title="手牌上限隨國力遞減：21-30國力=8張、11-20=6張、1-10=4張">
             🃏 手牌 <b>${p.hand.length}</b>/${handLimit}
           </div>
-          <button type="button" data-open-graveyard="${pIdx}" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">🪨 墓地 <b>${p.graveyard.length}</b></button>
+          <button type="button" data-open-graveyard="${pIdx}"
+            class="group flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border ${topDiscard ? 'border-amber-500/40 hover:border-amber-400/75' : 'border-slate-700/80 hover:border-slate-500'} text-slate-200 transition text-left"
+            title="${topDiscard ? `點擊檢視${p.name}的棄牌堆（最新：${topDiscard.name}・${topDiscard.discardReason || topDiscardMeta.defaultLabel}）` : `點擊檢視${p.name}的棄牌堆（目前為空）`}">
+            <span class="battle-discard-stack ${stackLayerCls} ${topDiscardFaction ? topDiscardFaction.ring : ''}">
+              ${topDiscard ? `
+                <span class="text-base leading-none">${topDiscard.icon || '🃏'}</span>
+                <span class="discard-dot ${topDiscardMeta.dotCls}"></span>
+              ` : `<span class="text-[11px] text-slate-500">🪦</span>`}
+            </span>
+            <div class="leading-tight max-w-[84px]">
+              <div class="text-[10px] text-slate-400">棄牌堆 <b class="text-amber-300">${p.graveyard.length}</b></div>
+              <div class="text-[11px] font-bold truncate ${topDiscard ? 'text-slate-100 group-hover:text-amber-200' : 'text-slate-500'}">${topDiscard ? escapeHtml(topDiscard.name) : '尚無棄牌'}</div>
+            </div>
+          </button>
         </div>
       </div>
     `;
@@ -3669,6 +4095,11 @@
                   <button type="button" data-action="inspect-selected" class="px-3 py-1.5 rounded-lg bg-sky-900/80 hover:bg-sky-800 text-sky-100 border border-sky-500/40 text-xs font-semibold">📖 查看完整說明</button>
                   <button type="button" data-action="cancel-selection" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold">取消選擇</button>
                 ` : ''}
+                <button type="button" data-action="toggle-comms-panel"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${UI.comms && UI.comms.panelOpen
+                    ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+                    : 'bg-slate-800/90 hover:bg-slate-700 border-slate-600 text-slate-100'}"
+                  title="發送表情或三國嘴砲短句">💬 互動</button>
                 <button type="button" data-action="end-turn"
                   class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition ${isMyTurn
                     ? 'woodblock-btn-primary text-slate-950 shadow'
@@ -3705,6 +4136,7 @@
       ${UI.hotseatPrivacyFor === null && G.phase === 'MULLIGAN' ? renderMulliganOverlay() : ''}
       ${G.pendingPrompt ? renderPendingPromptOverlay() : ''}
       ${G.phase === 'GAMEOVER' ? renderGameOverOverlay() : ''}
+      ${UI.comms && UI.comms.panelOpen ? renderCommsPopover() : ''}
     `;
   }
 
@@ -3856,6 +4288,46 @@
     },
     'toggle-log': () => {
       UI.showLogDrawer = !UI.showLogDrawer;
+      render();
+    },
+    'toggle-comms-panel': () => {
+      if (!UI.G) return;
+      UI.comms.panelOpen = !UI.comms.panelOpen;
+      if (UI.comms.panelOpen) {
+        if (UI.comms.cooldownTimer) {
+          clearTimeout(UI.comms.cooldownTimer);
+          UI.comms.cooldownTimer = null;
+        }
+        const cdMs = (BATTLE_COMMS && BATTLE_COMMS.COOLDOWN_MS) || 2500;
+        const rem = cdMs - (Date.now() - UI.comms.lastSentAt);
+        if (rem > 0) {
+          UI.comms.cooldownTimer = setTimeout(() => {
+            UI.comms.cooldownTimer = null;
+            if (UI.comms.panelOpen && UI.G) render();
+          }, rem + 40);
+        }
+      }
+      render();
+    },
+    'close-comms-panel': () => {
+      UI.comms.panelOpen = false;
+      render();
+    },
+    'toggle-mute-opp': () => {
+      UI.comms.mutedOpponent = !UI.comms.mutedOpponent;
+      if (UI.comms.mutedOpponent && UI.G) {
+        const oppIdx = 1 - getViewingPlayerIdx();
+        UI.comms.bubbles[oppIdx] = null;
+        if (UI.comms.bubbleTimers[oppIdx]) {
+          clearTimeout(UI.comms.bubbleTimers[oppIdx]);
+          UI.comms.bubbleTimers[oppIdx] = null;
+        }
+        if (UI.comms.aiReplyTimer) {
+          clearTimeout(UI.comms.aiReplyTimer);
+          UI.comms.aiReplyTimer = null;
+        }
+      }
+      showToast(UI.comms.mutedOpponent ? '🔇 已靜音對手的表情與嘴砲' : '🔔 已解除靜音對手', 'gold');
       render();
     },
     'inspect-selected': () => {
@@ -4032,6 +4504,7 @@
     },
     'back-lobby': () => {
       clearAiTimer();
+      resetBattleComms(true);
       if (UI.G && UI.G.mode === 'ONLINE') cleanupOnlineSession(true);
       UI.screen = 'LOBBY';
       UI.G = null;
@@ -4181,6 +4654,16 @@
       if (Profile && Profile.equipFrame(val)) { showToast('已更換武將邊框！', 'success'); render(); }
     }],
     ['data-guide-tab', (_el, val) => openGuideFaqModal(val)],
+    ['data-graveyard-filter', (_el, val) => {
+      if (UI.graveyardModalOwner !== null) openGraveyardModal(UI.graveyardModalOwner, val);
+    }],
+    ['data-comms-tab', (_el, val) => {
+      UI.comms.activeTab = val || 'ROAST_CLASSIC';
+      render();
+    }],
+    ['data-send-comms', (_el, val) => {
+      sendBattleComms(val);
+    }],
     ['data-set-ai-diff', (_el, val) => { UI.aiDifficulty = val; setAIDifficulty(val); render(); }],
     ['data-prompt-enemy-card', (_el, val) => {
       if (!UI.G || !UI.G.pendingPrompt) return;
@@ -4509,6 +4992,21 @@
   }
 
   document.addEventListener('click', (e) => {
+    if (UI.comms && UI.comms.panelOpen) {
+      const inPopover = e.target.closest('#battle-comms-popover');
+      const inToggleBtn = e.target.closest('[data-action="toggle-comms-panel"]');
+      if (!inPopover && !inToggleBtn) {
+        UI.comms.panelOpen = false;
+        const popEl = document.getElementById('battle-comms-popover');
+        if (popEl && popEl.parentNode) popEl.parentNode.removeChild(popEl);
+        const toggleBtn = document.querySelector('[data-action="toggle-comms-panel"]');
+        if (toggleBtn) {
+          toggleBtn.classList.remove('bg-amber-500/25', 'border-amber-400', 'text-amber-200');
+          toggleBtn.classList.add('bg-slate-800/90', 'border-slate-600', 'text-slate-100');
+        }
+      }
+    }
+
     if (e.target.hasAttribute('data-close-backdrop') || e.target.closest('[data-close-modal]')) {
       closeModal();
       return;
@@ -4555,6 +5053,11 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeModal();
+      if (UI.comms && UI.comms.panelOpen) {
+        UI.comms.panelOpen = false;
+        render();
+        return;
+      }
       if (UI.selectedHandUid !== null || UI.selectedAttackerSlot !== null) {
         UI.selectedHandUid = null;
         UI.selectedAttackerSlot = null;

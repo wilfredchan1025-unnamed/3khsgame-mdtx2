@@ -1207,3 +1207,227 @@ body.theme-light .hand-card.ink-card-hand {
     transform: translateY(-6px) scale(1.02) !important;
   }
 }
+
+/* ===== v4.1 可視化棄牌堆疊與戰場氣泡互動 ===== */
+.battle-discard-stack {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 46px;
+  border-radius: 6px;
+  background: linear-gradient(155deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+  border: 1.5px solid rgba(148, 163, 184, 0.55);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.52);
+  flex-shrink: 0;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.battle-discard-stack.is-empty {
+  border-style: dashed;
+  background: rgba(15, 23, 42, 0.45);
+  box-shadow: none;
+}
+
+.battle-discard-stack.has-layers {
+  box-shadow:
+    2px 2px 0 rgba(100, 116, 139, 0.55),
+    3px 3px 0 rgba(15, 23, 42, 0.92),
+    0 5px 12px rgba(0, 0, 0, 0.6);
+}
+
+.battle-discard-stack.has-deep-layers {
+  box-shadow:
+    1.5px 1.5px 0 rgba(212, 175, 55, 0.45),
+    3px 3px 0 rgba(30, 41, 59, 0.95),
+    4.5px 4.5px 0 rgba(148, 163, 184, 0.45),
+    6px 6px 0 rgba(15, 23, 42, 0.95),
+    0 8px 16px rgba(0, 0, 0, 0.68);
+}
+
+.group:hover .battle-discard-stack:not(.is-empty) {
+  transform: translateY(-2px) rotate(-3deg);
+}
+
+.battle-discard-stack .discard-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  border: 1.5px solid #0f172a;
+}
+
+body.theme-light .battle-discard-stack:not(.is-empty) {
+  background: linear-gradient(155deg, #f8f1df, #e8dcc0);
+  color: #1e293b;
+}
+
+body.theme-light .battle-discard-stack.is-empty {
+  background: rgba(241, 233, 214, 0.65);
+  border-color: rgba(120, 96, 62, 0.45);
+}
+
+/* 對戰氣泡對話框 */
+.comms-bubble-anchor {
+  position: absolute;
+  left: 14px;
+  z-index: 42;
+  pointer-events: none;
+  max-width: min(320px, calc(100vw - 44px));
+}
+
+.comms-anchor-opp {
+  top: calc(100% + 8px);
+}
+
+.comms-anchor-me {
+  bottom: calc(100% + 8px);
+}
+
+.comms-bubble {
+  position: relative;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(19, 25, 38, 0.96);
+  color: #f8fafc;
+  border: 1.5px solid rgba(212, 175, 55, 0.65);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 14px rgba(212, 175, 55, 0.16);
+  backdrop-filter: blur(8px);
+  animation: commsPopIn 0.26s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+.comms-bubble.comms-tone-taunt {
+  border-color: rgba(245, 158, 11, 0.85);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.68), 0 0 16px rgba(245, 158, 11, 0.24);
+}
+
+.comms-bubble.comms-tone-fire {
+  border-color: rgba(244, 63, 94, 0.85);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.68), 0 0 16px rgba(244, 63, 94, 0.25);
+}
+
+.comms-bubble.comms-tone-gg {
+  border-color: rgba(52, 211, 153, 0.8);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 16px rgba(52, 211, 153, 0.2);
+}
+
+.comms-bubble.comms-tone-shock {
+  border-color: rgba(56, 189, 248, 0.82);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 16px rgba(56, 189, 248, 0.22);
+}
+
+.comms-bubble::after {
+  content: "";
+  position: absolute;
+  left: 20px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-color: inherit;
+  transform: rotate(45deg);
+}
+
+.comms-bubble.comms-tail-top::after {
+  top: -6px;
+  border-top: 1.5px solid;
+  border-left: 1.5px solid;
+  border-top-color: inherit;
+  border-left-color: inherit;
+}
+
+.comms-bubble.comms-tail-bottom::after {
+  bottom: -6px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  border-right-color: inherit;
+  border-bottom-color: inherit;
+}
+
+body.theme-light .comms-bubble {
+  background: rgba(252, 246, 234, 0.98);
+  color: #1e293b;
+  box-shadow: 0 10px 24px rgba(60, 42, 18, 0.22);
+}
+
+/* 浮動大表情動畫 */
+.comms-float-emoji {
+  position: fixed;
+  z-index: 65;
+  font-size: 2.35rem;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+  animation: commsEmojiFloat 1.85s cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
+}
+
+@keyframes commsPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes commsEmojiFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.55) rotate(-8deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.22) rotate(6deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-38px) scale(1.06) rotate(-3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-60px) scale(0.92) rotate(2deg);
+  }
+}
+
+/* 互動彈出面板 */
+.comms-popover {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: min(370px, 92vw);
+  max-height: 68vh;
+  z-index: 46;
+  backdrop-filter: blur(10px);
+  animation: commsPopIn 0.18s ease-out forwards;
+}
+
+body.theme-light .comms-popover {
+  background: rgba(251, 245, 232, 0.98) !important;
+  color: #1e293b;
+}
+
+body.theme-light .comms-popover .bg-\[\#1b2230\] {
+  background: rgba(240, 230, 208, 0.95) !important;
+}
+
+body.theme-light .comms-popover .text-amber-300 {
+  color: #92400e !important;
+}
+
+body.theme-light .comms-popover .comms-item-btn {
+  background: rgba(255, 252, 244, 0.92);
+  border-color: rgba(146, 114, 68, 0.35);
+}
+
+body.theme-light .comms-popover .comms-item-btn:hover {
+  background: rgba(245, 158, 11, 0.16);
+}
+
+body.theme-light .comms-popover .comms-item-btn .text-slate-100,
+body.theme-light .comms-popover .comms-item-btn .text-slate-300 {
+  color: #1e293b !important;
+}
