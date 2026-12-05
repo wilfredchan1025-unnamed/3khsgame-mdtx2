@@ -26,6 +26,8 @@ const VALID_MATCH_MODES = Object.freeze(['AI', 'HOTSEAT', 'ONLINE']);
 const VALID_CAMPAIGN_MODES = Object.freeze(['CRUSADE', 'EXPEDITION']);
 const STAGE_COIN_CURVE = Object.freeze([5, 8, 12, 18, 25, 35, 50]);
 const DAILY_BONUS_COINS = 50;
+const ONE_TIME_BONUS_COINS = 500;
+const ONE_TIME_BONUS_ID = 'one_time_bonus_500';
 
 const DEFAULT_COSMETICS = Object.freeze({
   cardBack: 'default',
@@ -85,6 +87,8 @@ module.exports = {
   VALID_CAMPAIGN_MODES,
   STAGE_COIN_CURVE,
   DAILY_BONUS_COINS,
+  ONE_TIME_BONUS_COINS,
+  ONE_TIME_BONUS_ID,
   DEFAULT_COSMETICS,
   SHOP_CATALOG,
   ACHIEVEMENTS

@@ -243,6 +243,18 @@
     return res;
   }
 
+  async function claimOneTimeBonus() {
+    const res = await requestJson('/api/wallet/one-time-bonus', {
+      method: 'POST',
+      body: {}
+    });
+    if (res.ok && res.profile) {
+      applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
   async function startMatch(payload) {
     if (!currentUser) return { ok: false, error: '尚未登入' };
     return requestJson('/api/matches/start', {
@@ -319,6 +331,7 @@
     buyShopItem,
     equipCosmetic,
     claimDailyBonus,
+    claimOneTimeBonus,
     startMatch,
     finishMatch,
     startCampaign,

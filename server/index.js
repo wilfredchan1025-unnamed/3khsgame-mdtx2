@@ -233,6 +233,7 @@ function createApp(options = {}) {
   const trustProxy = typeof options.trustProxy === 'boolean' ? options.trustProxy : config.TRUST_PROXY;
   const corsOrigins = Array.isArray(options.corsOrigins) ? options.corsOrigins : config.CORS_ORIGINS;
   const checkRate = options.disableRateLimit ? () => true : createRateLimiter(120, 60 * 1000);
+  const authOptions = options.scryptOptions ? { scryptOptions: options.scryptOptions } : undefined;
   const economyOptions = {
     minMatchDurationMs: typeof options.minMatchDurationMs === 'number'
       ? options.minMatchDurationMs
@@ -272,7 +273,7 @@ function createApp(options = {}) {
 
     if (method === 'POST' && pathname === '/api/auth/register') {
       const body = await readJsonBody(req);
-      const r = await auth.registerUser(db, body.username, body.password);
+      const r = await auth.registerUser(db, body.username, body.password, authOptions);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
       const profile = await economy.getFullProfile(db, r.user.id);
       return sendJson(res, 201, { ok: true, user: r.user, profile }, {
@@ -282,7 +283,7 @@ function createApp(options = {}) {
 
     if (method === 'POST' && pathname === '/api/auth/login') {
       const body = await readJsonBody(req);
-      const r = await auth.loginUser(db, body.username, body.password);
+      const r = await auth.loginUser(db, body.username, body.password, authOptions);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
       const profile = await economy.getFullProfile(db, r.user.id);
       return sendJson(res, 200, { ok: true, user: r.user, profile }, {
@@ -313,7 +314,7 @@ function createApp(options = {}) {
 
     if (method === 'POST' && pathname === '/api/auth/upgrade') {
       const body = await readJsonBody(req);
-      const r = await auth.upgradeGuestUser(db, user.id, body.username, body.password);
+      const r = await auth.upgradeGuestUser(db, user.id, body.username, body.password, authOptions);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
       const profile = await economy.getFullProfile(db, user.id);
       return sendJson(res, 200, { ok: true, user: r.user, profile });
@@ -339,6 +340,12 @@ function createApp(options = {}) {
 
     if (method === 'POST' && pathname === '/api/wallet/daily-bonus') {
       const r = await economy.claimDailyBonus(db, user.id);
+      if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
+      return sendJson(res, 200, r);
+    }
+
+    if (method === 'POST' && pathname === '/api/wallet/one-time-bonus') {
+      const r = await economy.claimOneTimeBonus(db, user.id);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
       return sendJson(res, 200, r);
     }
@@ -410,6 +417,14 @@ function createApp(options = {}) {
 
   function close() {
     return new Promise(resolve => {
+      if (typeof server.closeAllConnections === 'function') {
+        server.closeAllConnections();
+      }
+      if (!server.listening) {
+        try { db.close(); } catch (_) {}
+        resolve();
+        return;
+      }
       server.close(() => {
         try { db.close(); } catch (_) {}
         resolve();

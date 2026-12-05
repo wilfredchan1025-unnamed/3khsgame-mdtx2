@@ -32,7 +32,8 @@ const SCHEMA_STATEMENTS = [
     daily_matches_today INTEGER NOT NULL DEFAULT 0,
     daily_three_claimed INTEGER NOT NULL DEFAULT 0,
     daily_bonus_date TEXT NOT NULL DEFAULT '',
-    daily_bonus_claims INTEGER NOT NULL DEFAULT 0
+    daily_bonus_claims INTEGER NOT NULL DEFAULT 0,
+    one_time_bonus_claimed INTEGER NOT NULL DEFAULT 0
   )`,
   `CREATE TABLE IF NOT EXISTS user_stats (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -408,6 +409,7 @@ async function initDatabase(db) {
   await db.execStatements(['PRAGMA foreign_keys = ON', ...SCHEMA_STATEMENTS]);
   await ensureColumn(db, 'wallets', 'daily_bonus_date', "daily_bonus_date TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, 'wallets', 'daily_bonus_claims', 'daily_bonus_claims INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn(db, 'wallets', 'one_time_bonus_claimed', 'one_time_bonus_claimed INTEGER NOT NULL DEFAULT 0');
   return db;
 }
 

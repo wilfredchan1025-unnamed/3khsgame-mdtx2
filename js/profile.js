@@ -7,6 +7,7 @@
   const LEGACY_V35_KEY = 'sanguo_profile_v35';
   const ENVELOPE_VERSION = 3;
   const DAILY_BONUS_COINS = 50;
+  const ONE_TIME_BONUS_COINS = 500;
 
   // 混淆組裝密鑰（防止直接字串搜尋與簡單偽造）
   const _K1 = [0x53, 0x61, 0x6e, 0x67, 0x75, 0x6f, 0x5f, 0x33, 0x6b];
@@ -188,7 +189,8 @@
         dailyMatchesToday: 0,
         dailyThreeClaimed: false,
         dailyBonusDate: '',
-        dailyBonusClaims: 0
+        dailyBonusClaims: 0,
+        oneTimeBonusClaimed: false
       },
       shop: {
         purchasedLog: []
@@ -237,6 +239,7 @@
     w.dailyThreeClaimed = Boolean(w.dailyThreeClaimed);
     w.dailyBonusDate = typeof w.dailyBonusDate === 'string' ? w.dailyBonusDate.slice(0, 16) : '';
     w.dailyBonusClaims = toSafeNonNegInt(w.dailyBonusClaims, 3650);
+    w.oneTimeBonusClaimed = Boolean(w.oneTimeBonusClaimed);
 
     // 會計帳本不變量：可用銅錢不得超過 累積獲得 - 累積花費
     const maxAllowed = Math.max(0, w.totalEarned - w.totalSpent);
@@ -262,10 +265,11 @@
     const campHard = toSafeNonNegInt(p.campaignClears && p.campaignClears.hard, 10000);
     const achCount = Math.min(ACHIEVEMENTS.length, Object.keys(p.achievements || {}).length);
     const bonusClaims = toSafeNonNegInt(p.wallet && p.wallet.dailyBonusClaims, 3650);
-    if (matches === 0 && campNormal === 0 && campHard === 0 && achCount === 0 && bonusClaims === 0) {
+    const oneTimeBonus = (p.wallet && p.wallet.oneTimeBonusClaimed) ? ONE_TIME_BONUS_COINS : 0;
+    if (matches === 0 && campNormal === 0 && campHard === 0 && achCount === 0 && bonusClaims === 0 && oneTimeBonus === 0) {
       return 0;
     }
-    return matches * 125 + campNormal * 170 + campHard * 270 + achCount * 100 + bonusClaims * DAILY_BONUS_COINS + 300;
+    return matches * 125 + campNormal * 170 + campHard * 270 + achCount * 100 + bonusClaims * DAILY_BONUS_COINS + oneTimeBonus + 300;
   }
 
   function getLegitimateCosmeticSets(p) {
@@ -881,6 +885,34 @@
     return claimDailyBonus();
   }
 
+  function canClaimOneTimeBonus() {
+    const p = getActiveInternal();
+    return !(p.wallet && p.wallet.oneTimeBonusClaimed);
+  }
+
+  function claimOneTimeBonus() {
+    if (serverProfile && Sanguo.Api && typeof Sanguo.Api.isAuthenticated === 'function' && Sanguo.Api.isAuthenticated()) {
+      return { ok: false, error: '雲端帳號模式請使用非同步領取' };
+    }
+    const p = loadInternal();
+    if (p.wallet.oneTimeBonusClaimed) {
+      return { ok: false, error: '一次性 500 銅錢福利已領取過！' };
+    }
+    p.wallet.oneTimeBonusClaimed = true;
+    p.wallet.coins = toSafeNonNegInt((p.wallet.coins || 0) + ONE_TIME_BONUS_COINS);
+    p.wallet.totalEarned = toSafeNonNegInt((p.wallet.totalEarned || 0) + ONE_TIME_BONUS_COINS);
+    persistProfile(p);
+    return { ok: true, bonusCoins: ONE_TIME_BONUS_COINS, coinsNow: p.wallet.coins };
+  }
+
+  async function claimOneTimeBonusAsync() {
+    const Api = Sanguo.Api;
+    if (Api && typeof Api.isAuthenticated === 'function' && Api.isAuthenticated()) {
+      return Api.claimOneTimeBonus();
+    }
+    return claimOneTimeBonus();
+  }
+
   function devGrantCoins(amount) {
     if (serverProfile) {
       return { ok: false, error: '雲端帳號模式不支援本地調幣' };
@@ -904,11 +936,15 @@
     UNIT_FRAMES,
     ACHIEVEMENTS,
     DAILY_BONUS_COINS,
+    ONE_TIME_BONUS_COINS,
     load,
     isCloudMode,
     canClaimDailyBonus,
     claimDailyBonus,
     claimDailyBonusAsync,
+    canClaimOneTimeBonus,
+    claimOneTimeBonus,
+    claimOneTimeBonusAsync,
     recordMatchResult,
     equipCardBack,
     equipFrame,

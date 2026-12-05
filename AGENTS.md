@@ -31,7 +31,8 @@ Before marking any task complete, verify all of the following:
 1. **State & Turn Integrity:** Does the turn advance cleanly, enforce turn ownership, and reset per-turn flags/modifiers as expected?
 2. **Edge-Case Coverage:** What happens with an empty deck/hand, zero resources, invalid target, simultaneous/chained effects, or game-over condition?
 3. **UI Sync & Console Health:** Does the DOM reflect the exact game state with zero runtime console errors or layout breakage in VS Code preview/browser?
-4. **Change Summary:** List modified files, behavior changes, and any remaining edge-case risks concisely.
+4. **Scoped Automated Tests:** Only run `npm run test:backend` when files under `server/` or `package.json` are modified. Skip backend tests for frontend/UI/card-data/doc-only changes (`js/`, `css/`, `index.html`, `assets/`, `README.md`). Note that `backend.test.js` binds and connects to `127.0.0.1`, so it requires network-enabled execution outside a restricted loopback sandbox.
+5. **Change Summary:** List modified files, behavior changes, and any remaining edge-case risks concisely.
 
 ## 5. Progressive Disclosure (Dynamic Skills Routing)
 Load only the relevant skill/reference file when needed rather than bloating base context:
@@ -43,3 +44,4 @@ Load only the relevant skill/reference file when needed rather than bloating bas
 *(Append 1 concise line after any bug or unexpected behavior to prevent repeats)*
 - [2026-11-23]: Always validate turn phase and active player before executing any card play or target selection handler.
 - [2026-11-23]: Always check empty-hand and empty-deck states when implementing draw or discard effects.
+- [2026-12-05]: Scope `npm run test:backend` strictly to backend (`server/` or `package.json`) changes; do not run it on frontend-only or doc-only tasks.

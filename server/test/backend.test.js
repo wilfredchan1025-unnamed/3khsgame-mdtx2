@@ -63,13 +63,25 @@ async function startTestApp(opts = {}) {
   const app = createApp(Object.assign({
     dbPath: ':memory:',
     disableRateLimit: true,
-    minMatchDurationMs: 0
+    minMatchDurationMs: 0,
+    scryptOptions: { N: 1024, r: 8, p: 1 }
   }, opts));
-  await app.ready;
-  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
-  const addr = app.server.address();
-  const baseUrl = `http://127.0.0.1:${addr.port}`;
-  return { app, baseUrl };
+  try {
+    await app.ready;
+    await new Promise((resolve, reject) => {
+      app.server.once('error', reject);
+      app.server.listen(0, '127.0.0.1', () => {
+        app.server.off('error', reject);
+        resolve();
+      });
+    });
+    const addr = app.server.address();
+    const baseUrl = `http://127.0.0.1:${addr.port}`;
+    return { app, baseUrl };
+  } catch (err) {
+    await app.close();
+    throw err;
+  }
 }
 
 test('健康檢查、靜態檔存取與路徑穿越防禦', async () => {
@@ -168,6 +180,8 @@ test('未登入存取受保護端點全部回傳 401', async () => {
       ['GET', '/api/profile'],
       ['GET', '/api/profile/ledger'],
       ['POST', '/api/profile/equip'],
+      ['POST', '/api/wallet/daily-bonus'],
+      ['POST', '/api/wallet/one-time-bonus'],
       ['POST', '/api/shop/buy'],
       ['POST', '/api/matches/start'],
       ['POST', '/api/matches/finish'],
@@ -464,6 +478,61 @@ test('每日免費軍餉領取與並發防刷測試（0 對局新手不被誤判
   }
 });
 
+test('全服一次性 500 銅錢福利領取、並發防重複與稽核驗證', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const client = new CookieClient(baseUrl);
+    const reg = await client.post('/api/auth/register', { username: '馬孟起', password: 'password123' });
+    assert.equal(reg.data.profile.wallet.oneTimeBonusClaimed, false);
+
+    // 未登入不可領取
+    const anon = new CookieClient(baseUrl);
+    const anonRes = await anon.post('/api/wallet/one-time-bonus');
+    assert.equal(anonRes.status, 401);
+
+    // 同時並發 5 次領取請求，最多僅 1 次成功
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => client.post('/api/wallet/one-time-bonus'))
+    );
+    const okList = results.filter(r => r.status === 200);
+    const conflictList = results.filter(r => r.status === 409);
+    assert.equal(okList.length, 1, '並發領取一次性福利最多成功 1 次');
+    assert.equal(conflictList.length, 4, '其餘並發請求應回傳 409');
+    assert.equal(okList[0].data.bonusCoins, 500);
+    assert.equal(okList[0].data.profile.wallet.coins, 500);
+    assert.equal(okList[0].data.profile.wallet.oneTimeBonusClaimed, true);
+
+    // 再次單獨領取必須回傳 409
+    const secondTry = await client.post('/api/wallet/one-time-bonus');
+    assert.equal(secondTry.status, 409);
+
+    // 訪客帳號亦可領取一次 500 銅錢
+    const guest = new CookieClient(baseUrl);
+    const gReg = await guest.post('/api/auth/guest');
+    assert.equal(gReg.data.profile.wallet.oneTimeBonusClaimed, false);
+    const gBonus = await guest.post('/api/wallet/one-time-bonus');
+    assert.equal(gBonus.status, 200);
+    assert.equal(gBonus.data.profile.wallet.coins, 500);
+    assert.equal(gBonus.data.profile.wallet.oneTimeBonusClaimed, true);
+
+    // 領取後的 500 銅錢可正常用於商店購買
+    const buy = await client.post('/api/shop/buy', { itemId: 'shop_title_strategist' });
+    assert.equal(buy.status, 200);
+    assert.equal(buy.data.coinsLeft, 350);
+
+    // 驗證流水帳紀錄
+    const ledger = await client.get('/api/profile/ledger');
+    assert.equal(ledger.status, 200);
+    assert.ok(ledger.data.ledger.some(r => r.reason === 'ONE_TIME_BONUS' && r.delta === 500));
+
+    // 0 對局新手領取 500 銅錢後，稽核不應誤判為異常
+    const audit = await admin.auditUsers(app.db);
+    assert.equal(audit.suspiciousCount, 0, '合法領取一次性 500 銅錢福利的玩家不應被稽核誤判');
+  } finally {
+    await app.close();
+  }
+});
+
 test('管理員全服發放免費銅錢（grantAllUsers）與冪等防重複發放', async () => {
   const { app, baseUrl } = await startTestApp();
   try {
@@ -666,10 +735,15 @@ function startMockTursoServer(expectedToken = 'test-token') {
       const addr = srv.address();
       resolve({
         url: `http://127.0.0.1:${addr.port}`,
-        close: () => new Promise(r => srv.close(() => {
-          try { rawDb.close(); } catch (_) {}
-          r();
-        }))
+        close: () => new Promise(r => {
+          if (typeof srv.closeAllConnections === 'function') {
+            srv.closeAllConnections();
+          }
+          srv.close(() => {
+            try { rawDb.close(); } catch (_) {}
+            r();
+          });
+        })
       });
     });
   });
@@ -677,11 +751,14 @@ function startMockTursoServer(expectedToken = 'test-token') {
 
 test('Turso HTTP v2 Pipeline 雲端資料庫適配器端對端驗證', async () => {
   const mockTurso = await startMockTursoServer('test-token');
-  const { app, baseUrl } = await startTestApp({
-    tursoUrl: mockTurso.url,
-    tursoAuthToken: 'test-token'
-  });
+  let app;
   try {
+    const started = await startTestApp({
+      tursoUrl: mockTurso.url,
+      tursoAuthToken: 'test-token'
+    });
+    app = started.app;
+    const baseUrl = started.baseUrl;
     const client = new CookieClient(baseUrl);
 
     // 1. /api/health 應回傳 db: 'turso'
@@ -723,7 +800,7 @@ test('Turso HTTP v2 Pipeline 雲端資料庫適配器端對端驗證', async () 
     assert.equal(audit.totalUsers, 1);
     assert.equal(audit.suspiciousCount, 0);
   } finally {
-    await app.close();
+    if (app) await app.close();
     await mockTurso.close();
   }
 });

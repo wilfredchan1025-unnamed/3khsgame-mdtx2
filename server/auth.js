@@ -26,15 +26,20 @@ function validatePassword(raw) {
   return { ok: true, value: raw };
 }
 
-function hashPassword(password) {
+function hashPassword(password, scryptOptions) {
   const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  const hash = (scryptOptions
+    ? crypto.scryptSync(password, salt, 64, scryptOptions)
+    : crypto.scryptSync(password, salt, 64)
+  ).toString('hex');
   return { salt, hash };
 }
 
-function verifyPassword(password, salt, expectedHash) {
+function verifyPassword(password, salt, expectedHash, scryptOptions) {
   if (!salt || !expectedHash) return false;
-  const actualBuf = crypto.scryptSync(password, salt, 64);
+  const actualBuf = scryptOptions
+    ? crypto.scryptSync(password, salt, 64, scryptOptions)
+    : crypto.scryptSync(password, salt, 64);
   const expectedBuf = Buffer.from(expectedHash, 'hex');
   if (actualBuf.length !== expectedBuf.length) return false;
   return crypto.timingSafeEqual(actualBuf, expectedBuf);
@@ -69,7 +74,7 @@ async function initUserRecords(dbOrTx, userId) {
   await dbOrTx.run(cosSql, userId, 'BOARD_SKIN', 'default', now);
 }
 
-async function registerUser(db, rawUsername, rawPassword) {
+async function registerUser(db, rawUsername, rawPassword, options) {
   const uCheck = validateUsername(rawUsername);
   if (!uCheck.ok) return { ok: false, status: 400, error: uCheck.error };
   const pCheck = validatePassword(rawPassword);
@@ -81,7 +86,7 @@ async function registerUser(db, rawUsername, rawPassword) {
     return { ok: false, status: 409, error: '此帳號名稱已被使用' };
   }
 
-  const { salt, hash } = hashPassword(pCheck.value);
+  const { salt, hash } = hashPassword(pCheck.value, options && options.scryptOptions);
   const now = Date.now();
 
   try {
@@ -111,7 +116,7 @@ async function registerUser(db, rawUsername, rawPassword) {
   }
 }
 
-async function loginUser(db, rawUsername, rawPassword) {
+async function loginUser(db, rawUsername, rawPassword, options) {
   if (typeof rawUsername !== 'string' || typeof rawPassword !== 'string') {
     return { ok: false, status: 400, error: '請輸入帳號與密碼' };
   }
@@ -125,7 +130,7 @@ async function loginUser(db, rawUsername, rawPassword) {
     username
   );
 
-  if (!row || !verifyPassword(rawPassword, row.password_salt, row.password_hash)) {
+  if (!row || !verifyPassword(rawPassword, row.password_salt, row.password_hash, options && options.scryptOptions)) {
     return { ok: false, status: 401, error: '帳號或密碼錯誤' };
   }
 
@@ -170,7 +175,7 @@ async function createGuestUser(db) {
   });
 }
 
-async function upgradeGuestUser(db, userId, rawUsername, rawPassword) {
+async function upgradeGuestUser(db, userId, rawUsername, rawPassword, options) {
   const uCheck = validateUsername(rawUsername);
   if (!uCheck.ok) return { ok: false, status: 400, error: uCheck.error };
   const pCheck = validatePassword(rawPassword);
@@ -184,7 +189,7 @@ async function upgradeGuestUser(db, userId, rawUsername, rawPassword) {
   const conflict = await db.get('SELECT id FROM users WHERE username = ? AND id != ?', username, userId);
   if (conflict) return { ok: false, status: 409, error: '此帳號名稱已被使用' };
 
-  const { salt, hash } = hashPassword(pCheck.value);
+  const { salt, hash } = hashPassword(pCheck.value, options && options.scryptOptions);
   const now = Date.now();
   try {
     await db.run(

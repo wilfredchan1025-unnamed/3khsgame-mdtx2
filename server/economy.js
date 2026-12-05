@@ -8,6 +8,8 @@ const {
   VALID_CAMPAIGN_MODES,
   STAGE_COIN_CURVE,
   DAILY_BONUS_COINS,
+  ONE_TIME_BONUS_COINS,
+  ONE_TIME_BONUS_ID,
   SHOP_CATALOG,
   ACHIEVEMENTS
 } = require('./config');
@@ -149,7 +151,8 @@ async function getFullProfile(dbOrTx, userId) {
       dailyMatchesToday: wallet.daily_matches_today,
       dailyThreeClaimed: Boolean(wallet.daily_three_claimed),
       dailyBonusDate: wallet.daily_bonus_date || '',
-      dailyBonusClaims: wallet.daily_bonus_claims || 0
+      dailyBonusClaims: wallet.daily_bonus_claims || 0,
+      oneTimeBonusClaimed: Boolean(wallet.one_time_bonus_claimed)
     },
     shop: {
       purchasedLog: purRows.map(r => ({
@@ -709,6 +712,46 @@ async function claimDailyBonus(db, userId) {
   });
 }
 
+async function claimOneTimeBonus(db, userId) {
+  return withTransaction(db, async (tx) => {
+    const upd = await tx.run(
+      `UPDATE wallets
+       SET coins = coins + ?, total_earned = total_earned + ?,
+           one_time_bonus_claimed = 1
+       WHERE user_id = ? AND one_time_bonus_claimed = 0`,
+      ONE_TIME_BONUS_COINS,
+      ONE_TIME_BONUS_COINS,
+      userId
+    );
+
+    if (upd.changes === 0) {
+      return { ok: false, status: 409, error: '一次性 500 銅錢福利已領取過！' };
+    }
+
+    const now = Date.now();
+    const wAfter = await tx.get('SELECT coins FROM wallets WHERE user_id = ?', userId);
+    const coinsNow = wAfter ? wAfter.coins : ONE_TIME_BONUS_COINS;
+
+    await tx.run(
+      'INSERT INTO coin_ledger (user_id, delta, balance_after, reason, ref_id, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      userId,
+      ONE_TIME_BONUS_COINS,
+      coinsNow,
+      'ONE_TIME_BONUS',
+      `one_time_bonus:${userId}`,
+      JSON.stringify({ bonusId: ONE_TIME_BONUS_ID }),
+      now
+    );
+
+    return {
+      ok: true,
+      bonusCoins: ONE_TIME_BONUS_COINS,
+      coinsNow,
+      profile: await getFullProfile(tx, userId)
+    };
+  });
+}
+
 async function getCoinLedger(db, userId, limit = 30) {
   const safeLimit = clampInt(limit, 1, 100, 30);
   const rows = await db.all(
@@ -734,6 +777,7 @@ module.exports = {
   buyShopItem,
   equipCosmetic,
   claimDailyBonus,
+  claimOneTimeBonus,
   startMatchSession,
   finishMatchSession,
   startCampaignSession,

@@ -223,6 +223,7 @@
     shopTab: 'ALL',
     shopBusy: false,
     bonusBusy: false,
+    oneTimeBonusBusy: false,
     accountTab: 'LOGIN',
     accountBusy: false,
     accountError: '',
@@ -1812,6 +1813,7 @@
     CAMPAIGN_SETTLEMENT: '北伐戰功結算',
     SHOP_BUY: '藏寶閣購買',
     DAILY_BONUS: '每日免費軍餉',
+    ONE_TIME_BONUS: '限時全服贈禮',
     ADMIN_BONUS: '全服免費贈禮',
     ADMIN_CLAWBACK: '系統異常回收',
     ADMIN_ADJUST: '管理員餘額調整'
@@ -1976,6 +1978,8 @@
     const items = Shop.SHOP_CATALOG.filter(it => UI.shopTab === 'ALL' || it.category === UI.shopTab);
     const canClaimBonus = Profile && typeof Profile.canClaimDailyBonus === 'function' && Profile.canClaimDailyBonus();
     const bonusAmt = (Profile && Profile.DAILY_BONUS_COINS) || 50;
+    const canClaimOneTimeBonus = Profile && typeof Profile.canClaimOneTimeBonus === 'function' && Profile.canClaimOneTimeBonus();
+    const oneTimeBonusAmt = (Profile && Profile.ONE_TIME_BONUS_COINS) || 500;
 
     root.innerHTML = `
       <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
@@ -1989,6 +1993,17 @@
               <span class="ui-chip num">${uiIcon('coins', 'ui-ico ui-ico-sm ui-text-accent')}<span>${coins} 銅錢</span></span>
               <button type="button" data-close-modal="1" class="mobile-modal-close ui-btn ui-btn-sm ui-btn-ghost" aria-label="關閉">${uiIcon('x')}</button>
             </div>
+          </div>
+
+          <div class="px-5 py-2.5 bg-[var(--accent-soft)] border-b ui-divider flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="seal-stamp seal-accent">限定贈禮</span>
+              <span class="font-medium ui-text-primary">全服一次性軍餉福利</span>
+              <span class="ui-text-secondary">每位玩家可免費領取一次 <span class="font-semibold ui-text-accent num">+${oneTimeBonusAmt}</span> 銅錢</span>
+            </div>
+            ${canClaimOneTimeBonus
+              ? `<button type="button" data-action="claim-one-time-bonus" ${UI.oneTimeBonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${UI.oneTimeBonusBusy ? '領取中…' : `免費領取 +${oneTimeBonusAmt} 銅錢`}</button>`
+              : '<span class="seal-stamp">已領取（限領一次）</span>'}
           </div>
 
           <div class="px-5 py-2.5 bg-[var(--pos-soft)] border-b ui-divider flex flex-wrap items-center justify-between gap-2">
@@ -2103,6 +2118,7 @@
               <button type="button" data-action="open-compendium" class="ui-btn ui-btn-sm">${uiIcon('book', 'ui-ico ui-ico-sm')}<span>圖鑑</span></button>
               <button type="button" data-action="open-profile" class="ui-btn ui-btn-sm">${uiIcon('trophy', 'ui-ico ui-ico-sm')}<span>成就</span>${Profile ? `<span class="num text-[11px] ui-text-muted">${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length}</span>` : ''}</button>
               <button type="button" data-action="open-shop" class="ui-btn ui-btn-sm">${uiIcon('store', 'ui-ico ui-ico-sm')}<span>藏寶閣</span><span class="num text-[11px] ui-text-accent">${walletCoins}</span></button>
+              ${(Profile && typeof Profile.canClaimOneTimeBonus === 'function' && Profile.canClaimOneTimeBonus()) ? `<button type="button" data-action="claim-one-time-bonus" ${UI.oneTimeBonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${uiIcon('coins', 'ui-ico ui-ico-sm')}<span>${UI.oneTimeBonusBusy ? '領取中…' : `贈禮 +${Profile.ONE_TIME_BONUS_COINS || 500} 銅錢`}</span></button>` : ''}
               ${(Profile && typeof Profile.canClaimDailyBonus === 'function' && Profile.canClaimDailyBonus()) ? `<button type="button" data-action="claim-daily-bonus" ${UI.bonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${uiIcon('coins', 'ui-ico ui-ico-sm')}<span>${UI.bonusBusy ? '領取中…' : `免費 +${Profile.DAILY_BONUS_COINS || 50} 銅錢`}</span></button>` : ''}
               <button type="button" data-action="open-account" class="ui-btn ui-btn-sm ${cloudUser ? 'border-[var(--pos-border)]' : ''}">
                 ${cloudUser ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span><span>${escapeHtml(cloudUser.username)}</span>` : `${uiIcon('users', 'ui-ico ui-ico-sm')}<span>${apiAvail ? '登入 / 雲端' : '離線模式'}</span>`}
@@ -4329,12 +4345,31 @@
       try {
         const res = await Profile.claimDailyBonusAsync();
         if (res && res.ok) {
+          UI.accountLedger = null;
           showToast(`已領取免費軍餉 +${res.bonusCoins || 50} 銅錢！`, 'success');
         } else {
           showToast((res && res.error) || '今日免費軍餉已領取', 'error');
         }
       } finally {
         UI.bonusBusy = false;
+        if (document.getElementById('shop-modal-box')) openShopModal();
+        render();
+      }
+    },
+    'claim-one-time-bonus': async () => {
+      if (!Profile || UI.oneTimeBonusBusy || typeof Profile.claimOneTimeBonusAsync !== 'function') return;
+      UI.oneTimeBonusBusy = true;
+      if (document.getElementById('shop-modal-box')) openShopModal();
+      try {
+        const res = await Profile.claimOneTimeBonusAsync();
+        if (res && res.ok) {
+          UI.accountLedger = null;
+          showToast(`已領取限定軍餉贈禮 +${res.bonusCoins || 500} 銅錢！`, 'success');
+        } else {
+          showToast((res && res.error) || '一次性 500 銅錢福利已領取過', 'error');
+        }
+      } finally {
+        UI.oneTimeBonusBusy = false;
         if (document.getElementById('shop-modal-box')) openShopModal();
         render();
       }

@@ -89,7 +89,7 @@ async function auditUsers(db, { minCoins = 0 } = {}) {
     const achRow = await db.get('SELECT COUNT(*) AS cnt FROM user_achievements WHERE user_id = ?', r.id);
     const achCount = achRow ? Number(achRow.cnt) : 0;
     const bonusRow = await db.get(
-      "SELECT COALESCE(SUM(delta), 0) AS sum_bonus FROM coin_ledger WHERE user_id = ? AND reason IN ('DAILY_BONUS', 'ADMIN_BONUS', 'ADMIN_ADJUST') AND delta > 0",
+      "SELECT COALESCE(SUM(delta), 0) AS sum_bonus FROM coin_ledger WHERE user_id = ? AND reason IN ('DAILY_BONUS', 'ONE_TIME_BONUS', 'ADMIN_BONUS', 'ADMIN_ADJUST') AND delta > 0",
       r.id
     );
     const bonusLedgerSum = bonusRow ? Number(bonusRow.sum_bonus) : 0;
