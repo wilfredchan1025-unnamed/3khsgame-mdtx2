@@ -35,15 +35,15 @@
   ];
 
   const KEYWORD_META = {
-    COMBO: { label: '連擊', cls: 'bg-amber-500/20 text-amber-300 border-amber-400/40' },
-    KILL: { label: '斬殺', cls: 'bg-rose-500/20 text-rose-300 border-rose-400/40' },
-    ARMOR: { label: '護甲', cls: 'bg-sky-500/20 text-sky-300 border-sky-400/40' },
-    GUARD: { label: '護衛', cls: 'bg-indigo-500/25 text-indigo-200 border-indigo-400/50' },
-    PIERCE: { label: '破甲', cls: 'bg-orange-500/25 text-orange-200 border-orange-400/50' },
-    SHROUD: { label: '帷幕', cls: 'bg-fuchsia-500/25 text-fuchsia-200 border-fuchsia-400/50' },
-    RUSH: { label: '突襲', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' },
-    DEATHRATTLE: { label: '遺計', cls: 'bg-purple-500/20 text-purple-300 border-purple-400/40' },
-    SNIPE: { label: '狙擊', cls: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40' }
+    COMBO: { label: '連擊', cls: 'kw-accent' },
+    KILL: { label: '斬殺', cls: 'kw-offense' },
+    ARMOR: { label: '護甲', cls: 'kw-guard' },
+    GUARD: { label: '護衛', cls: 'kw-guard' },
+    PIERCE: { label: '破甲', cls: 'kw-offense' },
+    SHROUD: { label: '帷幕', cls: '' },
+    RUSH: { label: '突襲', cls: 'kw-rush' },
+    DEATHRATTLE: { label: '遺計', cls: '' },
+    SNIPE: { label: '狙擊', cls: 'kw-accent' }
   };
 
   const TACTIC_TARGET_LABELS = {
@@ -55,10 +55,10 @@
 
   const SHOP_TABS = [
     { id: 'ALL', label: '全部商品' },
-    { id: 'CARD_BACK', label: '🎴 水墨卡背' },
-    { id: 'UNIT_FRAME', label: '🖼️ 武將邊框' },
-    { id: 'BOARD_SKIN', label: '🗺️ 戰場桌布' },
-    { id: 'TITLE', label: '🏷️ 稱號' }
+    { id: 'CARD_BACK', label: '水墨卡背' },
+    { id: 'UNIT_FRAME', label: '武將邊框' },
+    { id: 'BOARD_SKIN', label: '戰場桌布' },
+    { id: 'TITLE', label: '稱號印記' }
   ];
 
   const SHOP_RARITY_LABELS = {
@@ -69,11 +69,78 @@
   };
 
   const BOARD_SKIN_CATALOG = [
-    { id: 'default', name: '預設水墨戰場', desc: '經典深墨／宣紙水墨戰場底圖。', previewClass: 'bg-slate-800 border-slate-600' },
-    { id: 'bamboo_desk', name: '隆中竹簡案几', desc: '沉靜松煙青竹雕版戰場桌面。', previewClass: 'shop-prev-board-bamboo' },
-    { id: 'redcliff_night', name: '赤壁夜火江面', desc: '赤壁水波硃砂暗紅戰場桌面。', previewClass: 'shop-prev-board-redcliff' },
-    { id: 'luoyang_palace', name: '洛陽皇城金殿', desc: '典藏暗金回紋宮殿案台。', previewClass: 'shop-prev-board-luoyang' }
+    { id: 'default', name: '預設水墨戰場', desc: '經典深墨／宣紙水墨戰場底圖', previewClass: 'shop-prev-default' },
+    { id: 'bamboo_desk', name: '隆中竹簡案几', desc: '沉靜松煙青竹雕版戰場桌面', previewClass: 'shop-prev-board-bamboo' },
+    { id: 'redcliff_night', name: '赤壁夜火江面', desc: '赤壁水波硃砂暗紅戰場桌面', previewClass: 'shop-prev-board-redcliff' },
+    { id: 'luoyang_palace', name: '洛陽皇城金殿', desc: '典藏暗金回紋宮殿案台', previewClass: 'shop-prev-board-luoyang' }
   ];
+
+  // Unified 16x16 stroke-1.5 SVG icon library (Lucide-aligned)
+  const UI_ICON_PATHS = {
+    swords: '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    wheat: '<path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z"/>',
+    warehouse: '<path d="M3 21h18"/><path d="M5 21V9l7-4 7 4v12"/><path d="M9 21v-6h6v6"/>',
+    layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    archive: '<rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/>',
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    scroll: '<path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>',
+    history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+    message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    skip: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+    mute: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>',
+    cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    shuffle: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>',
+    flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+    store: '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/>',
+    trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+    coins: '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/>',
+    info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+    x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    back: '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    snowflake: '<line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/>',
+    skull: '<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/>',
+    alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    wind: '<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>',
+    refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    cards: '<rect x="3" y="4" width="14" height="18" rx="2"/><path d="M17 7h2a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'
+  };
+
+  function uiIcon(name, cls = 'ui-ico') {
+    const body = UI_ICON_PATHS[name] || UI_ICON_PATHS.info;
+    return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  }
+
+  // Classical seal glyph for every general/tactic card (replaces system emojis)
+  function renderCardSeal(cardOrUnit, size = 'sm') {
+    if (!cardOrUnit) return '';
+    const f = FACTIONS[cardOrUnit.faction] || FACTIONS.NEU;
+    const isTactic = cardOrUnit.type === 'TACTIC';
+    const rawName = (cardOrUnit.name || '').trim();
+    const glyph = isTactic ? '計' : (rawName ? rawName.charAt(0) : '將');
+    const sizeCls = size === 'lg' ? 'card-seal-lg' : '';
+    return `<span class="card-seal ${sizeCls} ${f.badgeBg}">${escapeHtml(glyph)}</span>`;
+  }
 
   // ==========================================================================
   // 2. UI State & Core Utility Helpers
@@ -312,18 +379,18 @@
     const box = document.getElementById('toast-container');
     if (!box) return;
     const el = document.createElement('div');
-    const colors = tone === 'error'
-      ? 'bg-red-950/95 border-red-500/70 text-red-100'
+    const toneCls = tone === 'error'
+      ? 'border-[var(--sem-neg-border)] text-[var(--sem-neg)]'
       : tone === 'success'
-      ? 'bg-emerald-950/95 border-emerald-500/70 text-emerald-100'
-      : 'bg-slate-900/95 border-amber-500/60 text-amber-100';
-    el.className = `px-4 py-2 rounded-lg border text-sm font-medium shadow-xl transition-all duration-300 ${colors}`;
+      ? 'border-[var(--sem-pos-border)] text-[var(--sem-pos)]'
+      : 'border-[var(--accent-border)] text-[var(--text-primary)]';
+    el.className = `px-4 py-2 rounded-lg bg-[var(--bg-card)] border text-sm font-medium shadow-lg transition-[opacity,transform] duration-200 ${toneCls}`;
     el.textContent = msg;
     box.appendChild(el);
     setTimeout(() => {
       el.style.opacity = '0';
       el.style.transform = 'translateY(-6px)';
-      setTimeout(() => el.remove(), 260);
+      setTimeout(() => el.remove(), 220);
     }, 2200);
   }
 
@@ -333,101 +400,91 @@
       style.id = 'sanguo-v21-fx';
       style.textContent = `
         @keyframes sgLungeUp {
-          0% { transform: translateY(0) scale(1); }
-          38% { transform: translateY(-28px) scale(1.07); box-shadow: 0 0 24px rgba(251,191,36,0.75); }
-          100% { transform: translateY(0) scale(1); }
+          0% { transform: translateY(0); }
+          38% { transform: translateY(-20px); }
+          100% { transform: translateY(0); }
         }
         @keyframes sgLungeDown {
-          0% { transform: translateY(0) scale(1); }
-          38% { transform: translateY(28px) scale(1.07); box-shadow: 0 0 24px rgba(244,63,94,0.75); }
-          100% { transform: translateY(0) scale(1); }
+          0% { transform: translateY(0); }
+          38% { transform: translateY(20px); }
+          100% { transform: translateY(0); }
         }
         @keyframes sgHitShake {
           0%, 100% { transform: translateX(0); }
-          18% { transform: translateX(-8px) rotate(-1.5deg); box-shadow: 0 0 22px rgba(244,63,94,0.85); }
-          42% { transform: translateX(8px) rotate(1.5deg); }
-          68% { transform: translateX(-5px); }
-          85% { transform: translateX(4px); }
+          20% { transform: translateX(-6px); }
+          45% { transform: translateX(6px); }
+          70% { transform: translateX(-4px); }
+          88% { transform: translateX(3px); }
         }
         @keyframes sgDeathBurst {
-          0% { opacity: 0.96; transform: scale(1); filter: saturate(1); }
-          35% { opacity: 0.9; transform: scale(1.06) rotate(-2deg); filter: grayscale(0.7) brightness(1.3); }
-          100% { opacity: 0; transform: scale(0.72) translateY(10px); filter: grayscale(1) blur(2px); }
+          0% { opacity: 0.96; transform: scale(1); }
+          40% { opacity: 0.85; filter: grayscale(0.7); }
+          100% { opacity: 0; transform: scale(0.84) translateY(8px); filter: grayscale(1); }
         }
         @keyframes sgKillPulse {
-          0% { box-shadow: 0 0 0 0 rgba(251,191,36,0.85); }
-          50% { box-shadow: 0 0 26px 6px rgba(251,191,36,0.65); }
-          100% { box-shadow: 0 0 0 0 rgba(251,191,36,0); }
+          0% { box-shadow: 0 0 0 0 rgba(201, 162, 75, 0.7); }
+          50% { box-shadow: 0 0 0 4px rgba(201, 162, 75, 0.35); }
+          100% { box-shadow: 0 0 0 0 rgba(201, 162, 75, 0); }
         }
         @keyframes sgTacticBanner {
-          0% { opacity: 0; transform: translate(-50%, -44%) scale(0.84); }
-          14% { opacity: 1; transform: translate(-50%, -50%) scale(1.03); }
-          22% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-          82% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-          100% { opacity: 0; transform: translate(-50%, -56%) scale(0.95); }
+          0% { opacity: 0; transform: translate(-50%, -46%); }
+          16% { opacity: 1; transform: translate(-50%, -50%); }
+          82% { opacity: 1; transform: translate(-50%, -50%); }
+          100% { opacity: 0; transform: translate(-50%, -54%); }
         }
         @keyframes sgTacticTargetFlash {
-          0% { box-shadow: 0 0 0 0 rgba(56,189,248,0.9); }
-          45% { box-shadow: 0 0 24px 6px rgba(56,189,248,0.8); }
-          100% { box-shadow: 0 0 0 0 rgba(56,189,248,0); }
+          0% { box-shadow: 0 0 0 0 rgba(127, 166, 191, 0.85); }
+          50% { box-shadow: 0 0 0 4px rgba(127, 166, 191, 0.35); }
+          100% { box-shadow: 0 0 0 0 rgba(127, 166, 191, 0); }
         }
-        .anim-lunge-up { animation: sgLungeUp 0.44s cubic-bezier(0.22, 1, 0.36, 1); z-index: 20; }
-        .anim-lunge-down { animation: sgLungeDown 0.44s cubic-bezier(0.22, 1, 0.36, 1); z-index: 20; }
-        .anim-hit-shake { animation: sgHitShake 0.44s ease-out; }
-        .anim-death-ghost { animation: sgDeathBurst 0.62s ease-out forwards; pointer-events: none; }
-        .anim-kill-pulse { animation: sgKillPulse 0.65s ease-out; }
-        .anim-tactic-target { animation: sgTacticTargetFlash 0.7s ease-out; }
+        .anim-lunge-up { animation: sgLungeUp 380ms cubic-bezier(0.22, 1, 0.36, 1); z-index: 20; }
+        .anim-lunge-down { animation: sgLungeDown 380ms cubic-bezier(0.22, 1, 0.36, 1); z-index: 20; }
+        .anim-hit-shake { animation: sgHitShake 360ms ease-out; }
+        .anim-death-ghost { animation: sgDeathBurst 540ms ease-out forwards; pointer-events: none; }
+        .anim-kill-pulse { animation: sgKillPulse 520ms ease-out; }
+        .anim-tactic-target { animation: sgTacticTargetFlash 560ms ease-out; }
 
         @keyframes sgFlameFlicker {
-          0%, 100% { transform: scaleY(1) translateY(0); opacity: 0.85; }
-          50% { transform: scaleY(1.18) translateY(-2px); opacity: 1; }
-        }
-        @keyframes sgPoisonBubble {
-          0% { transform: translateY(6px) scale(0.7); opacity: 0; }
-          50% { opacity: 0.9; }
-          100% { transform: translateY(-16px) scale(1.15); opacity: 0; }
+          0%, 100% { opacity: 0.72; }
+          50% { opacity: 0.92; }
         }
         @keyframes sgSlashDraw {
-          0% { opacity: 0; transform: scale(0.4) rotate(-25deg); }
-          25% { opacity: 1; transform: scale(1.15) rotate(0deg); }
-          100% { opacity: 0; transform: scale(1.3) rotate(6deg); }
+          0% { opacity: 0; transform: scale(0.6); }
+          25% { opacity: 1; transform: scale(1.06); }
+          100% { opacity: 0; transform: scale(1.12); }
         }
         @keyframes sgBurnBurst {
-          0% { box-shadow: 0 0 0 0 rgba(249,115,22,0.95), inset 0 0 24px rgba(239,68,68,0.9); }
-          50% { box-shadow: 0 0 28px 8px rgba(249,115,22,0.75), inset 0 0 32px rgba(251,146,60,0.8); }
-          100% { box-shadow: 0 0 0 0 rgba(249,115,22,0); }
+          0% { box-shadow: 0 0 0 2px rgba(217, 119, 54, 0.85); }
+          100% { box-shadow: 0 0 0 0 rgba(217, 119, 54, 0); }
         }
         @keyframes sgShieldBreak {
-          0% { box-shadow: 0 0 0 0 rgba(56,189,248,0.95); transform: scale(1.04); }
-          50% { box-shadow: 0 0 24px 6px rgba(56,189,248,0.65); transform: scale(0.97); }
-          100% { box-shadow: 0 0 0 0 rgba(56,189,248,0); transform: scale(1); }
+          0% { box-shadow: 0 0 0 2px rgba(127, 166, 191, 0.85); }
+          100% { box-shadow: 0 0 0 0 rgba(127, 166, 191, 0); }
         }
         @keyframes sgHealGlow {
-          0% { box-shadow: 0 0 0 0 rgba(52,211,153,0.9); }
-          50% { box-shadow: 0 0 24px 6px rgba(52,211,153,0.65); }
-          100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); }
+          0% { box-shadow: 0 0 0 2px rgba(76, 195, 138, 0.85); }
+          100% { box-shadow: 0 0 0 0 rgba(76, 195, 138, 0); }
         }
         @keyframes sgSkillPop {
-          0% { opacity: 0; transform: translate(-50%, -18px) scale(0.88); }
-          15% { opacity: 1; transform: translate(-50%, 0) scale(1.02); }
-          82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-          100% { opacity: 0; transform: translate(-50%, -12px) scale(0.96); }
+          0% { opacity: 0; transform: translate(-50%, -10px); }
+          16% { opacity: 1; transform: translate(-50%, 0); }
+          84% { opacity: 1; transform: translate(-50%, 0); }
+          100% { opacity: 0; transform: translate(-50%, -8px); }
         }
-        .burn-aura-card { box-shadow: inset 0 -18px 24px -10px rgba(239,68,68,0.65), 0 0 12px rgba(249,115,22,0.45) !important; border-color: rgba(249,115,22,0.75) !important; }
-        .poison-aura-card { box-shadow: inset 0 -18px 24px -10px rgba(168,85,247,0.55), 0 0 12px rgba(34,197,94,0.4) !important; border-color: rgba(74,222,128,0.65) !important; }
-        .flame-overlay { animation: sgFlameFlicker 0.8s ease-in-out infinite; pointer-events: none; }
-        .poison-overlay { animation: sgPoisonBubble 1.3s ease-in-out infinite; pointer-events: none; }
-        .slash-fx-overlay { animation: sgSlashDraw 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards; pointer-events: none; }
-        .anim-burn-burst { animation: sgBurnBurst 0.65s ease-out; }
-        .anim-shield-break { animation: sgShieldBreak 0.55s ease-out; }
-        .anim-heal-glow { animation: sgHealGlow 0.65s ease-out; }
+        .burn-aura-card { border-color: var(--vfx-fire) !important; box-shadow: inset 0 -10px 16px -8px rgba(217, 119, 54, 0.45) !important; }
+        .poison-aura-card { border-color: var(--sem-pos-border) !important; box-shadow: inset 0 -10px 16px -8px rgba(76, 195, 138, 0.35) !important; }
+        .flame-overlay { animation: sgFlameFlicker 1.2s ease-in-out infinite; pointer-events: none; }
+        .slash-fx-overlay { animation: sgSlashDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards; pointer-events: none; }
+        .anim-burn-burst { animation: sgBurnBurst 520ms ease-out; }
+        .anim-shield-break { animation: sgShieldBreak 460ms ease-out; }
+        .anim-heal-glow { animation: sgHealGlow 520ms ease-out; }
         .skill-showcase-banner {
           position: fixed;
-          top: 66px;
+          top: 64px;
           left: 50%;
           z-index: 65;
           pointer-events: none;
-          animation: sgSkillPop 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          animation: sgSkillPop 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .tactic-showcase-card {
           position: fixed;
@@ -435,240 +492,10 @@
           left: 50%;
           z-index: 70;
           pointer-events: none;
-          animation: sgTacticBanner 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          animation: sgTacticBanner 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
       `;
       document.head.appendChild(style);
-    }
-
-    if (!document.getElementById('sanguo-v34-theme')) {
-      const tStyle = document.createElement('style');
-      tStyle.id = 'sanguo-v34-theme';
-      tStyle.textContent = `
-        /* 僅讓內層 #app 與內層 .bg-battlefield 透明，絕不覆蓋 body 本身的水墨底圖 */
-        body.theme-dark #app,
-        body.theme-light #app,
-        body.theme-dark #app .bg-battlefield,
-        body.theme-light #app .bg-battlefield {
-          background: transparent !important;
-          background-image: none !important;
-        }
-
-        /* ===== 深墨夜戰模式 ===== */
-        body.theme-dark,
-        body.theme-dark.bg-battlefield {
-          background-color: #0b0f18 !important;
-          background-image: url('./assets/lobby_dark.jpg') !important;
-          background-size: cover !important;
-          background-position: center !important;
-          background-attachment: fixed !important;
-          color: #f1ede4 !important;
-        }
-        body.theme-dark #app .ink-surface {
-          background-color: rgba(16, 21, 32, 0.90) !important;
-          color: #f1ede4;
-        }
-        body.theme-dark #app [class*="bg-amber-500/20"] {
-          background-color: rgba(180, 120, 20, 0.34) !important;
-          color: #fef08a !important;
-        }
-
-        /* ===== 宣紙水墨模式 ===== */
-        body.theme-light,
-        body.theme-light.bg-battlefield {
-          background-color: #efe5d2 !important;
-          background-image: url('./assets/lobby_light.jpg') !important;
-          background-size: cover !important;
-          background-position: center !important;
-          background-attachment: fixed !important;
-          color: #1c222b !important;
-        }
-
-        .lobby-ink-hero {
-          background-size: cover !important;
-          background-position: center !important;
-        }
-        body.theme-dark .lobby-ink-hero {
-          background-image: url('./assets/lobby_dark.jpg') !important;
-        }
-        body.theme-light .lobby-ink-hero {
-          background-image: url('./assets/lobby_light.jpg') !important;
-        }
-
-        .battle-ink-bg {
-          background-size: cover !important;
-          background-position: center !important;
-          border-radius: 1rem;
-        }
-        body.theme-dark:not([data-board-skin]) .battle-ink-bg,
-        body.theme-dark[data-board-skin="default"] .battle-ink-bg {
-          background-image: url('./assets/board_dark.jpg') !important;
-        }
-        body.theme-light:not([data-board-skin]) .battle-ink-bg,
-        body.theme-light[data-board-skin="default"] .battle-ink-bg {
-          background-image: url('./assets/board_light.jpg') !important;
-        }
-
-        body:not([data-card-back]) .ink-card-back,
-        body[data-card-back="default"] .ink-card-back {
-          background-image: url('./assets/card_back.jpg') !important;
-        }
-        .ink-card-back {
-          background-size: cover !important;
-          background-position: center !important;
-          border: 1px solid rgba(212, 175, 55, 0.65);
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-        }
-
-        /* ===== 淺色宣紙主題高對比適配（僅作用於主畫面 #app > :not(.fixed)） ===== */
-        body.theme-light #app > :not(.fixed) .ink-surface,
-        body.theme-light #app > :not(.fixed) .ink-header {
-          background-color: rgba(251, 246, 235, 0.93) !important;
-          border-color: rgba(154, 118, 56, 0.48) !important;
-          color: #1c222b !important;
-        }
-        body.theme-light #app > :not(.fixed) .ink-surface-soft,
-        body.theme-light #app > :not(.fixed) [class*="bg-slate-900"],
-        body.theme-light #app > :not(.fixed) [class*="bg-slate-950"],
-        body.theme-light #app > :not(.fixed) [class*="bg-slate-800"],
-        body.theme-light #app > :not(.fixed) [class*="bg-[#141a26]"],
-        body.theme-light #app > :not(.fixed) [class*="bg-[#181f2e]"],
-        body.theme-light #app > :not(.fixed) [class*="bg-[#111622]"],
-        body.theme-light #app > :not(.fixed) [class*="bg-[#151a25]"],
-        body.theme-light #app > :not(.fixed) [class*="bg-[#151b26]"] {
-          background-color: rgba(246, 238, 222, 0.92) !important;
-          border-color: rgba(154, 118, 56, 0.44) !important;
-          color: #1c222b !important;
-        }
-        body.theme-light #app > :not(.fixed) .ink-card-unit,
-        body.theme-light #app > :not(.fixed) .ink-card-hand {
-          background: #f3ede0 !important;
-          border-color: rgba(146, 108, 48, 0.62) !important;
-          color: #1c222b !important;
-          box-shadow: 0 3px 10px rgba(45, 32, 12, 0.14);
-        }
-        body.theme-light #app > :not(.fixed) .ink-title-text {
-          color: #78350f !important;
-          background: none !important;
-          -webkit-text-fill-color: #78350f !important;
-          text-shadow: 0 1px 10px rgba(255, 250, 238, 0.95);
-        }
-        body.theme-light #app > :not(.fixed) .text-slate-100,
-        body.theme-light #app > :not(.fixed) .text-slate-200,
-        body.theme-light #app > :not(.fixed) .text-amber-50,
-        body.theme-light #app > :not(.fixed) .text-amber-100 {
-          color: #1c222b !important;
-        }
-        body.theme-light #app > :not(.fixed) .text-slate-300,
-        body.theme-light #app > :not(.fixed) .text-slate-400 {
-          color: #475569 !important;
-        }
-        body.theme-light #app > :not(.fixed) [class*="text-amber-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-amber-300"],
-        body.theme-light #app > :not(.fixed) [class*="text-yellow-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-yellow-300"] {
-          color: #92400e !important;
-        }
-        body.theme-light #app > :not(.fixed) [class*="text-orange-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-orange-300"] {
-          color: #9a3412 !important;
-        }
-        body.theme-light #app > :not(.fixed) [class*="text-fuchsia-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-fuchsia-300"] {
-          color: #86198f !important;
-        }
-        body.theme-light #app > :not(.fixed) [class*="text-cyan-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-cyan-300"] {
-          color: #155e75 !important;
-        }
-        body.theme-light #app > :not(.fixed) [class*="text-emerald-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-emerald-300"] {
-          color: #065f46 !important;
-        }
-        body.theme-light #app > :not(.fixed) [class*="text-sky-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-sky-300"],
-        body.theme-light #app > :not(.fixed) [class*="text-blue-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-blue-300"] {
-          color: #075985 !important;
-        }
-        body.theme-light #app > :not(.fixed) [class*="text-rose-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-rose-300"],
-        body.theme-light #app > :not(.fixed) [class*="text-rose-400"],
-        body.theme-light #app > :not(.fixed) [class*="text-red-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-red-300"] {
-          color: #9f1239 !important;
-        }
-        body.theme-light #app > :not(.fixed) [class*="text-indigo-100"],
-        body.theme-light #app > :not(.fixed) [class*="text-indigo-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-purple-200"],
-        body.theme-light #app > :not(.fixed) [class*="text-purple-300"] {
-          color: #3730a3 !important;
-        }
-        body.theme-light #app > :not(.fixed) .bg-slate-700 {
-          background-color: #f3e2d4 !important;
-          color: #9f1239 !important;
-          border: 1px solid rgba(159, 18, 57, 0.35);
-        }
-        body.theme-light #app > :not(.fixed) .bg-amber-400 {
-          background-color: #f59e0b !important;
-          color: #111827 !important;
-        }
-        body.theme-light #app > :not(.fixed) [class*="bg-sky-950"],
-        body.theme-light #app > :not(.fixed) [class*="bg-sky-900"],
-        body.theme-light #app > :not(.fixed) [class*="bg-red-900"],
-        body.theme-light #app > :not(.fixed) [class*="bg-blue-900"],
-        body.theme-light #app > :not(.fixed) [class*="bg-emerald-900"],
-        body.theme-light #app > :not(.fixed) [class*="bg-purple-900"],
-        body.theme-light #app > :not(.fixed) [class*="bg-indigo-950"],
-        body.theme-light #app > :not(.fixed) [class*="bg-indigo-900"],
-        body.theme-light #app > :not(.fixed) [class*="bg-rose-950"],
-        body.theme-light #app > :not(.fixed) [class*="bg-emerald-950"],
-        body.theme-light #app > :not(.fixed) [class*="bg-indigo-500"],
-        body.theme-light #app > :not(.fixed) [class*="bg-emerald-600"],
-        body.theme-light #app > :not(.fixed) [class*="bg-rose-600"] {
-          color: #ffffff !important;
-        }
-        body.theme-light #app > :not(.fixed) [class*="bg-amber-500/20"],
-        body.theme-light #app > :not(.fixed) [class*="bg-amber-500/25"] {
-          background-color: rgba(245, 158, 11, 0.28) !important;
-          color: #78350f !important;
-          border-color: #d97706 !important;
-        }
-
-        /* ===== 藏寶閣戰場桌布、卡背與武將框底色保底（相容 styles.css 寫實圖檔覆疊） ===== */
-        body.theme-dark[data-board-skin="bamboo_desk"] .battle-ink-bg {
-          background-color: #162921 !important;
-          border: 2px solid #4d7c6b !important;
-        }
-        body.theme-light[data-board-skin="bamboo_desk"] .battle-ink-bg {
-          background-color: #dce3cd !important;
-          border: 2px solid #5c7a52 !important;
-        }
-        body.theme-dark[data-board-skin="redcliff_night"] .battle-ink-bg {
-          background-color: #291312 !important;
-          border: 2px solid #b83b2a !important;
-        }
-        body.theme-light[data-board-skin="redcliff_night"] .battle-ink-bg {
-          background-color: #ead7d0 !important;
-          border: 2px solid #a12c1d !important;
-        }
-        body.theme-dark[data-board-skin="luoyang_palace"] .battle-ink-bg {
-          background-color: #241c10 !important;
-          border: 2px solid #c59b27 !important;
-        }
-        body.theme-light[data-board-skin="luoyang_palace"] .battle-ink-bg {
-          background-color: #ece1c6 !important;
-          border: 2px solid #9a7010 !important;
-        }
-        body[data-card-back="shop_shu_jade"] .ink-card-back { background-color: #1b3828 !important; border: 2px solid #c59b27 !important; }
-        body[data-card-back="shop_wei_azure"] .ink-card-back { background-color: #182740 !important; border: 2px solid #60a5fa !important; }
-        body[data-card-back="shop_wu_vermilion"] .ink-card-back { background-color: #3a1814 !important; border: 2px solid #ea580c !important; }
-        body[data-card-back="shop_qun_crimson"] .ink-card-back { background-color: #24172b !important; border: 2px solid #b83b2a !important; }
-        body[data-unit-frame="shop_bronze"] .unit-card-frame { border: 2px solid #9a7b4f !important; box-shadow: inset 0 0 0 1px #c7a97b !important; }
-        body[data-unit-frame="shop_gilded"] .unit-card-frame { border: 2px solid #d4af37 !important; box-shadow: inset 0 0 0 1px #fef08a !important; }
-        body[data-unit-frame="shop_ink_dragon"] .unit-card-frame { border: 2px solid #c59b27 !important; box-shadow: 0 2px 0 #090b0e, inset 0 0 0 2px #7c5808 !important; }
-      `;
-      document.head.appendChild(tStyle);
     }
   }
 
@@ -692,48 +519,45 @@
     const isMine = evt.owner === getViewingPlayerIdx();
     const c = evt.card;
     const f = FACTIONS[c.faction] || FACTIONS.NEU;
-    const cls = 'tactic-showcase-card w-[290px] sm:w-[340px] rounded-2xl border-2 p-4 shadow-2xl ' +
-      (isMine ? 'bg-[#161d2b] border-amber-400/90' : 'bg-[#26141a] border-rose-400/90');
+    const cls = `tactic-showcase-card w-[290px] sm:w-[340px] ui-modal-box p-4 ${isMine ? 'border-[var(--accent)]' : 'border-[var(--sem-neg)]'}`;
     const html = `
       <div class="flex items-center justify-between gap-2 mb-2">
-        <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${isMine ? 'bg-amber-400 text-slate-950' : 'bg-rose-500 text-white'}">
-          ${isMine ? '✨ 我方施放謀略' : '🔥 敵軍施放謀略'}（${escapeHtml(evt.ownerName)}）
+        <span class="seal-stamp ${isMine ? 'seal-accent' : 'seal-danger'}">
+          ${isMine ? '我方施放謀略' : '敵軍施放謀略'}・${escapeHtml(evt.ownerName)}
         </span>
-        <span class="px-2 py-0.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/40">${c.cost} 糧</span>
+        <span class="seal-stamp num">${c.cost} 糧</span>
       </div>
-      <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-center text-2xl shrink-0 shadow-inner">${c.icon}</div>
+      <div class="flex items-start gap-3">
+        ${renderCardSeal(c, 'lg')}
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <span class="font-serif-tc text-lg font-extrabold text-amber-50 truncate">${escapeHtml(c.name)}</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded border shrink-0 ${f.badgeBg}">${f.name}</span>
+            <span class="font-serif-tc text-base font-semibold ui-text-primary truncate">${escapeHtml(c.name)}</span>
+            <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
           </div>
-          <p class="text-xs text-slate-200 mt-1 leading-relaxed">${escapeHtml(c.text)}</p>
-          ${c.flavor ? `<p class="text-[10px] italic text-amber-300/80 mt-1">${escapeHtml(c.flavor)}</p>` : ''}
+          <p class="text-xs ui-text-secondary mt-1 leading-relaxed">${escapeHtml(c.text)}</p>
+          ${c.flavor ? `<p class="text-[11px] ui-text-muted mt-1">${escapeHtml(c.flavor)}</p>` : ''}
         </div>
       </div>
     `;
-    mountShowcaseBanner('tactic-banner-root', cls, html, 1500);
+    mountShowcaseBanner('tactic-banner-root', cls, html, 1450);
   }
 
   function showSkillShowcase(evt) {
     const isMine = evt.owner === getViewingPlayerIdx();
     const f = FACTIONS[evt.faction] || FACTIONS.NEU;
-    const cls = 'skill-showcase-banner flex items-center gap-3 px-4 py-2.5 rounded-2xl border-2 shadow-2xl max-w-[92vw] ' +
-      (isMine
-        ? 'bg-slate-900/95 border-amber-400/90 text-amber-50'
-        : 'bg-rose-950/95 border-rose-400/90 text-rose-50');
+    const cls = `skill-showcase-banner flex items-center gap-3 px-4 py-2.5 ui-modal-box max-w-[92vw] ${isMine ? 'border-[var(--accent-border)]' : 'border-[var(--sem-neg-border)]'}`;
+    const glyph = (evt.unitName || '技').charAt(0);
     const html = `
-      <span class="text-2xl shrink-0">${evt.icon || '✨'}</span>
+      <span class="card-seal ${f.badgeBg}">${escapeHtml(glyph)}</span>
       <div class="min-w-0">
         <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="font-serif-tc font-black text-sm text-amber-300">${escapeHtml(evt.unitName)}・【${escapeHtml(evt.skillName)}】</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
+          <span class="font-serif-tc font-semibold text-sm ui-text-primary">${escapeHtml(evt.unitName)}・${escapeHtml(evt.skillName)}</span>
+          <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
         </div>
-        <div class="text-xs text-slate-200 mt-0.5">${escapeHtml(evt.desc)}</div>
+        <div class="text-xs ui-text-secondary mt-0.5">${escapeHtml(evt.desc)}</div>
       </div>
     `;
-    mountShowcaseBanner('skill-banner-root', cls, html, 1450);
+    mountShowcaseBanner('skill-banner-root', cls, html, 1400);
   }
 
   // ==========================================================================
@@ -885,7 +709,7 @@
       if (UI.onlineStatus !== 'CONNECTED' && UI.onlineStatus !== 'WAITING') return;
       if (!UI.onlineReconnecting) {
         UI.onlineReconnecting = true;
-        showToast('⚠️ 網路波動，正在嘗試自動重連…', 'gold');
+        showToast('網路波動，正在嘗試自動重連…', 'gold');
         render();
       }
       if (!UI.onlineReconnectTimer) {
@@ -909,7 +733,7 @@
         const wasReconnecting = UI.onlineReconnecting;
         UI.onlineReconnecting = false;
         clearOnlineReconnectTimer();
-        if (wasReconnecting) showToast('🔄 連線已恢復！正在同步戰局…', 'success');
+        if (wasReconnecting) showToast('連線已恢復，正在同步戰局…', 'success');
 
         if (role === 'HOST') {
           if (UI.G && UI.onlineGuestId) {
@@ -1436,29 +1260,32 @@
   function keywordBadgeHtml(kw) {
     const meta = KEYWORD_META[kw];
     if (!meta) return '';
-    return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${meta.cls}">${meta.label}</span>`;
+    return `<span class="kw-badge ${meta.cls}">${meta.label}</span>`;
   }
 
-  function renderPromptCardTile(c, { dataAttr, dataVal, isSelected = false, selectedLabel = '', subNote = '', borderClass = 'border-slate-700 hover:border-amber-400/60', interactive = true }) {
+  function renderPromptCardTile(c, { dataAttr, dataVal, isSelected = false, selectedLabel = '', subNote = '', borderClass = '', interactive = true }) {
     const f = FACTIONS[c.faction] || FACTIONS.NEU;
     const activeCls = isSelected
-      ? 'bg-rose-950/60 border-rose-400 ring-2 ring-rose-400/40'
-      : `bg-[#1b2232] ${borderClass}`;
+      ? 'border-[var(--sem-neg)] bg-[var(--sem-neg-soft)]'
+      : `hover:border-[var(--accent-border)] ${borderClass}`;
     const inner = `
-      <div class="flex justify-between items-center">
-        <span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black">${c.cost}</span>
-        <span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
+      <div class="flex justify-between items-center gap-2">
+        <span class="seal-stamp seal-accent num">${c.cost} 糧</span>
+        <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
       </div>
-      <div class="font-serif-tc font-bold text-sm text-amber-50 mt-1.5">${c.icon} ${escapeHtml(c.name)}</div>
-      ${subNote ? `<div class="text-[10px] text-amber-300/85 mt-0.5">${subNote}</div>` : ''}
-      <p class="text-[10px] text-slate-300 mt-1 line-clamp-2">${escapeHtml(c.text)}</p>
-      ${isSelected && selectedLabel ? `<div class="mt-1.5 text-[11px] font-bold text-rose-300">${selectedLabel}</div>` : ''}
+      <div class="flex items-center gap-2 mt-2">
+        ${renderCardSeal(c)}
+        <span class="font-serif-tc font-semibold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
+      </div>
+      ${subNote ? `<div class="text-[11px] ui-text-accent mt-1">${subNote}</div>` : ''}
+      <p class="text-[11px] ui-text-secondary mt-1 line-clamp-2">${escapeHtml(c.text)}</p>
+      ${isSelected && selectedLabel ? `<div class="mt-2 text-xs font-medium ui-text-neg">${selectedLabel}</div>` : ''}
     `;
     if (!interactive) {
-      return `<div class="p-2.5 rounded-xl bg-[#1b2232] border border-slate-700">${inner}</div>`;
+      return `<div class="ui-panel p-3">${inner}</div>`;
     }
     return `
-      <button type="button" ${dataAttr}="${dataVal}" class="text-left p-2.5 rounded-xl border transition ${activeCls}">
+      <button type="button" ${dataAttr}="${dataVal}" class="ui-pick-card ${activeCls}">
         ${inner}
       </button>
     `;
@@ -1477,28 +1304,27 @@
     const root = document.getElementById('modal-root');
     if (!root) return;
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-        <div class="bg-[#141923] gold-border rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
-          <div class="px-6 py-5 border-b border-amber-500/25 bg-[#1b2230] text-center">
-            <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-200 border border-amber-400/35 mb-2">
-              <span>v4.0 新手演武場</span>
-            </div>
-            <h2 class="font-serif-tc text-2xl font-black text-amber-300">歡迎來到《三國·謀定天下》</h2>
-            <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
-              初次踏入三國戰場？用 2 分鐘互動實戰教學，親手學會部署排陣、相鄰護衛、糧倉施計與斬殺取勝！
+      <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
+        <div class="ui-modal-box max-w-lg w-full overflow-hidden">
+          <div class="px-6 py-5 border-b ui-divider text-center">
+            <span class="seal-stamp seal-accent mb-2">新手演武場</span>
+            <h2 class="font-serif-tc text-2xl font-semibold ui-text-primary">三國・謀定天下</h2>
+            <p class="text-xs sm:text-sm ui-text-secondary mt-1.5 leading-relaxed">
+              初次踏入三國戰場，可用兩分鐘互動實戰學會部署排陣、相鄰護衛、糧倉施計與斬殺取勝。
             </p>
           </div>
-          <div class="p-6 space-y-3 text-xs sm:text-sm text-slate-200">
-            <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-1.5 leading-relaxed">
-              <div>🛡️ <b>五格排陣與護衛：</b>親手將武將部署至中軍，保護左右相鄰友軍</div>
-              <div>🌾 <b>糧草與糧倉調度：</b>體驗剩餘糧草自動屯入糧倉，並用糧倉打出謀略</div>
-              <div>⚔️ <b>突襲與直擊國力：</b>擊破敵陣後直取對手國力，將其降至 0 獲勝</div>
+          <div class="p-6 space-y-4 text-xs sm:text-sm ui-text-secondary">
+            <div class="ui-panel-soft p-3.5 space-y-2 leading-relaxed">
+              <div class="flex items-start gap-2">${uiIcon('shield', 'ui-ico mt-0.5 ui-text-accent')}<span><strong class="ui-text-primary font-medium">五格排陣與護衛</strong>：親手將武將部署至中軍，保護左右相鄰友軍</span></div>
+              <div class="flex items-start gap-2">${uiIcon('wheat', 'ui-ico mt-0.5 ui-text-accent')}<span><strong class="ui-text-primary font-medium">糧草與糧倉調度</strong>：體驗剩餘糧草自動屯入糧倉，並用糧倉打出謀略</span></div>
+              <div class="flex items-start gap-2">${uiIcon('swords', 'ui-ico mt-0.5 ui-text-accent')}<span><strong class="ui-text-primary font-medium">突襲與直擊國力</strong>：擊破敵陣後直取對手國力，將其降至 0 獲勝</span></div>
             </div>
-            <div class="pt-2 flex flex-col gap-2.5">
-              <button type="button" data-action="start-tutorial" class="w-full py-3 rounded-xl woodblock-btn-primary text-slate-950 font-extrabold text-sm sm:text-base shadow-lg gold-glow transition">
-                ⚔️ 開始互動實戰教學（推薦新手）
+            <div class="flex flex-col gap-2">
+              <button type="button" data-action="start-tutorial" class="ui-btn ui-btn-lg ui-btn-primary w-full">
+                ${uiIcon('swords')}
+                <span>開始互動實戰教學（推薦新手）</span>
               </button>
-              <button type="button" data-action="dismiss-tutorial-welcome" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs sm:text-sm font-semibold transition">
+              <button type="button" data-action="dismiss-tutorial-welcome" class="ui-btn w-full">
                 我是老手，直接進入大廳（往後不再自動提示）
               </button>
             </div>
@@ -1516,56 +1342,55 @@
 
     const tutorialHtml = `
       <div class="space-y-4">
-        <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-100 leading-relaxed">
-          🎯 <b>遊戲目標：</b>把對手的「<b>國力</b>」（初始 30 點）降到 0 以下即獲勝！每一回合運用糧草部署武將、施放謀略、安排五格站位，拿下天下。
+        <div class="ui-panel-soft p-3.5 text-xs ui-text-primary leading-relaxed border-[var(--accent-border)]">
+          <strong class="ui-text-accent font-medium">遊戲目標</strong>：把對手的「國力」（初始 30 點）降至 0 以下即獲勝。每回合運用糧草部署武將、施放謀略並安排五格站位。
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
-            <div class="text-amber-300 font-bold text-sm mb-1">1️⃣ 起手、糧草與糧倉</div>
-            <ul class="list-disc pl-4 space-y-1 text-xs text-slate-300 leading-relaxed">
-              <li>先手拿 3 張手牌（首回合不抽牌）；後手拿 4 張且第 1 回合正常抽 1 張牌並獲得《急行軍》。</li>
-              <li>起手調度建議留下 <b>1～3 費武將</b>，確保前期能穩定鋪場。</li>
-              <li>糧草隨回合自動成長，預設個人上限 <b>8 糧</b>（可透過《屯田積糧》或荀彧擴充至 <b>10 糧</b>）。</li>
-              <li>回合結束沒花完的普通糧草會自動存入「<b>糧倉</b>」（上限 3 點，李嚴在場上限 +1），供謀略牌與主動技使用。</li>
+          <div class="ui-panel p-3.5">
+            <div class="ui-text-accent font-medium text-sm mb-1.5">1. 起手、糧草與糧倉</div>
+            <ul class="list-disc pl-4 space-y-1 text-xs ui-text-secondary leading-relaxed">
+              <li>先手拿 3 張手牌（首回合不抽牌）；後手拿 4 張且第 1 回合抽 1 張牌並獲得《急行軍》。</li>
+              <li>起手調度建議留下 1 至 3 費武將，確保前期穩定鋪場。</li>
+              <li>糧草隨回合自動成長，個人上限預設 8 糧，可透過《屯田積糧》或荀彧擴充至 10 糧。</li>
+              <li>回合結束未用完的普通糧草會自動存入「糧倉」（上限 3 點，李嚴在場上限 +1），供謀略牌與主動技使用。</li>
             </ul>
           </div>
 
-          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
-            <div class="text-amber-300 font-bold text-sm mb-1">2️⃣ 五格排陣與「相鄰護衛」</div>
-            <ul class="list-disc pl-4 space-y-1 text-xs text-slate-300 leading-relaxed">
-              <li>戰場分為 <b>1～5 號位</b>，沒有固定前排，但帶「<b>護衛</b>」的武將會保護左右相鄰一格的非護衛友軍。</li>
-              <li>把高攻脆皮武將（如黃忠、呂布、貂蟬）放在護衛旁邊，能大幅提升存活率。</li>
-              <li><b>2 號位、4 號位</b>可同時掩護左右兩格，也能觸發【聲東擊西】抽牌加成。</li>
+          <div class="ui-panel p-3.5">
+            <div class="ui-text-accent font-medium text-sm mb-1.5">2. 五格排陣與「相鄰護衛」</div>
+            <ul class="list-disc pl-4 space-y-1 text-xs ui-text-secondary leading-relaxed">
+              <li>戰場分為 1 至 5 號位，沒有固定前排，但帶「護衛」的武將會保護左右相鄰一格的非護衛友軍。</li>
+              <li>把高攻低血武將（如黃忠、呂布、貂蟬）放在護衛旁邊，能大幅提升存活率。</li>
+              <li>2 號位、4 號位可同時掩護左右兩格，也能觸發【聲東擊西】抽牌加成。</li>
             </ul>
           </div>
 
-          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
-            <div class="text-amber-300 font-bold text-sm mb-1">3️⃣ 精簡卡面、出牌與紀錄</div>
-            <ul class="list-disc pl-4 space-y-1 text-xs text-slate-300 leading-relaxed">
-              <li><b>查看完整技能：</b>對戰中卡面僅顯示核心數值與關鍵字；點擊卡片上的 <b>ⓘ</b>、直接點敵方非目標武將，或選中己方牌後按「<b>📖 查看完整說明</b>」即可開窗看完整描述。</li>
-              <li><b>部署與攻擊：</b>點手牌武將 → 點己方空格上陣；點綠框武將 → 點敵將或敵方空場國力條攻擊；點帶「✨主動」武將可於中間列發動主動技。</li>
-              <li><b>出牌紀錄與風格：</b>右側「<b>🗂️ 雙方已打出卡牌</b>」可隨時追蹤雙方出牌並點擊檢視；頂部可切換「🌙 深墨夜戰／☀️ 宣紙水墨」風格。</li>
+          <div class="ui-panel p-3.5">
+            <div class="ui-text-accent font-medium text-sm mb-1.5">3. 卡面資訊、出牌與紀錄</div>
+            <ul class="list-disc pl-4 space-y-1 text-xs ui-text-secondary leading-relaxed">
+              <li>點擊卡片說明按鈕、點擊敵方非目標武將，或選中己方牌後按「查看完整說明」，即可檢視完整效果。</li>
+              <li>點手牌武將再點己方空格上陣；點綠框武將再點敵將或敵方空場國力條攻擊；點帶「主動」標記的武將可於操作列發動技能。</li>
+              <li>右側「出牌紀錄」可追蹤雙方已打出卡牌；頂列可切換深墨／宣紙雙主題。</li>
             </ul>
           </div>
 
-          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
-            <div class="text-amber-300 font-bold text-sm mb-1">4️⃣ 國力防線、手牌上限與組牌</div>
-            <ul class="list-disc pl-4 space-y-1 text-xs text-slate-300 leading-relaxed">
-              <li><b>🛡️ 國力防線補償：</b>當己方國力<b>首次跌至 ≤ 20</b> 時，下一個己方回合開始時將額外抽 1 張牌並獲得 <b>+1 點臨時糧草</b>（每場限觸發 1 次）。</li>
-              <li>動態手牌上限隨國力遞減：<b>21～30 上限 8 張</b>、<b>11～20 上限 6 張</b>、<b>1～10 上限 4 張</b>。</li>
-              <li>支援 <b>${MAX_SAVED_DECK_SLOTS} 組自訂卡組存檔</b> 與 <b>4 套官方推薦卡組</b>；單人 AI 每場都會為敵軍隨機構築合法 30 張雙勢力牌組。</li>
+          <div class="ui-panel p-3.5">
+            <div class="ui-text-accent font-medium text-sm mb-1.5">4. 國力防線、手牌上限與組牌</div>
+            <ul class="list-disc pl-4 space-y-1 text-xs ui-text-secondary leading-relaxed">
+              <li>當己方國力首次跌至 ≤ 20 時，下一個己方回合開始額外抽 1 張牌並獲得 +1 點臨時糧草（每場限 1 次）。</li>
+              <li>動態手牌上限隨國力遞減：21–30 上限 8 張、11–20 上限 6 張、1–10 上限 4 張。</li>
+              <li>支援 ${MAX_SAVED_DECK_SLOTS} 組自訂卡組存檔與 4 套官方推薦卡組；單人 AI 每場隨機配置合法 30 張牌組。</li>
             </ul>
           </div>
         </div>
 
-        <div class="p-3.5 rounded-xl bg-slate-900/95 border border-amber-500/35 space-y-2">
-          <div class="text-amber-300 font-bold text-sm">📜 進階規則手冊速查</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-300 leading-relaxed">
-            <div><b class="text-amber-200">🌾 糧草自動成長：</b>回合自動成長為 <span class="text-amber-300 font-bold">1→2→3→4→5→5→6→6→7→7→8</span>；個人糧草上限初始 8，可透過《屯田積糧》或荀彧【王佐】擴充至最高 10。</div>
-            <div><b class="text-amber-200">🛡️ 國力防線與動態手牌：</b>國力 21–30 手牌上限 8 張、11–20 降至 6 張、≤10 降至 4 張；國力首次跌至 ≤20 時，下回合觸發防線補償（額外 +1 牌與 +1 臨時糧）。</div>
-            <div><b class="text-amber-200">⚔️ 傷害與狀態結算：</b>只有「普通攻擊」可被護甲／臨時護甲抵銷；謀略、技能、灼燒與中毒皆無視護甲。<b>中毒</b>每回合扣 1 血且攻擊力 -1（不可疊加）；<b>鐵索</b>受傷時左右相鄰敵將同步受 1 傷。</div>
-            <div><b class="text-amber-200">🌱 基本版與擴展版：</b>新手可在大廳勾選「僅用基本版卡牌對戰 AI」，副陣營外掛上限維持 ${MAX_SUB_FACTION_CARDS} 張且費用 ≤ ${SUB_FACTION_MAX_COST}。</div>
+        <div class="ui-panel p-3.5 space-y-2">
+          <div class="ui-text-accent font-medium text-sm">進階規則速查</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs ui-text-secondary leading-relaxed">
+            <div><strong class="ui-text-primary font-medium">糧草成長曲線</strong>：<span class="num">1→2→3→4→5→5→6→6→7→7→8</span>，上限可擴至 <span class="num">10</span>。</div>
+            <div><strong class="ui-text-primary font-medium">傷害與狀態</strong>：僅「普通攻擊」可被護甲抵銷；謀略、技能、灼燒與中毒無視護甲。中毒每回合扣 1 血且攻擊力 -1；鐵索受傷時左右相鄰敵將同步受 1 傷。</div>
+            <div><strong class="ui-text-primary font-medium">副陣營與卡池</strong>：副陣營外掛上限 ${MAX_SUB_FACTION_CARDS} 張且費用 ≤ ${SUB_FACTION_MAX_COST}，可在大廳切換僅用基本版對戰 AI。</div>
           </div>
         </div>
       </div>
@@ -1573,100 +1398,102 @@
 
     const faqHtml = `
       <div class="space-y-3 text-xs sm:text-sm">
-        <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/35 space-y-2.5">
-          <div class="font-bold text-amber-300 text-sm">📚 全 9 大關鍵字詳細說明與實戰舉例</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-200 leading-relaxed">
-            <div class="p-2.5 rounded-lg bg-slate-900/85 border border-slate-700/80">
-              <div class="mb-1">${keywordBadgeHtml('GUARD')} <b class="text-indigo-200">保護左右相鄰友軍</b></div>
+        <div class="ui-panel p-4 space-y-2.5">
+          <div class="font-medium ui-text-accent text-sm">九大關鍵字與實戰範例</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs ui-text-secondary leading-relaxed">
+            <div class="ui-panel-soft p-2.5">
+              <div class="mb-1 flex items-center gap-1.5">${keywordBadgeHtml('GUARD')} <strong class="ui-text-primary font-medium">保護左右相鄰友軍</strong></div>
               保護與自身左右相鄰（各 1 格）的非護衛友軍免受敵方普通攻擊。<br/>
-              <span class="text-slate-400">例：<b>曹仁</b>站 3 號位時，敵方普通攻擊不能打 2 號位或 4 號位友軍，必須先擊破曹仁。</span>
+              <span class="ui-text-muted">例：曹仁站 3 號位時，敵方普攻不能打 2 號位或 4 號位友軍。</span>
             </div>
-            <div class="p-2.5 rounded-lg bg-slate-900/85 border border-slate-700/80">
-              <div class="mb-1">${keywordBadgeHtml('ARMOR')} <b class="text-sky-200">抵銷普通攻擊傷害</b></div>
-              每次受到<b>普通攻擊</b>時先扣除護甲值，且己方回合開始會重置；<b>謀略、技能與灼燒無視護甲</b>。<br/>
-              <span class="text-slate-400">例：<b>于禁</b>有 2 點護甲，受到 3 攻普攻只扣 1 點血；但吃 3 傷【鐵騎突襲】會直接扣 3 血。</span>
+            <div class="ui-panel-soft p-2.5">
+              <div class="mb-1 flex items-center gap-1.5">${keywordBadgeHtml('ARMOR')} <strong class="ui-text-primary font-medium">抵銷普通攻擊傷害</strong></div>
+              受普通攻擊時先扣除護甲值，己方回合開始會重置；謀略、技能與灼燒無視護甲。<br/>
+              <span class="ui-text-muted">例：于禁有 2 點護甲，受 3 攻普攻只扣 1 血，但吃 3 傷【鐵騎突襲】扣 3 血。</span>
             </div>
-            <div class="p-2.5 rounded-lg bg-slate-900/85 border border-slate-700/80">
-              <div class="mb-1">${keywordBadgeHtml('PIERCE')} <b class="text-orange-200">普攻無視護甲</b></div>
+            <div class="ui-panel-soft p-2.5">
+              <div class="mb-1 flex items-center gap-1.5">${keywordBadgeHtml('PIERCE')} <strong class="ui-text-primary font-medium">普攻無視護甲</strong></div>
               發動普通攻擊時完全無視目標護甲，直接扣除生命值。<br/>
-              <span class="text-slate-400">例：<b>關羽</b>攻擊帶護甲的曹仁時，直接造成全額生命傷害。</span>
+              <span class="ui-text-muted">例：關羽攻擊帶護甲的曹仁時，直接造成全額生命傷害。</span>
             </div>
-            <div class="p-2.5 rounded-lg bg-slate-900/85 border border-slate-700/80">
-              <div class="mb-1">${keywordBadgeHtml('RUSH')} <b class="text-emerald-200">登場即可攻擊</b></div>
-              部署上場當回合不進入「整備中」，可立刻攻擊敵方武將（敵方空場時亦可直擊國力）。<br/>
-              <span class="text-slate-400">例：<b>張飛</b>、<b>馬超</b>上場當回合即可立即出手解場（註：鄧艾登場當回合不可直擊國力）。</span>
+            <div class="ui-panel-soft p-2.5">
+              <div class="mb-1 flex items-center gap-1.5">${keywordBadgeHtml('RUSH')} <strong class="ui-text-primary font-medium">登場即可攻擊</strong></div>
+              部署上場當回合不進入「整備中」，可立刻攻擊敵方武將或空場國力。<br/>
+              <span class="ui-text-muted">例：張飛、馬超上場即可解場（鄧艾登場當回合不可直擊國力）。</span>
             </div>
-            <div class="p-2.5 rounded-lg bg-slate-900/85 border border-slate-700/80">
-              <div class="mb-1">${keywordBadgeHtml('COMBO')} <b class="text-amber-200">每回合可攻擊兩次</b></div>
+            <div class="ui-panel-soft p-2.5">
+              <div class="mb-1 flex items-center gap-1.5">${keywordBadgeHtml('COMBO')} <strong class="ui-text-primary font-medium">每回合可攻擊兩次</strong></div>
               解除整備後，單一己方回合內最多可主動發動 2 次普通攻擊。<br/>
-              <span class="text-slate-400">例：<b>趙雲</b>、<b>孫策</b>可以先擊破敵方護衛，再立刻發動第二次攻擊直擊敵方主將或國力。</span>
+              <span class="ui-text-muted">例：趙雲、孫策先擊破敵方護衛，再立刻發動第二次攻擊。</span>
             </div>
-            <div class="p-2.5 rounded-lg bg-slate-900/85 border border-slate-700/80">
-              <div class="mb-1">${keywordBadgeHtml('KILL')} <b class="text-rose-200">擊殺敵將觸發獎勵</b></div>
-              無論主動攻擊或防守反擊，只要擊殺敵方武將便會觸發專屬效果。<br/>
-              <span class="text-slate-400">例：<b>關羽</b>擊殺敵將後抽牌並打敵國力；<b>呂布</b>斬殺後本回合可額外再攻 1 次並打敵國力 2 傷。</span>
+            <div class="ui-panel-soft p-2.5">
+              <div class="mb-1 flex items-center gap-1.5">${keywordBadgeHtml('KILL')} <strong class="ui-text-primary font-medium">擊殺敵將觸發獎勵</strong></div>
+              主動攻擊或防守反擊擊殺敵方武將時，皆會觸發專屬效果。<br/>
+              <span class="ui-text-muted">例：關羽擊殺抽牌並打敵國力；呂布斬殺後可額外再攻 1 次。</span>
             </div>
-            <div class="p-2.5 rounded-lg bg-slate-900/85 border border-slate-700/80">
-              <div class="mb-1">${keywordBadgeHtml('DEATHRATTLE')} <b class="text-purple-200">陣亡時觸發效果</b></div>
-              武將生命值歸零陣亡進入墓地時自動發動（若先被沉默則不會觸發）。<br/>
-              <span class="text-slate-400">例：<b>郭嘉</b>陣亡時抽牌；<b>張角</b>陣亡時對敵全體武將造成 1 點傷害。</span>
+            <div class="ui-panel-soft p-2.5">
+              <div class="mb-1 flex items-center gap-1.5">${keywordBadgeHtml('DEATHRATTLE')} <strong class="ui-text-primary font-medium">陣亡時觸發效果</strong></div>
+              武將生命值歸零陣亡進入墓地時自動發動（先被沉默則不觸發）。<br/>
+              <span class="ui-text-muted">例：郭嘉陣亡抽牌；張角陣亡對敵全體武將造成 1 點傷害。</span>
             </div>
-            <div class="p-2.5 rounded-lg bg-slate-900/85 border border-slate-700/80">
-              <div class="mb-1">${keywordBadgeHtml('SNIPE')} <b class="text-cyan-200">普攻無視護衛保護</b></div>
-              普通攻擊可繞過敵方相鄰護衛，直接瞄準任意一名存活敵方武將。<br/>
-              <span class="text-slate-400">例：<b>黃忠</b>可直接越過王平狙擊後排的諸葛亮，且打受護衛保護目標額外 +2 傷並無視護甲。</span>
+            <div class="ui-panel-soft p-2.5">
+              <div class="mb-1 flex items-center gap-1.5">${keywordBadgeHtml('SNIPE')} <strong class="ui-text-primary font-medium">普攻無視護衛保護</strong></div>
+              普通攻擊可繞過敵方相鄰護衛，直接瞄準任意存活敵將。<br/>
+              <span class="ui-text-muted">例：黃忠越過王平狙擊後排諸葛亮，且打受護衛保護目標額外 +2 傷並無視護甲。</span>
             </div>
-            <div class="p-2.5 rounded-lg bg-slate-900/85 border border-slate-700/80 sm:col-span-2">
-              <div class="mb-1">${keywordBadgeHtml('SHROUD')} <b class="text-fuchsia-200">無法成為指向性謀略目標</b></div>
-              不能被任何「指定單一／相鄰武將」的謀略牌選為目標（但仍會受到全體謀略牌、普通攻擊與不限帷幕技能影響）。<br/>
-              <span class="text-slate-400">例：<b>諸葛亮</b>、<b>陸遜</b>、<b>曹操</b>、<b>賈詡</b>不能被【出師北伐】或【火燒連營】指定，但仍會吃到【火燒赤壁】的全體傷害。</span>
+            <div class="ui-panel-soft p-2.5 sm:col-span-2">
+              <div class="mb-1 flex items-center gap-1.5">${keywordBadgeHtml('SHROUD')} <strong class="ui-text-primary font-medium">無法成為指向性謀略目標</strong></div>
+              不能被「指定單一／相鄰武將」的謀略牌選為目標（仍會受全體謀略、普攻與不限帷幕技能影響）。<br/>
+              <span class="ui-text-muted">例：諸葛亮、陸遜、曹操不能被【出師北伐】指定，但會吃到【火燒赤壁】全體傷害。</span>
             </div>
           </div>
         </div>
-        <div class="p-3.5 rounded-xl bg-sky-950/50 border border-sky-400/50">
-          <div class="font-bold text-sky-200">🛡️ 什麼是「臨時護甲」？與基礎護甲有什麼不同？</div>
-          <p class="text-slate-200 mt-1 leading-relaxed"><b>臨時護甲</b>是由技能或謀略（如《空城計》、甄姬【傾城】、曹仁【據守】、諸葛亮【八陣】）附加的限時護甲值，會直接疊加在武將當前的護甲數字上。受到<b>普通攻擊</b>時會先消耗護甲抵銷傷害；當持續回合到期時，未消耗完的臨時護甲會自動消失（保留原本的基礎護甲）。臨時護甲同樣<b>無法抵銷謀略牌、主動技、灼燒或中毒傷害</b>。</p>
+        <div class="ui-panel p-3.5">
+          <div class="font-medium ui-text-accent">什麼是「臨時護甲」？與基礎護甲有何不同？</div>
+          <p class="ui-text-secondary mt-1 leading-relaxed">臨時護甲由技能或謀略（如《空城計》、甄姬、曹仁、諸葛亮）附加，直接疊加於當前護甲上。受普通攻擊時先消耗護甲抵銷傷害，到期後未消耗完的臨時護甲會消失，無法抵銷謀略、技能、灼燒或中毒傷害。</p>
         </div>
-        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
-          <div class="font-bold text-amber-300">Q1：什麼是「國力防線補償」？會重複觸發嗎？</div>
-          <p class="text-slate-300 mt-1 leading-relaxed">當任一方國力<b>首次跌至 ≤ 20</b> 時會立即標記觸發，並在該玩家<b>下一個己方回合開始時</b>額外抽 1 張牌且獲得 +1 點臨時糧草。每名玩家每場對局僅觸發 1 次。</p>
+        <div class="ui-panel p-3.5">
+          <div class="font-medium ui-text-accent">Q1：國力防線補償會重複觸發嗎？</div>
+          <p class="ui-text-secondary mt-1 leading-relaxed">當任一方國力首次跌至 ≤ 20 時立即標記觸發，並在該玩家下一個己方回合開始時額外抽 1 張牌與獲得 +1 點臨時糧草，每場對局每人僅限 1 次。</p>
         </div>
-        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
-          <div class="font-bold text-amber-300">Q2：為什麼剛上場的武將不能攻擊？【鄧艾】明明有突襲，為什麼登場回合不能打敵方國力？</div>
-          <p class="text-slate-300 mt-1 leading-relaxed">一般武將剛上場會進入「整備中」，需等到下一個己方回合才能攻擊；帶有「突襲」的武將可立刻攻擊敵方武將（若敵方空場則可直擊國力）。為平衡節奏，<b>鄧艾登場當回合無法攻擊敵方國力</b>，需等到下一回合起才能無視敵陣直擊國力。</p>
+        <div class="ui-panel p-3.5">
+          <div class="font-medium ui-text-accent">Q2：為何鄧艾在登場回合不能直擊敵方國力？</div>
+          <p class="ui-text-secondary mt-1 leading-relaxed">一般武將登場會進入整備；突襲武將可立即攻擊敵將或空場國力。為平衡節奏，鄧艾登場當回合無法攻擊敵方國力，下一回合起可無視敵陣直擊國力。</p>
         </div>
-        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
-          <div class="font-bold text-amber-300">Q3：牌庫抽乾了、其中一方完全沒武將了怎麼判勝負？</div>
-          <p class="text-slate-300 mt-1 leading-relaxed">當一方<b>牌庫為 0 且場上與手牌均無武將牌</b>，而另一方場上或手牌仍有武將時，直接判定有武將方獲勝；若雙方都無牌庫且無武將，則待可用謀略牌打完後比較剩餘國力分勝負。</p>
+        <div class="ui-panel p-3.5">
+          <div class="font-medium ui-text-accent">Q3：牌庫抽乾且沒有武將時如何判定勝負？</div>
+          <p class="ui-text-secondary mt-1 leading-relaxed">當一方牌庫為 0 且場上與手牌均無武將牌，而另一方仍有武將時，直接判定有武將方獲勝；若雙方都無牌庫且無武將，待可用謀略打完後比較剩餘國力分勝負。</p>
         </div>
-        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
-          <div class="font-bold text-amber-300">Q4：要怎麼跟朋友線上 1v1 對戰？</div>
-          <p class="text-slate-300 mt-1 leading-relaxed">在主選單將對戰模式切換為「🌐 線上好友」，選好出戰陣營後按「建立房間」，把 4 位數房號或邀請連結傳給好友，好友輸入房號（或直接點連結）即可免伺服器直接開戰。</p>
+        <div class="ui-panel p-3.5">
+          <div class="font-medium ui-text-accent">Q4：如何與好友線上 1v1 對戰？</div>
+          <p class="ui-text-secondary mt-1 leading-relaxed">在大廳將對戰模式切換為「線上好友」，選好出戰陣營後按「建立房間」，將 4 位數房號或邀請連結傳給好友即可直接連線開戰。</p>
         </div>
       </div>
     `;
 
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" data-close-backdrop="1">
-        <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full mobile-modal-box max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-amber-500/25 flex items-center justify-between bg-[#1b2230]">
+      <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4" data-close-backdrop="1">
+        <div class="ui-modal-box max-w-3xl w-full mobile-modal-box max-h-[86vh] flex flex-col overflow-hidden">
+          <div class="px-5 py-3.5 border-b ui-divider flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <h2 class="font-serif-tc text-xl font-bold text-amber-300">🎓 規則教學與 FAQ</h2>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/30">v4.0</span>
+              ${uiIcon('book', 'ui-ico ui-text-accent')}
+              <h2 class="font-serif-tc text-lg font-semibold ui-text-primary">規則教學與常見問題</h2>
             </div>
-            <button type="button" data-close-modal="1" class="mobile-modal-close text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 flex items-center justify-center">✕</button>
+            <button type="button" data-close-modal="1" class="mobile-modal-close ui-btn ui-btn-sm ui-btn-ghost" aria-label="關閉">${uiIcon('x')}</button>
           </div>
-          <div class="px-5 py-2.5 bg-[#101520] border-b border-slate-800 flex gap-2">
-            <button type="button" data-guide-tab="TUTORIAL" class="px-4 py-1.5 rounded-lg text-xs font-bold border transition ${isTut ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'}">
-              📖 遊戲教學與完整規則
+          <div class="px-5 py-2.5 border-b ui-divider flex gap-2">
+            <button type="button" data-guide-tab="TUTORIAL" class="ui-btn ui-btn-sm ${isTut ? 'ui-btn-primary' : ''}">
+              ${uiIcon('book', 'ui-ico ui-ico-sm')}
+              <span>遊戲教學與規則</span>
             </button>
-            <button type="button" data-guide-tab="FAQ" class="px-4 py-1.5 rounded-lg text-xs font-bold border transition ${!isTut ? 'bg-indigo-500 text-white border-indigo-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'}">
-              ❓ 常見問題 FAQ
+            <button type="button" data-guide-tab="FAQ" class="ui-btn ui-btn-sm ${!isTut ? 'ui-btn-primary' : ''}">
+              ${uiIcon('help', 'ui-ico ui-ico-sm')}
+              <span>常見問題 FAQ</span>
             </button>
           </div>
           <div class="p-5 overflow-y-auto">${isTut ? tutorialHtml : faqHtml}</div>
-          <div class="px-5 py-3 border-t border-slate-800 bg-[#11151e] flex justify-end">
-            <button type="button" data-close-modal="1" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-sm">開始征戰</button>
+          <div class="px-5 py-3 border-t ui-divider flex justify-end">
+            <button type="button" data-close-modal="1" class="ui-btn ui-btn-primary">開始征戰</button>
           </div>
         </div>
       </div>
@@ -1683,12 +1510,12 @@
 
   function getDiscardBadgeMeta(category) {
     if (category === 'DEAD') {
-      return { cls: 'bg-rose-950/90 text-rose-200 border-rose-500/45', defaultLabel: '陣亡武將', dotCls: 'bg-rose-400' };
+      return { cls: 'seal-danger', defaultLabel: '陣亡武將', dotCls: 'bg-[var(--sem-neg)]' };
     }
     if (category === 'TACTIC') {
-      return { cls: 'bg-sky-950/90 text-sky-200 border-sky-500/45', defaultLabel: '計策施放', dotCls: 'bg-sky-400' };
+      return { cls: 'kw-guard', defaultLabel: '計策施放', dotCls: 'bg-[var(--sem-armor)]' };
     }
-    return { cls: 'bg-purple-950/90 text-purple-200 border-purple-500/45', defaultLabel: '棄置／爆牌', dotCls: 'bg-purple-400' };
+    return { cls: '', defaultLabel: '棄置／爆牌', dotCls: 'bg-[var(--text-muted)]' };
   }
 
   function openGraveyardModal(pIdx, filter = 'ALL') {
@@ -1710,43 +1537,41 @@
       : allDesc.filter(c => getDiscardCategory(c) === validFilter);
 
     const tabsHtml = ['ALL', 'DEAD', 'TACTIC', 'DISCARD'].map(catId => {
-      const meta = (DISCARD_CATEGORIES && DISCARD_CATEGORIES[catId]) || { id: catId, label: catId, icon: '' };
+      const meta = (DISCARD_CATEGORIES && DISCARD_CATEGORIES[catId]) || { id: catId, label: catId, iconName: 'layers' };
       const active = validFilter === catId;
       return `
         <button type="button" data-graveyard-filter="${catId}"
-          class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1 ${active
-            ? 'bg-amber-500/25 border-amber-400 text-amber-200 shadow-sm'
-            : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'}">
-          <span>${meta.icon}</span>
+          class="ui-btn ui-btn-sm ${active ? 'ui-btn-active' : ''}">
+          ${uiIcon(meta.iconName || 'layers', 'ui-ico ui-ico-sm')}
           <span>${meta.label}</span>
-          <span class="px-1.5 py-0.2 rounded-full text-[10px] ${active ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-slate-300'}">${counts[catId]}</span>
+          <span class="num text-[11px] ui-text-muted">${counts[catId]}</span>
         </button>
       `;
     }).join('');
 
     const items = filtered.length === 0
-      ? `<p class="text-slate-400 text-sm py-10 text-center">${p.graveyard.length === 0 ? '棄牌堆目前空無一物。' : '此分類下尚無卡牌。'}</p>`
-      : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      ? `<p class="ui-text-muted text-sm py-10 text-center">${p.graveyard.length === 0 ? '棄牌堆目前空無一物' : '此分類下尚無卡牌'}</p>`
+      : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         ${filtered.map(c => {
           const f = FACTIONS[c.faction] || FACTIONS.NEU;
           const cat = getDiscardCategory(c);
           const badge = getDiscardBadgeMeta(cat);
           const reasonLabel = c.discardReason || badge.defaultLabel;
           return `
-            <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-700/70 flex items-start gap-3">
-              <div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-xl shrink-0">${c.icon || '🃏'}</div>
+            <div class="ui-panel p-3 flex items-start gap-3">
+              ${renderCardSeal(c, 'lg')}
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-bold text-slate-100 text-sm">${escapeHtml(c.name)}</span>
-                  <span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
-                  ${c.type === 'GENERAL' ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200">⚔️${c.baseAtk || 0}/❤️${c.baseHp || 0}</span>` : ''}
-                  <span class="text-xs text-amber-300 ml-auto font-bold">${c.cost} 糧</span>
+                  <span class="font-serif-tc font-medium ui-text-primary text-sm">${escapeHtml(c.name)}</span>
+                  <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
+                  ${c.type === 'GENERAL' ? `<span class="seal-stamp num">${c.baseAtk || 0}/${c.baseHp || 0}</span>` : ''}
+                  <span class="text-xs ui-text-accent ml-auto num">${c.cost} 糧</span>
                 </div>
                 <div class="flex items-center gap-1.5 flex-wrap mt-1">
-                  <span class="text-[10px] px-1.5 py-0.5 rounded border font-semibold ${badge.cls}">${escapeHtml(reasonLabel)}</span>
-                  ${c.discardRound ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-400 border border-slate-700/60">第 ${c.discardRound} 大回合</span>` : ''}
+                  <span class="seal-stamp ${badge.cls}">${escapeHtml(reasonLabel)}</span>
+                  ${c.discardRound ? `<span class="seal-stamp num">第 ${c.discardRound} 回合</span>` : ''}
                 </div>
-                <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">${escapeHtml(c.text)}</p>
+                <p class="text-xs ui-text-secondary mt-1.5 leading-relaxed">${escapeHtml(c.text)}</p>
               </div>
             </div>
           `;
@@ -1754,16 +1579,16 @@
       </div>`;
 
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" data-close-backdrop="1">
-        <div class="bg-[#141923] gold-border rounded-2xl max-w-2xl w-full mobile-modal-box max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-amber-500/25 flex items-center justify-between bg-[#1b2230]">
+      <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4" data-close-backdrop="1">
+        <div class="ui-modal-box max-w-2xl w-full mobile-modal-box max-h-[82vh] flex flex-col overflow-hidden">
+          <div class="px-5 py-3.5 border-b ui-divider flex items-center justify-between">
             <div>
-              <h2 class="font-serif-tc text-lg font-bold text-amber-300">🪦 ${escapeHtml(p.name)} 的棄牌堆（共 ${p.graveyard.length} 張）</h2>
-              <p class="text-[11px] text-slate-400 mt-0.5">收錄陣亡武將、已施放計策與被棄置／爆牌之卡牌（最新在最前）</p>
+              <h2 class="font-serif-tc text-lg font-semibold ui-text-primary">${escapeHtml(p.name)} 棄牌堆（<span class="num">${p.graveyard.length}</span> 張）</h2>
+              <p class="text-xs ui-text-muted mt-0.5">收錄陣亡武將、已施放計策與棄置爆牌（最新在最前）</p>
             </div>
-            <button type="button" data-close-modal="1" class="mobile-modal-close text-slate-400 hover:text-white px-2 py-1 rounded">✕</button>
+            <button type="button" data-close-modal="1" class="mobile-modal-close ui-btn ui-btn-sm ui-btn-ghost" aria-label="關閉">${uiIcon('x')}</button>
           </div>
-          <div class="px-4 py-2.5 border-b border-slate-800/90 bg-[#151b27] flex items-center gap-1.5 flex-wrap">
+          <div class="px-4 py-2.5 border-b ui-divider flex items-center gap-2 flex-wrap">
             ${tabsHtml}
           </div>
           <div class="p-4 overflow-y-auto">${items}</div>
@@ -1801,37 +1626,38 @@
     ];
     const setTabs = [
       { id: 'ALL', label: '全部版本' },
-      { id: 'BASIC', label: '🌱 基本版' },
-      { id: 'EXPANSION', label: '✨ 擴展版' }
+      { id: 'BASIC', label: '基本版' },
+      { id: 'EXPANSION', label: '擴展版' }
     ];
     const typeTabs = [
       { id: 'ALL', label: '全部類型' },
-      { id: 'GENERAL', label: '⚔️ 武將' },
-      { id: 'TACTIC', label: '📜 謀略' }
+      { id: 'GENERAL', label: '武將' },
+      { id: 'TACTIC', label: '謀略' }
     ];
 
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
-        <div class="bg-[#141923] gold-border rounded-2xl max-w-5xl w-full mobile-modal-box max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-2 bg-[#1b2230]">
+      <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
+        <div class="ui-modal-box max-w-5xl w-full mobile-modal-box max-h-[88vh] flex flex-col overflow-hidden">
+          <div class="px-5 py-3.5 border-b ui-divider flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
-              <h2 class="font-serif-tc text-lg sm:text-xl font-bold text-amber-300">📚 全卡牌圖鑑</h2>
-              <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40">顯示 ${allCards.length} 張</span>
+              ${uiIcon('book', 'ui-ico ui-text-accent')}
+              <h2 class="font-serif-tc text-lg font-semibold ui-text-primary">全卡牌圖鑑</h2>
+              <span class="seal-stamp num">${allCards.length} 張</span>
             </div>
-            <button type="button" data-close-modal="1" class="mobile-modal-close text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 flex items-center justify-center">✕</button>
+            <button type="button" data-close-modal="1" class="mobile-modal-close ui-btn ui-btn-sm ui-btn-ghost" aria-label="關閉">${uiIcon('x')}</button>
           </div>
-          <div class="px-5 py-3 bg-[#101520] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="px-5 py-3 border-b ui-divider flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap gap-1.5">
               ${facTabs.map(t => `
-                <button type="button" data-comp-faction="${t.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${fac === t.id ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'}">${t.label}</button>
+                <button type="button" data-comp-faction="${t.id}" class="ui-btn ui-btn-sm ${fac === t.id ? 'ui-btn-primary' : ''}">${t.label}</button>
               `).join('')}
             </div>
             <div class="flex gap-1.5 flex-wrap">
               ${setTabs.map(s => `
-                <button type="button" data-comp-set="${s.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${cSet === s.id ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}">${s.label}</button>
+                <button type="button" data-comp-set="${s.id}" class="ui-btn ui-btn-sm ${cSet === s.id ? 'ui-btn-active' : ''}">${s.label}</button>
               `).join('')}
               ${typeTabs.map(t => `
-                <button type="button" data-comp-type="${t.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${typ === t.id ? 'bg-indigo-500 text-white border-indigo-300' : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'}">${t.label}</button>
+                <button type="button" data-comp-type="${t.id}" class="ui-btn ui-btn-sm ${typ === t.id ? 'ui-btn-active' : ''}">${t.label}</button>
               `).join('')}
             </div>
           </div>
@@ -1839,35 +1665,35 @@
             ${allCards.map(c => {
               const f = FACTIONS[c.faction] || FACTIONS.NEU;
               return `
-                <div class="p-3 rounded-xl bg-[#181f2d] border border-slate-700/80 flex flex-col justify-between gap-2">
+                <div class="ui-panel p-3.5 flex flex-col justify-between gap-2">
                   <div>
                     <div class="flex items-center justify-between gap-2">
                       <div class="flex items-center gap-2 min-w-0">
-                        <span class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-base shrink-0">${c.icon}</span>
+                        ${renderCardSeal(c)}
                         <div class="min-w-0">
                           <div class="flex items-center gap-1.5">
-                            <span class="hand-card-name font-serif-tc font-bold text-sm text-amber-50 truncate">${escapeHtml(c.name)}</span>
-                            ${c.token ? `<span class="text-[9px] px-1 py-0.5 rounded bg-slate-700 text-slate-300">衍生</span>` : ''}
+                            <span class="hand-card-name font-serif-tc font-semibold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
+                            ${c.token ? `<span class="seal-stamp">衍生</span>` : ''}
                           </div>
-                          <div class="flex items-center gap-1 mt-0.5">
-                            <span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
-                            <span class="text-[10px] text-slate-400">${c.type === 'GENERAL' ? '武將' : '謀略'}</span>
+                          <div class="flex items-center gap-1.5 mt-0.5">
+                            <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
+                            <span class="text-[11px] ui-text-muted">${c.type === 'GENERAL' ? '武將' : '謀略'}</span>
                           </div>
                         </div>
                       </div>
-                      <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-black shrink-0">${c.cost} 糧</span>
+                      <span class="seal-stamp seal-accent num shrink-0">${c.cost} 糧</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5 mt-2">
                       ${c.type === 'GENERAL' ? `
-                        <span class="text-[11px] font-extrabold text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded">⚔️ ${c.atk}</span>
-                        <span class="text-[11px] font-extrabold text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded">❤️ ${c.hp}</span>
-                        ${c.armor ? `<span class="text-[11px] font-extrabold text-sky-300 bg-sky-500/15 px-1.5 py-0.5 rounded">🛡️ ${c.armor}</span>` : ''}
+                        <span class="seal-stamp num">${uiIcon('swords', 'ui-ico ui-ico-sm mr-1')} ${c.atk}</span>
+                        <span class="seal-stamp num">${uiIcon('heart', 'ui-ico ui-ico-sm mr-1')} ${c.hp}</span>
+                        ${c.armor ? `<span class="seal-stamp num">${uiIcon('shield', 'ui-ico ui-ico-sm mr-1')} ${c.armor}</span>` : ''}
                       ` : ''}
-                      ${c.campaignModLabel ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/70">⚒️ ${escapeHtml(c.campaignModLabel)}</span>` : ''}
+                      ${c.campaignModLabel ? `<span class="seal-stamp seal-accent">${escapeHtml(c.campaignModLabel)}</span>` : ''}
                       ${(c.keywords || []).map(keywordBadgeHtml).join('')}
                     </div>
-                    <p class="text-xs text-slate-200 mt-2 leading-relaxed">${escapeHtml(c.text)}</p>
-                    ${c.type === 'TACTIC' && c.flavor ? `<p class="text-[11px] italic text-amber-300/75 mt-1">${escapeHtml(c.flavor)}</p>` : ''}
+                    <p class="text-xs ui-text-secondary mt-2 leading-relaxed">${escapeHtml(c.text)}</p>
+                    ${c.type === 'TACTIC' && c.flavor ? `<p class="text-[11px] ui-text-muted mt-1">${escapeHtml(c.flavor)}</p>` : ''}
                   </div>
                 </div>
               `;
@@ -1900,10 +1726,10 @@
     const displayText = cardOrUnit.text || def.text || '';
 
     const effectsHtml = isUnit && cardOrUnit.effects && cardOrUnit.effects.length > 0
-      ? `<div class="pt-2 border-t border-slate-800">
-           <div class="text-[11px] font-bold text-amber-300 mb-1">目前狀態效果</div>
+      ? `<div class="pt-3 border-t ui-divider">
+           <div class="text-xs font-medium ui-text-accent mb-1.5">目前狀態效果</div>
            <div class="flex flex-wrap gap-1.5">
-             ${cardOrUnit.effects.map(e => `<span class="px-2 py-0.5 rounded text-[11px] bg-slate-800 border border-slate-600 text-slate-200">${escapeHtml(e.label || e.type)} (${e.turns || Math.ceil((e.halfTurns || 1) / 2)}回合)</span>`).join('')}
+             ${cardOrUnit.effects.map(e => `<span class="seal-stamp">${escapeHtml(e.label || e.type)} (${e.turns || Math.ceil((e.halfTurns || 1) / 2)}回合)</span>`).join('')}
            </div>
          </div>`
       : '';
@@ -1911,40 +1737,40 @@
     const root = document.getElementById('modal-root');
     if (!root) return;
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" data-close-backdrop="1">
-        <div class="bg-[#141925] gold-border rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3.5">
+      <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4" data-close-backdrop="1">
+        <div class="ui-modal-box max-w-md w-full p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-11 h-11 rounded-xl bg-slate-800 border border-amber-500/40 flex items-center justify-center text-2xl shrink-0">${def.icon || cardOrUnit.icon || '🃏'}</div>
+            <div class="flex items-center gap-3 min-w-0">
+              ${renderCardSeal({ ...def, ...cardOrUnit }, 'lg')}
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="font-serif-tc text-xl font-black text-amber-100">${escapeHtml(def.name || cardOrUnit.name)}</h3>
-                  <span class="text-[11px] px-2 py-0.5 rounded-full border ${f.badgeBg}">${f.name}陣營</span>
-                  <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black">${costVal} 糧</span>
+                  <h3 class="font-serif-tc text-xl font-semibold ui-text-primary">${escapeHtml(def.name || cardOrUnit.name)}</h3>
+                  <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
+                  <span class="seal-stamp seal-accent num">${costVal} 糧</span>
                 </div>
-                <div class="text-xs text-slate-400 mt-0.5">${def.type === 'GENERAL' ? '武將牌' : '謀略牌'}${def.skillName ? ` • 【${escapeHtml(def.skillName)}】` : ''}${ownerLabel ? ` • ${escapeHtml(ownerLabel)}` : ''}</div>
+                <div class="text-xs ui-text-muted mt-0.5">${def.type === 'GENERAL' ? '武將牌' : '謀略牌'}${def.skillName ? `・【${escapeHtml(def.skillName)}】` : ''}${ownerLabel ? `・${escapeHtml(ownerLabel)}` : ''}</div>
               </div>
             </div>
-            <button type="button" data-close-modal="1" class="mobile-modal-close px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">✕</button>
+            <button type="button" data-close-modal="1" class="mobile-modal-close ui-btn ui-btn-sm ui-btn-ghost" aria-label="關閉">${uiIcon('x')}</button>
           </div>
 
           ${def.type === 'GENERAL' ? `
             <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30"><div class="text-[10px] text-amber-200/80">攻擊力</div><div class="text-base font-black text-amber-300">⚔️ ${atkVal}</div></div>
-              <div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30"><div class="text-[10px] text-emerald-200/80">生命值</div><div class="text-base font-black text-emerald-300">❤️ ${hpText}</div></div>
-              <div class="p-2 rounded-xl bg-sky-500/10 border border-sky-500/30"><div class="text-[10px] text-sky-200/80">護甲</div><div class="text-base font-black text-sky-300">🛡️ ${armorVal}</div></div>
+              <div class="ui-panel-soft p-2.5"><div class="text-[11px] ui-text-muted">攻擊力</div><div class="text-base font-semibold ui-text-accent num mt-0.5">${atkVal}</div></div>
+              <div class="ui-panel-soft p-2.5"><div class="text-[11px] ui-text-muted">生命值</div><div class="text-base font-semibold ui-text-pos num mt-0.5">${hpText}</div></div>
+              <div class="ui-panel-soft p-2.5"><div class="text-[11px] ui-text-muted">護甲</div><div class="text-base font-semibold text-[var(--sem-armor)] num mt-0.5">${armorVal}</div></div>
             </div>
           ` : ''}
 
           ${kws.length > 0 ? `<div class="flex flex-wrap gap-1.5">${kws.map(keywordBadgeHtml).join('')}</div>` : ''}
 
-          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-slate-100 leading-relaxed">
+          <div class="ui-panel-soft p-3.5 text-sm ui-text-primary leading-relaxed">
             ${escapeHtml(displayText)}
           </div>
-          ${def.flavor ? `<p class="text-xs italic text-amber-300/80 px-1">${escapeHtml(def.flavor)}</p>` : ''}
+          ${def.flavor ? `<p class="text-xs ui-text-muted px-1">${escapeHtml(def.flavor)}</p>` : ''}
           ${effectsHtml}
-          <div class="pt-2 border-t border-slate-800 flex justify-end">
-            <button type="button" data-close-modal="1" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600">關閉</button>
+          <div class="pt-2 border-t ui-divider flex justify-end">
+            <button type="button" data-close-modal="1" class="ui-btn ui-btn-sm">關閉</button>
           </div>
         </div>
       </div>
@@ -1961,63 +1787,63 @@
     const items = Shop.SHOP_CATALOG.filter(it => UI.shopTab === 'ALL' || it.category === UI.shopTab);
 
     root.innerHTML = `
-      <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
-        <div class="woodblock-panel mobile-modal-box rounded-2xl max-w-4xl w-full max-h-[90dvh] flex flex-col overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-2 bg-[#141820]">
+      <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
+        <div class="ui-modal-box mobile-modal-box max-w-4xl w-full max-h-[90dvh] flex flex-col overflow-hidden">
+          <div class="px-5 py-3.5 border-b ui-divider flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="font-serif-tc text-xl font-black text-amber-300">🏯 軍需藏寶閣（外觀商店）</h2>
-              <p class="text-[11px] text-slate-400">對戰勝敗、每日首勝與北伐結算皆可累積銅錢，絕不販售影響 1v1 平衡之數值道具</p>
+              <h2 class="font-serif-tc text-lg font-semibold ui-text-primary">軍需藏寶閣</h2>
+              <p class="text-xs ui-text-muted mt-0.5">對戰勝敗、每日首勝與北伐結算皆可累積銅錢，僅售外觀藏品</p>
             </div>
-            <div class="flex items-center gap-2.5">
-              <span class="px-3 py-1 rounded-lg bg-[#251f14] border border-amber-500/60 text-amber-200 text-sm font-black">🪙 ${coins} 銅錢</span>
-              <button type="button" data-close-modal="1" class="mobile-modal-close px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold">✕</button>
+            <div class="flex items-center gap-2">
+              <span class="ui-chip num">${uiIcon('coins', 'ui-ico ui-ico-sm ui-text-accent')}<span>${coins} 銅錢</span></span>
+              <button type="button" data-close-modal="1" class="mobile-modal-close ui-btn ui-btn-sm ui-btn-ghost" aria-label="關閉">${uiIcon('x')}</button>
             </div>
           </div>
 
           ${deal ? `
-            <div class="px-5 py-2.5 bg-[#241a10] border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
+            <div class="px-5 py-2.5 bg-[var(--accent-soft)] border-b ui-divider flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 text-xs">
-                <span class="woodblock-seal">今日 8 折特惠</span>
-                <span class="font-bold text-amber-200">${escapeHtml(deal.item.name)}</span>
-                <span class="text-slate-400 line-through">${deal.item.price}</span>
-                <span class="font-black text-amber-300">🪙 ${deal.salePrice}</span>
+                <span class="seal-stamp seal-accent">今日八折</span>
+                <span class="font-medium ui-text-primary">${escapeHtml(deal.item.name)}</span>
+                <span class="ui-text-muted line-through num">${deal.item.price}</span>
+                <span class="font-semibold ui-text-accent num">${deal.salePrice} 銅錢</span>
               </div>
-              <button type="button" data-meta-shop-buy="${deal.item.id}" ${coins < deal.salePrice ? 'disabled' : ''} class="px-3 py-1 rounded-lg text-xs font-bold ${coins >= deal.salePrice ? 'woodblock-btn-primary' : 'bg-slate-800 text-slate-500'}">
-                ${coins >= deal.salePrice ? `立即特惠購入 🪙 ${deal.salePrice}` : '銅錢不足'}
+              <button type="button" data-meta-shop-buy="${deal.item.id}" ${coins < deal.salePrice ? 'disabled' : ''} class="ui-btn ui-btn-sm ${coins >= deal.salePrice ? 'ui-btn-primary' : ''}">
+                ${coins >= deal.salePrice ? `購入 ${deal.salePrice}` : '銅錢不足'}
               </button>
             </div>
           ` : ''}
 
-          <div class="px-4 sm:px-5 py-2 bg-[#12161e] border-b border-slate-800 flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-1.5">
+          <div class="px-4 sm:px-5 py-2.5 border-b ui-divider flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-2">
             ${SHOP_TABS.map(t => `
-              <button type="button" data-shop-tab="${t.id}" class="shrink-0 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold transition ${UI.shopTab === t.id ? 'woodblock-btn-primary' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'}">${t.label}</button>
+              <button type="button" data-shop-tab="${t.id}" class="ui-btn ui-btn-sm shrink-0 ${UI.shopTab === t.id ? 'ui-btn-primary' : ''}">${t.label}</button>
             `).join('')}
           </div>
 
-          <div class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-[#11141a]">
+          <div class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             ${items.map(it => {
               const owned = Shop.isOwned(prof, it);
               const equipped = Shop.isEquipped(prof, it);
               const price = Shop.getItemPrice(prof, it);
               const isDeal = deal && deal.item.id === it.id;
               return `
-                <div class="p-3.5 rounded-xl woodblock-card flex flex-col justify-between gap-3">
+                <div class="ui-panel p-3.5 flex flex-col justify-between gap-3">
                   <div class="flex gap-3 items-start">
-                    <div class="w-12 h-16 rounded-lg border shrink-0 flex items-center justify-center text-base font-serif-tc ${it.previewClass}">印</div>
+                    <div class="w-12 h-16 rounded-md border shrink-0 flex items-center justify-center text-base font-serif-tc ${it.previewClass}">印</div>
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="font-bold text-sm text-amber-100 truncate">${escapeHtml(it.name)}</span>
-                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">${SHOP_RARITY_LABELS[it.rarity] || it.rarity}</span>
+                        <span class="font-medium text-sm ui-text-primary truncate">${escapeHtml(it.name)}</span>
+                        <span class="seal-stamp">${SHOP_RARITY_LABELS[it.rarity] || it.rarity}</span>
                       </div>
-                      <p class="text-[11px] text-slate-400 mt-1 leading-snug">${escapeHtml(it.desc)}</p>
+                      <p class="text-xs ui-text-muted mt-1 leading-snug">${escapeHtml(it.desc)}</p>
                     </div>
                   </div>
                   <div>
                     ${equipped
-                      ? '<div class="w-full py-1.5 text-center rounded-lg bg-emerald-950 border border-emerald-500/60 text-emerald-200 text-xs font-bold">✓ 裝備中</div>'
+                      ? '<div class="ui-btn ui-btn-sm w-full ui-btn-active cursor-default">裝備中</div>'
                       : owned
-                        ? `<button type="button" data-meta-shop-equip="${it.id}" class="w-full py-1.5 rounded-lg woodblock-btn-primary text-xs">裝備外觀</button>`
-                        : `<button type="button" data-meta-shop-buy="${it.id}" ${coins < price ? 'disabled' : ''} class="w-full py-1.5 rounded-lg text-xs font-bold ${coins >= price ? 'woodblock-btn-primary' : 'bg-slate-800 text-slate-500'}">${coins >= price ? `🪙 ${price}${isDeal ? '（8折）' : ''} 購買` : `🪙 ${price}（銅錢不足）`}</button>`}
+                        ? `<button type="button" data-meta-shop-equip="${it.id}" class="ui-btn ui-btn-sm ui-btn-primary w-full">裝備外觀</button>`
+                        : `<button type="button" data-meta-shop-buy="${it.id}" ${coins < price ? 'disabled' : ''} class="ui-btn ui-btn-sm w-full ${coins >= price ? 'ui-btn-primary' : ''}">${coins >= price ? `${price} 銅錢${isDeal ? '（八折）' : ''} 購買` : `${price} 銅錢（不足）`}</button>`}
                   </div>
                 </div>
               `;
@@ -2039,17 +1865,15 @@
       const isCustom = Boolean(customDecks[fid]);
       return `
         <button type="button" data-pick-faction="${targetKey}:${fid}"
-          class="text-left p-3.5 rounded-xl border transition-all ${isSel
-            ? 'bg-slate-800/95 border-amber-400 ring-2 ring-amber-400/35 shadow-lg'
-            : 'bg-slate-900/75 border-slate-700/70 hover:border-slate-500'}">
+          class="ui-pick-card ${isSel ? 'is-selected' : ''}">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-serif-tc font-bold text-base text-amber-100">${f.title}</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full border ${f.badgeBg}">${f.name}陣營</span>
+            <span class="font-serif-tc font-semibold text-sm ui-text-primary">${f.title}</span>
+            <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
           </div>
-          <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">${f.desc}</p>
-          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-            <span>${isCustom ? '✨ 自訂卡組' : '標準預組'} (${deckCount}張)</span>
-            ${isSel ? '<span class="text-amber-300 font-semibold">✓ 已選擇</span>' : ''}
+          <p class="text-xs ui-text-secondary mt-1.5 leading-snug line-clamp-2">${f.desc}</p>
+          <div class="mt-2 flex items-center justify-between text-[11px] ui-text-muted">
+            <span>${isCustom ? '自訂卡組' : '標準預組'}（<span class="num">${deckCount}</span> 張）</span>
+            ${isSel ? `<span class="ui-text-accent font-medium flex items-center gap-1">${uiIcon('check', 'ui-ico ui-ico-sm')}已選</span>` : ''}
           </div>
         </button>
       `;
@@ -2062,183 +1886,176 @@
     const activeRec = UI.selectedRecommendedFaction && RECOMMENDED_DECKS[UI.selectedRecommendedFaction];
 
     return `
-      <div class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
-        <div class="w-full max-w-4xl bg-[#131822]/92 ink-surface gold-border rounded-2xl shadow-2xl overflow-hidden">
-          <div class="relative px-6 py-7 sm:py-9 text-center border-b border-amber-500/25 lobby-ink-hero">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium mb-3">
-              <span>完整規則 v4.0</span>
-              <span>•</span>
-              <span>1v1 策略卡牌對戰</span>
+      <div class="flex-1 flex flex-col items-center justify-center p-3 sm:p-5">
+        <div class="w-full max-w-[1160px] ui-shell overflow-hidden shadow-2xl">
+          <!-- 頂部靜謐工具列 -->
+          <div class="px-5 py-3.5 border-b ui-divider flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-baseline gap-3 min-w-0">
+              <h1 class="font-serif-tc text-2xl sm:text-[28px] font-semibold ui-text-primary tracking-tight">三國・謀定天下</h1>
+              <span class="hidden md:inline text-xs ui-text-secondary">五格排陣護衛，糧倉調度定乾坤的 1v1 策略卡牌對戰</span>
             </div>
-            <h1 class="font-serif-tc ink-title-text text-3xl sm:text-5xl font-black tracking-wider text-amber-300">
-              三國・謀定天下
-            </h1>
-            <p class="text-slate-300 text-sm sm:text-base mt-2 max-w-xl mx-auto">
-              五格排陣相鄰護衛，糧倉調度定乾坤。蜀、魏、吳、群雙陣營合縱連橫，運籌帷幄逐鹿中原。
-            </p>
-            <div class="mt-4 inline-flex flex-wrap items-center justify-center gap-2 text-xs bg-slate-950/70 px-3.5 py-1.5 rounded-full border border-slate-700/80">
-              <span class="text-red-300 font-bold">蜀</span>
-              <span class="text-blue-300 font-bold">魏</span>
-              <span class="text-emerald-300 font-bold">吳</span>
-              <span class="text-purple-300 font-bold">群</span>
-              <span class="text-slate-300">• 陣營精銳兵種 • 北伐征途 • 成就外觀藏館 • 糧草擴容至10</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-action="open-deckbuilder" class="ui-btn ui-btn-sm">${uiIcon('cards', 'ui-ico ui-ico-sm')}<span>組牌工坊</span></button>
+              <button type="button" data-action="open-compendium" class="ui-btn ui-btn-sm">${uiIcon('book', 'ui-ico ui-ico-sm')}<span>圖鑑</span></button>
+              <button type="button" data-action="open-profile" class="ui-btn ui-btn-sm">${uiIcon('trophy', 'ui-ico ui-ico-sm')}<span>成就</span>${Profile ? `<span class="num text-[11px] ui-text-muted">${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length}</span>` : ''}</button>
+              <button type="button" data-action="open-shop" class="ui-btn ui-btn-sm">${uiIcon('store', 'ui-ico ui-ico-sm')}<span>藏寶閣</span><span class="num text-[11px] ui-text-accent">${walletCoins}</span></button>
+              <button type="button" data-action="open-guide" class="ui-btn ui-btn-sm">${uiIcon('help', 'ui-ico ui-ico-sm')}<span>規則</span></button>
+              <button type="button" data-action="toggle-theme" class="ui-btn ui-btn-sm">${uiIcon(UI.theme === 'dark' ? 'moon' : 'sun', 'ui-ico ui-ico-sm')}<span>${UI.theme === 'dark' ? '深墨' : '宣紙'}</span></button>
+              <button type="button" data-action="toggle-mute" class="ui-btn ui-btn-sm" aria-label="${Sound.muted ? '開啟音效' : '靜音'}">${uiIcon(Sound.muted ? 'mute' : 'volume', 'ui-ico ui-ico-sm')}</button>
             </div>
           </div>
 
-          <div class="p-5 sm:p-6 space-y-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-amber-300/90 uppercase tracking-wider mb-2">對戰模式</label>
-                <div class="grid grid-cols-3 gap-2">
-                  <button type="button" data-set-mode="AI" class="py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition ${UI.lobbyMode === 'AI' ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'}">🤖 單人 AI</button>
-                  <button type="button" data-set-mode="HOTSEAT" class="py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition ${UI.lobbyMode === 'HOTSEAT' ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'}">⚔️ 同屏 1v1</button>
-                  <button type="button" data-set-mode="ONLINE" class="py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition ${UI.lobbyMode === 'ONLINE' ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'}">🌐 線上好友</button>
+          <div class="p-4 sm:p-5 space-y-4">
+            <!-- 對戰參數列 -->
+            <div class="ui-panel p-3.5 space-y-3">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <div class="text-xs font-medium ui-text-secondary mb-2">對戰模式</div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-set-mode="AI" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'AI' ? 'ui-btn-active' : ''}">${uiIcon('cpu', 'ui-ico ui-ico-sm')}<span>單人 AI</span></button>
+                    <button type="button" data-set-mode="HOTSEAT" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'HOTSEAT' ? 'ui-btn-active' : ''}">${uiIcon('users', 'ui-ico ui-ico-sm')}<span>同屏 1v1</span></button>
+                    <button type="button" data-set-mode="ONLINE" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'ONLINE' ? 'ui-btn-active' : ''}">${uiIcon('globe', 'ui-ico ui-ico-sm')}<span>線上好友</span></button>
+                  </div>
+                </div>
+                <div>
+                  <div class="text-xs font-medium ui-text-secondary mb-2">先後手順序${UI.lobbyMode === 'ONLINE' ? '（由房主決定）' : ''}</div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-set-first="RANDOM" class="ui-btn ui-btn-sm ${UI.firstChoice === 'RANDOM' ? 'ui-btn-active' : ''}">${uiIcon('shuffle', 'ui-ico ui-ico-sm')}<span>隨機</span></button>
+                    <button type="button" data-set-first="P0" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P0' ? 'ui-btn-active' : ''}">${UI.lobbyMode === 'AI' ? '我方先手' : UI.lobbyMode === 'ONLINE' ? '房主先手' : '玩家一先'}</button>
+                    <button type="button" data-set-first="P1" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P1' ? 'ui-btn-active' : ''}">${UI.lobbyMode === 'AI' ? 'AI 先手' : UI.lobbyMode === 'ONLINE' ? '客軍先手' : '玩家二先'}</button>
+                  </div>
                 </div>
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-amber-300/90 uppercase tracking-wider mb-2">先後手順序${UI.lobbyMode === 'ONLINE' ? '（由房主決定）' : ''}</label>
-                <div class="grid grid-cols-3 gap-2">
-                  <button type="button" data-set-first="RANDOM" class="py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition ${UI.firstChoice === 'RANDOM' ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300'}">🎲 隨機</button>
-                  <button type="button" data-set-first="P0" class="py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition ${UI.firstChoice === 'P0' ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300'}">${UI.lobbyMode === 'AI' ? '我方先手' : UI.lobbyMode === 'ONLINE' ? '房主先手' : '玩家一先'}</button>
-                  <button type="button" data-set-first="P1" class="py-2.5 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition ${UI.firstChoice === 'P1' ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-300'}">${UI.lobbyMode === 'AI' ? 'AI 先手' : UI.lobbyMode === 'ONLINE' ? '客軍先手' : '玩家二先'}</button>
+
+              ${UI.lobbyMode === 'AI' ? `
+                <div class="pt-3 border-t ui-divider flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-medium ui-text-secondary mr-1">AI 難度</span>
+                    ${Object.values(AI_DIFFICULTIES).map(d => `
+                      <button type="button" data-set-ai-diff="${d.id}" class="ui-btn ui-btn-sm ${UI.aiDifficulty === d.id ? 'ui-btn-active' : ''}">${d.name}</button>
+                    `).join('')}
+                    <span class="text-xs ui-text-muted ml-1 hidden xl:inline">${curDiff.desc}</span>
+                  </div>
+                  <button type="button" data-toggle-ai-basic="1" class="ui-btn ui-btn-sm ${UI.aiBasicOnly ? 'ui-btn-active' : ''}">
+                    ${uiIcon(UI.aiBasicOnly ? 'check' : 'layers', 'ui-ico ui-ico-sm')}
+                    <span>僅用基本版卡牌對戰</span>
+                  </button>
                 </div>
-              </div>
+              ` : ''}
             </div>
 
-            ${UI.lobbyMode === 'AI' ? `
-              <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-700/80 space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs font-semibold text-amber-300/90 uppercase tracking-wider">🧠 AI 難度等級</span>
-                  <span class="text-xs text-slate-300">${curDiff.desc}</span>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  ${Object.values(AI_DIFFICULTIES).map(d => `
-                    <button type="button" data-set-ai-diff="${d.id}"
-                      class="py-2 px-2.5 rounded-xl border text-xs font-bold transition ${UI.aiDifficulty === d.id
-                        ? 'bg-indigo-500/25 border-indigo-400 text-indigo-100 ring-1 ring-indigo-400/50'
-                        : 'bg-slate-950/70 border-slate-700 text-slate-300 hover:border-slate-500'}">
-                      ${d.name}
-                    </button>
-                  `).join('')}
-                </div>
-                <div class="mt-2.5 pt-2.5 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-2">
-                  <button type="button" data-toggle-ai-basic="1"
-                    class="flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition ${UI.aiBasicOnly
-                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400/50'
-                      : 'bg-slate-950/70 border-slate-700 text-slate-300 hover:border-emerald-400/60'}">
-                    <span>${UI.aiBasicOnly ? '✅' : '⬜'}</span>
-                    <span>🌱 僅使用基本版卡牌對戰（新手推薦）</span>
-                  </button>
-                  <span class="text-[11px] text-slate-400">${UI.aiBasicOnly ? 'AI 將只使用基本版卡組（我方未選自訂卡組時亦自動套用基本版）' : '目前為完整卡池（含基本版與擴展版）'}</span>
-                </div>
-              </div>
-            ` : ''}
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div>
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-sm font-bold text-amber-200">${UI.lobbyMode === 'HOTSEAT' ? '玩家一主陣營' : '我方出戰陣營'}</span>
-                  ${activeSlot ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">已套用：${escapeHtml(activeSlot.name)}</span>` : activeRec ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">⭐ 推薦：${escapeHtml(activeRec.name)}</span>` : ''}
+            <!-- 雙欄主體：左欄我方陣營＋牌組 / 右欄敵軍陣營＋出戰動線 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+              <!-- 左欄 -->
+              <div class="space-y-3 flex flex-col">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-medium ui-text-primary">${UI.lobbyMode === 'HOTSEAT' ? '玩家一主陣營' : '我方出戰陣營'}</span>
+                  ${activeSlot ? `<span class="seal-stamp seal-pos">已套用：${escapeHtml(activeSlot.name)}</span>` : activeRec ? `<span class="seal-stamp seal-accent">推薦：${escapeHtml(activeRec.name)}</span>` : ''}
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">${renderFactionCards(UI.p0Faction, 'p0')}</div>
-                <div class="mt-3 p-2.5 rounded-xl bg-slate-900/75 ink-surface-soft border border-slate-800 space-y-2">
-                  <div class="text-[11px] font-semibold text-amber-300/90">⭐ 官方推薦卡組（一鍵套用出戰）</div>
-                  <div class="grid grid-cols-2 gap-1.5">
+
+                <div class="ui-panel p-3 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium ui-text-secondary">推薦牌組與自訂存檔</span>
+                    <span class="text-[11px] ui-text-muted">一鍵套用出戰</span>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     ${FACTION_LIST.map(fid => {
                       const rec = RECOMMENDED_DECKS[fid];
                       const rf = FACTIONS[fid];
                       const active = UI.selectedRecommendedFaction === fid && UI.selectedSavedSlot === null;
                       return `
-                        <button type="button" data-lobby-select-rec="${fid}" class="p-2 rounded-lg border text-left transition ${active ? 'bg-amber-500/20 border-amber-400 ring-1 ring-amber-400/50' : 'bg-slate-950/75 border-slate-700 hover:border-amber-400/60'}">
+                        <button type="button" data-lobby-select-rec="${fid}" class="ui-pick-card p-2 ${active ? 'is-selected' : ''}">
                           <div class="flex items-center justify-between gap-1">
-                            <span class="text-[10px] px-1.5 rounded border ${rf.badgeBg}">${rf.name}+${FACTIONS[rec.subFaction].name}</span>
-                            ${active ? '<span class="text-[10px] text-amber-300 font-bold">✓</span>' : ''}
+                            <span class="seal-stamp ${rf.badgeBg}">${rf.name}+${FACTIONS[rec.subFaction].name}</span>
+                            ${active ? uiIcon('check', 'ui-ico ui-ico-sm ui-text-accent') : ''}
                           </div>
-                          <div class="text-[11px] font-bold text-amber-100 truncate mt-1">${escapeHtml(rec.name)}</div>
+                          <div class="text-xs font-medium ui-text-primary truncate mt-1.5">${escapeHtml(rec.name)}</div>
                         </button>
                       `;
                     }).join('')}
                   </div>
-                </div>
-                <div class="mt-2.5 p-2.5 rounded-xl bg-slate-900/75 ink-surface-soft border border-slate-800 space-y-1.5">
-                  <div class="text-[11px] font-semibold text-amber-300/90">💾 我的已儲存卡組（最多 ${MAX_SAVED_DECK_SLOTS} 組）</div>
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t ui-divider">
                     ${savedDeckSlots.map((slot, idx) => {
                       const active = UI.selectedSavedSlot === idx && slot;
                       if (!slot) {
-                        return `<button type="button" data-action="open-deckbuilder-slot" data-slot-idx="${idx}" class="p-2 rounded-lg border border-dashed border-slate-700 bg-slate-950/50 hover:border-amber-400/50 text-left transition"><div class="text-[10px] text-slate-500">槽位 ${idx + 1}</div><div class="text-[11px] text-slate-400 mt-0.5">+ 前往組牌</div></button>`;
+                        return `<button type="button" data-action="open-deckbuilder-slot" data-slot-idx="${idx}" class="p-2 rounded-lg border border-dashed ui-divider hover:border-[var(--accent-border)] text-left transition"><div class="text-[11px] ui-text-muted num">槽位 ${idx + 1}</div><div class="text-xs ui-text-secondary mt-0.5">+ 組牌</div></button>`;
                       }
                       const sf = FACTIONS[slot.faction];
-                      return `<button type="button" data-lobby-select-slot="${idx}" class="p-2 rounded-lg border text-left transition ${active ? 'bg-emerald-950/70 border-emerald-400 ring-1 ring-emerald-400/40' : 'bg-slate-950/80 border-slate-700 hover:border-amber-400/60'}"><div class="flex items-center justify-between gap-1"><span class="text-[10px] px-1 rounded border ${sf.badgeBg}">${sf.name}</span><span class="text-[10px] text-slate-400">槽${idx + 1}</span></div><div class="text-[11px] font-bold text-amber-100 truncate mt-1">${escapeHtml(slot.name)}</div></button>`;
+                      return `<button type="button" data-lobby-select-slot="${idx}" class="ui-pick-card p-2 ${active ? 'is-selected' : ''}"><div class="flex items-center justify-between gap-1"><span class="seal-stamp ${sf.badgeBg}">${sf.name}</span><span class="text-[10px] ui-text-muted num">${idx + 1}</span></div><div class="text-xs font-medium ui-text-primary truncate mt-1">${escapeHtml(slot.name)}</div></button>`;
                     }).join('')}
                   </div>
                 </div>
               </div>
 
-              ${UI.lobbyMode === 'ONLINE' ? `
-                <div class="flex flex-col justify-between p-4 rounded-xl bg-slate-900/80 border border-emerald-500/35 space-y-4">
-                  <div>
-                    <div class="text-sm font-bold text-emerald-300 mb-1">🌐 好友房號連線（免伺服器）</div>
-                    <p class="text-xs text-slate-400 leading-relaxed">先在左側選好你的出戰陣營，再選擇「建立房間」把房號或連結傳給好友，或輸入好友的房號直接加入。</p>
-                  </div>
-                  <div class="space-y-2.5">
-                    <button type="button" data-action="online-host" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">🏯 建立房間（我是房主）</button>
-                    ${UI.onlineRole === 'HOST' && UI.onlineStatus === 'WAITING' ? `
-                      <div class="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/50 space-y-2">
-                        <div class="flex items-center justify-between">
-                          <span class="text-xs text-emerald-200">房間已建立！等待好友加入…${UI.onlineBrokerName ? ` <span class="text-[10px] text-emerald-300/80">(${escapeHtml(UI.onlineBrokerName)})</span>` : ''}</span>
-                          <span class="font-mono text-lg font-black tracking-widest text-amber-300">${escapeHtml(UI.onlineRoomCode)}</span>
-                        </div>
-                        <div class="flex gap-2">
-                          <button type="button" data-action="copy-room-code" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-100 border border-slate-600">📋 複製房號</button>
-                          <button type="button" data-action="copy-invite-link" class="flex-1 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-xs text-amber-200 border border-amber-400/50">🔗 複製邀請連結</button>
-                        </div>
+              <!-- 右欄 -->
+              <div class="flex flex-col justify-between gap-3">
+                ${UI.lobbyMode === 'ONLINE' ? `
+                  <div class="ui-panel p-4 space-y-4 flex-1 flex flex-col justify-between">
+                    <div class="space-y-3">
+                      <div class="flex items-center gap-2">
+                        ${uiIcon('globe', 'ui-ico ui-text-accent')}
+                        <span class="text-sm font-medium ui-text-primary">好友房號連線（免伺服器）</span>
                       </div>
-                    ` : ''}
-                  </div>
-                  <div class="pt-3 border-t border-slate-800 space-y-2">
-                    <label class="block text-xs font-semibold text-slate-300">已有好友房號？直接加入：</label>
-                    <div class="flex gap-2">
-                      <input id="online-room-input" type="text" maxlength="6" inputmode="numeric" placeholder="輸入 4 位房號" value="${escapeHtml(UI.onlineInputCode)}" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-amber-200 font-mono text-sm tracking-widest focus:outline-none focus:border-emerald-400" />
-                      <button type="button" data-action="online-join" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm">加入</button>
+                      <p class="text-xs ui-text-secondary leading-relaxed">先在左側選好出戰陣營，再選擇「建立房間」將房號或邀請連結傳給好友，或輸入好友房號直接加入。</p>
+                      <button type="button" data-action="online-host" class="ui-btn ui-btn-lg ui-btn-primary w-full">
+                        ${uiIcon('flag')}
+                        <span>建立房間（我是房主）</span>
+                      </button>
+                      ${UI.onlineRole === 'HOST' && UI.onlineStatus === 'WAITING' ? `
+                        <div class="ui-panel-soft p-3 space-y-2 border-[var(--accent-border)]">
+                          <div class="flex items-center justify-between">
+                            <span class="text-xs ui-text-secondary">等待好友加入${UI.onlineBrokerName ? `（${escapeHtml(UI.onlineBrokerName)}）` : ''}</span>
+                            <span class="num text-lg font-semibold tracking-wider ui-text-accent">${escapeHtml(UI.onlineRoomCode)}</span>
+                          </div>
+                          <div class="flex gap-2">
+                            <button type="button" data-action="copy-room-code" class="ui-btn ui-btn-sm flex-1">${uiIcon('copy', 'ui-ico ui-ico-sm')}<span>複製房號</span></button>
+                            <button type="button" data-action="copy-invite-link" class="ui-btn ui-btn-sm flex-1">${uiIcon('link', 'ui-ico ui-ico-sm')}<span>複製邀請連結</span></button>
+                          </div>
+                        </div>
+                      ` : ''}
+                    </div>
+                    <div class="pt-3 border-t ui-divider space-y-2">
+                      <label for="online-room-input" class="block text-xs font-medium ui-text-secondary">輸入好友房號加入</label>
+                      <div class="flex gap-2">
+                        <input id="online-room-input" type="text" maxlength="6" inputmode="numeric" placeholder="4 位房號" value="${escapeHtml(UI.onlineInputCode)}" class="ui-input num flex-1" />
+                        <button type="button" data-action="online-join" class="ui-btn ui-btn-primary">加入</button>
+                      </div>
+                      ${UI.onlineStatus === 'LOADING' || UI.onlineStatus === 'CONNECTING' ? `<div class="text-xs ui-text-accent">${escapeHtml(UI.onlineHint || (UI.onlineStatus === 'LOADING' ? '正在載入連線模組并建立房間…' : `正在連線至房號 ${UI.onlineRoomCode}…`))}</div>` : ''}
+                      ${UI.onlineError ? `<div class="text-xs ui-text-neg">${escapeHtml(UI.onlineError)}</div>` : ''}
                     </div>
                   </div>
-                  ${UI.onlineStatus === 'LOADING' || UI.onlineStatus === 'CONNECTING' ? `<div class="text-xs text-amber-300 font-medium">⏳ ${escapeHtml(UI.onlineHint || (UI.onlineStatus === 'LOADING' ? '正在載入連線模組並建立房間…' : `正在連線至房號 ${UI.onlineRoomCode}…`))}</div>` : ''}
-                  ${UI.onlineError ? `<div class="text-xs text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-lg px-3 py-2">⚠️ ${escapeHtml(UI.onlineError)}</div>` : ''}
-                </div>
-              ` : `
-                <div>
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-sm font-bold text-rose-200">${UI.lobbyMode === 'AI' ? `敵軍 AI 主陣營（${curDiff.name}）` : '玩家二主陣營'}</span>
-                    ${UI.lobbyMode === 'AI' ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/40">🎲 每次隨機合法牌組</span>` : ''}
+                ` : `
+                  <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm font-medium ui-text-primary">${UI.lobbyMode === 'AI' ? `敵軍 AI 主陣營（${curDiff.name}）` : '玩家二主陣營'}</span>
+                      ${UI.lobbyMode === 'AI' ? `<span class="seal-stamp">每次隨機合法牌組</span>` : ''}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">${renderFactionCards(UI.p1Faction, 'p1')}</div>
                   </div>
-                  <div class="grid grid-cols-2 gap-2.5">${renderFactionCards(UI.p1Faction, 'p1')}</div>
-                </div>
-              `}
-            </div>
+                `}
 
-            <div class="pt-4 border-t border-slate-800 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2.5">
-                <div class="flex flex-wrap items-center gap-2.5">
-                  ${UI.lobbyMode === 'ONLINE' ? `
-                    <span class="text-xs text-emerald-300/90 font-medium">🌐 請於右側建立或加入房間開始連線對戰</span>
-                  ` : `
-                    <button type="button" data-action="start-match" class="w-full sm:w-auto px-7 py-3 rounded-lg woodblock-btn-primary text-base transition">⚔️ 鳴鼓開戰</button>
-                  `}
-                  <button type="button" data-action="open-campaign" class="px-5 py-3 rounded-lg campaign-lobby-btn text-sm font-extrabold transition">🚩 北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ' v4.0'}</button>
-                  <button type="button" data-action="open-shop" class="px-4 py-3 rounded-lg shop-lobby-btn text-sm font-bold transition">🏯 藏寶閣 (🪙${walletCoins})</button>
+                <!-- 主要開戰操作區 -->
+                <div class="ui-panel p-4 flex flex-col gap-3">
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    ${UI.lobbyMode === 'ONLINE' ? `
+                      <span class="text-xs ui-text-secondary flex-1">於上方建立或加入房間即可開始 1v1 連線對戰</span>
+                    ` : `
+                      <button type="button" data-action="start-match" class="ui-btn ui-btn-lg ui-btn-primary flex-1 sm:flex-none sm:min-w-[168px]">
+                        ${uiIcon('swords')}
+                        <span>鳴鼓開戰</span>
+                      </button>
+                    `}
+                    <button type="button" data-action="open-campaign" class="ui-btn ui-btn-lg flex-1 sm:flex-none">
+                      ${uiIcon('flag')}
+                      <span>北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ''}</span>
+                    </button>
+                    <button type="button" data-action="start-tutorial" class="ui-btn ui-btn-ghost ml-auto">
+                      ${uiIcon('compass', 'ui-ico ui-ico-sm')}
+                      <span>互動新手教學</span>
+                    </button>
+                  </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" data-action="open-profile" class="px-3.5 py-2.5 rounded-lg profile-lobby-btn text-xs sm:text-sm font-bold transition">🏆 成就藏館${Profile ? ` (${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length})` : ''}</button>
-                  <button type="button" data-action="toggle-theme" class="px-3 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-amber-200 text-xs sm:text-sm font-semibold transition">${UI.theme === 'dark' ? '🌙 深墨夜戰' : '☀️ 宣紙水墨'}</button>
-                  <button type="button" data-action="toggle-mute" class="px-3 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs sm:text-sm font-semibold transition">${Sound.muted ? '🔇 靜音' : '🔊 音效'}</button>
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/70">
-                <button type="button" data-action="open-deckbuilder" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-semibold transition">🃏 組牌工坊</button>
-                <button type="button" data-action="open-compendium" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-semibold transition">📚 卡牌圖鑑</button>
-                <button type="button" data-action="start-tutorial" class="px-3 py-1.5 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-500/55 text-emerald-100 text-xs font-semibold transition">🧭 互動新手教學</button>
-                <button type="button" data-action="open-guide" class="px-3 py-1.5 rounded-lg bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-100 text-xs font-semibold transition">🎓 規則教學與 FAQ</button>
               </div>
             </div>
           </div>
@@ -2273,34 +2090,34 @@
     const displayDeckName = UI.dbDeckName || (curSlotObj ? curSlotObj.name : `${FACTIONS[fid].name}自訂 ${UI.dbSlotIdx + 1}`);
 
     return `
-      <div class="flex-1 flex flex-col p-4 max-w-7xl w-full mx-auto gap-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-[#151a25] gold-border rounded-xl px-4 py-3">
+      <div class="flex-1 flex flex-col p-4 max-w-[1360px] w-full mx-auto gap-4">
+        <div class="ui-shell px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 flex-wrap">
-            <button type="button" data-action="back-lobby" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm text-slate-200">← 返回大廳</button>
-            <h2 class="font-serif-tc text-xl font-bold text-amber-300">組牌工坊</h2>
+            <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm">${uiIcon('back', 'ui-ico ui-ico-sm')}<span>返回大廳</span></button>
+            <h2 class="font-serif-tc text-lg font-semibold ui-text-primary">組牌工坊</h2>
             <div class="flex gap-1.5">
               ${FACTION_LIST.map(f => `
-                <button type="button" data-db-faction="${f}" class="px-3 py-1 rounded-lg text-xs font-bold border ${fid === f ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-slate-900 text-slate-300 border-slate-700'}">${FACTIONS[f].name}</button>
+                <button type="button" data-db-faction="${f}" class="ui-btn ui-btn-sm ${fid === f ? 'ui-btn-primary' : ''}">${FACTIONS[f].name}</button>
               `).join('')}
             </div>
           </div>
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <span class="text-sm font-bold ${UI.dbCards.length === DECK_SIZE ? 'text-emerald-400' : 'text-amber-300'}">牌庫數量：${UI.dbCards.length} / ${DECK_SIZE}</span>
-            <button type="button" data-action="db-load-rec" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-xs text-amber-200 border border-amber-400/60 font-bold">⭐ 套用推薦牌組</button>
-            <button type="button" data-action="db-reset" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-600">重置為預組</button>
-            <button type="button" data-action="db-clear" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-xs text-slate-200 border border-slate-600">清空</button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="ui-chip num ${UI.dbCards.length === DECK_SIZE ? 'ui-text-pos' : 'ui-text-accent'}">牌庫 ${UI.dbCards.length}/${DECK_SIZE}</span>
+            <button type="button" data-action="db-load-rec" class="ui-btn ui-btn-sm">${uiIcon('layers', 'ui-ico ui-ico-sm')}<span>套用推薦牌組</span></button>
+            <button type="button" data-action="db-reset" class="ui-btn ui-btn-sm">重置為預組</button>
+            <button type="button" data-action="db-clear" class="ui-btn ui-btn-sm ui-btn-danger">清空</button>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-[#151a25]/70 border border-slate-800 rounded-xl px-4 py-2 text-xs">
+        <div class="ui-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-slate-400 font-semibold">副陣營（最多 ${MAX_SUB_FACTION_CARDS} 張，限 ≤${SUB_FACTION_MAX_COST} 費）：</span>
-            <button type="button" data-db-subfaction="" class="px-2.5 py-1 rounded-lg border font-bold ${!subFid ? 'bg-slate-200 text-slate-950 border-white' : 'bg-slate-900 text-slate-400 border-slate-700'}">無</button>
+            <span class="ui-text-secondary font-medium">副陣營（最多 ${MAX_SUB_FACTION_CARDS} 張，限 ≤ ${SUB_FACTION_MAX_COST} 費）</span>
+            <button type="button" data-db-subfaction="" class="ui-btn ui-btn-sm ${!subFid ? 'ui-btn-active' : ''}">無</button>
             ${FACTION_LIST.filter(f => f !== fid).map(f => `
-              <button type="button" data-db-subfaction="${f}" class="px-2.5 py-1 rounded-lg border font-bold ${subFid === f ? 'bg-indigo-500 text-white border-indigo-300' : 'bg-slate-900 text-slate-300 border-slate-700'}">${FACTIONS[f].name}</button>
+              <button type="button" data-db-subfaction="${f}" class="ui-btn ui-btn-sm ${subFid === f ? 'ui-btn-active' : ''}">${FACTIONS[f].name}</button>
             `).join('')}
           </div>
-          <span class="font-bold ${validation.subCount > MAX_SUB_FACTION_CARDS ? 'text-rose-400' : 'text-indigo-300'}">副陣營已選：${validation.subCount} / ${MAX_SUB_FACTION_CARDS}</span>
+          <span class="num font-medium ${validation.subCount > MAX_SUB_FACTION_CARDS ? 'ui-text-neg' : 'ui-text-secondary'}">副陣營已選 ${validation.subCount}/${MAX_SUB_FACTION_CARDS}</span>
         </div>
 
         <div class="flex flex-col lg:flex-row gap-4 items-start pb-6">
@@ -2309,27 +2126,28 @@
               const cnt = counts[c.id] || 0;
               const f = FACTIONS[c.faction];
               return `
-                <div class="p-3 rounded-xl bg-[#151b26] border ${cnt > 0 ? 'border-amber-500/50' : 'border-slate-800'} flex flex-col justify-between gap-2">
+                <div class="ui-panel p-3.5 flex flex-col justify-between gap-2.5 ${cnt > 0 ? 'border-[var(--accent-border)]' : ''}">
                   <div>
                     <div class="flex items-center justify-between gap-2">
                       <div class="flex items-center gap-2 min-w-0">
-                        <span class="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-sm shrink-0">${c.icon}</span>
-                        <span class="font-bold text-slate-100 truncate">${escapeHtml(c.name)}</span>
-                        <span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
+                        ${renderCardSeal(c)}
+                        <span class="font-serif-tc font-semibold ui-text-primary truncate">${escapeHtml(c.name)}</span>
+                        <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
                       </div>
-                      <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold shrink-0">${c.cost} 糧</span>
+                      <span class="seal-stamp seal-accent num shrink-0">${c.cost} 糧</span>
                     </div>
-                    <div class="flex items-center gap-2 mt-1.5 text-xs">
-                      <span class="text-slate-400">${c.type === 'GENERAL' ? `⚔️${c.atk} ❤️${c.hp}${c.armor ? ` 🛡️${c.armor}` : ''}` : '📜 謀略牌'}</span>
-                      <div class="flex gap-1">${c.campaignModLabel ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/70">⚒️ ${escapeHtml(c.campaignModLabel)}</span>` : ''}${(c.keywords || []).map(keywordBadgeHtml).join('')}</div>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
+                      <span class="ui-text-secondary num">${c.type === 'GENERAL' ? `攻 ${c.atk} ・ 血 ${c.hp}${c.armor ? ` ・ 甲 ${c.armor}` : ''}` : '謀略牌'}</span>
+                      ${c.campaignModLabel ? `<span class="seal-stamp seal-accent">${escapeHtml(c.campaignModLabel)}</span>` : ''}
+                      ${(c.keywords || []).map(keywordBadgeHtml).join('')}
                     </div>
-                    <p class="text-xs text-slate-300 mt-1.5 leading-snug">${escapeHtml(c.text)}</p>
+                    <p class="text-xs ui-text-secondary mt-1.5 leading-snug">${escapeHtml(c.text)}</p>
                   </div>
-                  <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
-                    <span class="text-xs font-semibold ${cnt === MAX_COPIES ? 'text-amber-300' : 'text-slate-400'}">已攜帶：${cnt} / ${MAX_COPIES}</span>
+                  <div class="flex items-center justify-between pt-2 border-t ui-divider">
+                    <span class="text-xs num ${cnt === MAX_COPIES ? 'ui-text-accent font-medium' : 'ui-text-muted'}">已攜帶 ${cnt}/${MAX_COPIES}</span>
                     <div class="flex items-center gap-1.5">
-                      <button type="button" data-db-remove="${c.id}" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-900/70 text-slate-200 font-bold disabled:opacity-30" ${cnt === 0 ? 'disabled' : ''}>−</button>
-                      <button type="button" data-db-add="${c.id}" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-emerald-800/80 text-slate-200 font-bold disabled:opacity-30" ${cnt >= MAX_COPIES || UI.dbCards.length >= DECK_SIZE ? 'disabled' : ''}>+</button>
+                      <button type="button" data-db-remove="${c.id}" class="ui-btn ui-btn-sm w-8 px-0" ${cnt === 0 ? 'disabled' : ''}>−</button>
+                      <button type="button" data-db-add="${c.id}" class="ui-btn ui-btn-sm w-8 px-0" ${cnt >= MAX_COPIES || UI.dbCards.length >= DECK_SIZE ? 'disabled' : ''}>+</button>
                     </div>
                   </div>
                 </div>
@@ -2338,58 +2156,58 @@
           </div>
 
           <aside class="w-full lg:w-80 shrink-0 lg:sticky lg:top-4 space-y-3">
-            <div class="bg-[#141a26] gold-border rounded-xl p-3.5 space-y-2.5">
+            <div class="ui-shell p-4 space-y-3">
               <div class="flex items-center justify-between">
-                <h3 class="font-serif-tc text-sm font-bold text-amber-300">💾 已儲存卡組（${MAX_SAVED_DECK_SLOTS} 槽位）</h3>
-                <span class="text-[10px] text-slate-400">點擊切換／載入</span>
+                <h3 class="font-serif-tc text-sm font-semibold ui-text-primary">已儲存卡組（${MAX_SAVED_DECK_SLOTS} 槽位）</h3>
+                <span class="text-[11px] ui-text-muted">點擊載入</span>
               </div>
               <div class="space-y-1.5">
                 ${savedDeckSlots.map((slot, idx) => {
                   const isSelected = UI.dbSlotIdx === idx;
                   const sf = slot ? FACTIONS[slot.faction] : null;
                   return `
-                    <div class="p-2 rounded-lg border transition flex items-center justify-between gap-2 ${isSelected ? 'bg-indigo-950/60 border-indigo-400' : 'bg-slate-900/80 border-slate-700/80'}">
+                    <div class="p-2 rounded-lg border transition flex items-center justify-between gap-2 ${isSelected ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]' : 'bg-[var(--bg-raised)] border-[var(--border-hairline)]'}">
                       <button type="button" data-db-select-slot="${idx}" class="flex-1 text-left min-w-0">
                         <div class="flex items-center gap-1.5">
-                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">槽 ${idx + 1}</span>
-                          ${slot ? `<span class="text-[10px] px-1.5 py-0.5 rounded border ${sf.badgeBg}">${sf.name}${slot.subFaction ? '+' + FACTIONS[slot.subFaction].name : ''}</span>` : ''}
-                          <span class="text-xs font-bold text-amber-100 truncate">${slot ? escapeHtml(slot.name) : '空槽位'}</span>
+                          <span class="seal-stamp num">${idx + 1}</span>
+                          ${slot ? `<span class="seal-stamp ${sf.badgeBg}">${sf.name}${slot.subFaction ? '+' + FACTIONS[slot.subFaction].name : ''}</span>` : ''}
+                          <span class="text-xs font-medium ui-text-primary truncate">${slot ? escapeHtml(slot.name) : '空槽位'}</span>
                         </div>
                       </button>
-                      ${slot ? `<button type="button" data-db-delete-slot="${idx}" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-rose-900/80 text-slate-400 hover:text-rose-200" title="刪除槽位">✕</button>` : ''}
+                      ${slot ? `<button type="button" data-db-delete-slot="${idx}" class="ui-btn ui-btn-sm ui-btn-ghost px-1.5" title="刪除槽位">${uiIcon('x', 'ui-ico ui-ico-sm')}</button>` : ''}
                     </div>
                   `;
                 }).join('')}
               </div>
-              <div class="pt-2 border-t border-slate-800 space-y-2">
-                <input id="db-deck-name-input" type="text" maxlength="20" placeholder="輸入卡組名稱（如：蜀漢快攻）" value="${escapeHtml(displayDeckName)}"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-amber-100 focus:outline-none focus:border-amber-400" />
-                <button type="button" data-action="db-save-slot" class="w-full py-2 rounded-lg text-xs font-extrabold transition ${validation.valid ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}" ${validation.valid ? '' : 'disabled'}>
-                  💾 儲存至槽位 ${UI.dbSlotIdx + 1}（${UI.dbCards.length}/${DECK_SIZE}）
+              <div class="pt-2 border-t ui-divider space-y-2">
+                <input id="db-deck-name-input" type="text" maxlength="20" placeholder="卡組名稱（如：蜀漢快攻）" value="${escapeHtml(displayDeckName)}"
+                  class="ui-input w-full" />
+                <button type="button" data-action="db-save-slot" class="ui-btn w-full ${validation.valid ? 'ui-btn-primary' : ''}" ${validation.valid ? '' : 'disabled'}>
+                  儲存至槽位 ${UI.dbSlotIdx + 1}（<span class="num">${UI.dbCards.length}/${DECK_SIZE}</span>）
                 </button>
               </div>
             </div>
 
-            <div class="bg-[#141a26] border border-slate-700/80 rounded-xl p-3.5 flex flex-col max-h-[58vh]">
-              <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-                <h3 class="font-serif-tc text-sm font-bold text-amber-200">📋 目前卡組概括</h3>
-                <span class="text-xs font-bold ${UI.dbCards.length === DECK_SIZE ? 'text-emerald-400' : 'text-amber-300'}">${UI.dbCards.length} / ${DECK_SIZE}</span>
+            <div class="ui-shell p-4 flex flex-col max-h-[56vh]">
+              <div class="flex items-center justify-between pb-2 border-b ui-divider">
+                <h3 class="font-serif-tc text-sm font-semibold ui-text-primary">目前卡組清單</h3>
+                <span class="text-xs num font-medium ${UI.dbCards.length === DECK_SIZE ? 'ui-text-pos' : 'ui-text-accent'}">${UI.dbCards.length}/${DECK_SIZE}</span>
               </div>
-              <div class="overflow-y-auto mt-2 space-y-1 pr-1 flex-1">
+              <div class="overflow-y-auto mt-2 space-y-1.5 pr-1 flex-1">
                 ${deckSummaryItems.length === 0
-                  ? `<div class="text-xs text-slate-500 text-center py-6">尚未加入任何卡牌</div>`
+                  ? `<div class="text-xs ui-text-muted text-center py-6">尚未加入任何卡牌</div>`
                   : deckSummaryItems.map(({ card, cnt }) => {
                       const f = FACTIONS[card.faction] || FACTIONS.NEU;
                       return `
                         <button type="button" data-db-remove="${card.id}" title="點擊移出 1 張"
-                          class="w-full px-2 py-1.5 rounded-lg bg-slate-900/90 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-500/40 flex items-center justify-between gap-2 text-xs transition">
-                          <div class="flex items-center gap-1.5 min-w-0">
-                            <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black flex items-center justify-center shrink-0">${card.cost}</span>
-                            <span class="text-slate-100 font-semibold truncate">${escapeHtml(card.name)}</span>
+                          class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--bg-raised)] hover:border-[var(--sem-neg-border)] border border-[var(--border-hairline)] flex items-center justify-between gap-2 text-xs transition">
+                          <div class="flex items-center gap-2 min-w-0">
+                            <span class="seal-stamp seal-accent num shrink-0">${card.cost}</span>
+                            <span class="ui-text-primary font-medium truncate">${escapeHtml(card.name)}</span>
                           </div>
                           <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
-                            ${cnt > 1 ? `<span class="text-[11px] font-extrabold text-amber-300">×${cnt}</span>` : ''}
+                            <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
+                            ${cnt > 1 ? `<span class="text-xs num font-medium ui-text-accent">×${cnt}</span>` : ''}
                           </div>
                         </button>
                       `;
@@ -2403,7 +2221,7 @@
   }
 
   function renderProfileGallery() {
-    if (!Profile) return '<div class="p-8 text-center text-slate-300">個人檔案模組未載入</div>';
+    if (!Profile) return '<div class="p-8 text-center ui-text-secondary">個人檔案模組未載入</div>';
     const prof = Profile.load();
     const unlockedCount = Profile.getUnlockedCount();
     const totalCount = Profile.ACHIEVEMENTS.length;
@@ -2415,26 +2233,29 @@
     const achTabHtml = categories.map(cat => {
       const list = Profile.ACHIEVEMENTS.filter(a => a.category === cat);
       return `
-        <div class="space-y-2.5">
-          <h3 class="ach-section-title font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">${cat}</h3>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+        <div class="space-y-3">
+          <h3 class="font-serif-tc text-base font-semibold ui-text-primary border-b ui-divider pb-1.5">${cat}</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             ${list.map(a => {
               const unlocked = Boolean(prof.achievements[a.id]);
               const val = Math.min(a.target, a.getVal(prof));
               const pct = Math.round((val / a.target) * 100);
               return `
-                <div class="p-3 rounded-xl border ${unlocked ? 'ach-card-unlocked bg-amber-950/35 border-amber-400/60' : 'ach-card-locked bg-slate-900/75 border-slate-700/80'}">
+                <div class="ui-panel p-3.5 ${unlocked ? 'border-[var(--accent-border)]' : ''}">
                   <div class="flex items-start justify-between gap-2">
                     <div>
-                      <div class="ach-card-title font-bold text-sm ${unlocked ? 'text-amber-200' : 'text-slate-200'}">${unlocked ? '🏅 ' : '🔒 '}${escapeHtml(a.name)}</div>
-                      <div class="ach-card-desc text-xs text-slate-400 mt-0.5">${escapeHtml(a.desc)}</div>
+                      <div class="flex items-center gap-1.5 font-medium text-sm ${unlocked ? 'ui-text-accent' : 'ui-text-primary'}">
+                        ${uiIcon(unlocked ? 'trophy' : 'lock', 'ui-ico ui-ico-sm')}
+                        <span>${escapeHtml(a.name)}</span>
+                      </div>
+                      <div class="text-xs ui-text-secondary mt-1">${escapeHtml(a.desc)}</div>
                     </div>
-                    <span class="shrink-0 text-[11px] px-2 py-0.5 rounded-full border ${unlocked ? 'ach-badge-unlocked bg-emerald-900/80 border-emerald-400/60 text-emerald-200 font-bold' : 'ach-badge-locked bg-slate-800 border-slate-600 text-slate-400'}">${unlocked ? '已達成' : `${val}/${a.target}`}</span>
+                    <span class="seal-stamp num shrink-0 ${unlocked ? 'seal-pos' : ''}">${unlocked ? '已達成' : `${val}/${a.target}`}</span>
                   </div>
-                  <div class="ach-progress-track mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-                    <div class="h-full ${unlocked ? 'bg-amber-500' : 'bg-indigo-500'}" style="width:${pct}%"></div>
+                  <div class="mt-2.5 h-1.5 w-full rounded bg-[var(--bg-deep)] border border-[var(--border-hairline)] overflow-hidden">
+                    <div class="h-full ${unlocked ? 'bg-[var(--accent)]' : 'bg-[var(--text-muted)]'}" style="width:${pct}%"></div>
                   </div>
-                  <div class="ach-reward-text mt-1.5 text-[11px] text-amber-300/90">獎勵：${escapeHtml(a.rewardLabel)}</div>
+                  <div class="mt-1.5 text-xs ui-text-muted">獎勵：${escapeHtml(a.rewardLabel)}</div>
                 </div>
               `;
             }).join('')}
@@ -2443,18 +2264,18 @@
       `;
     }).join('');
 
-    const renderCosmeticCard = ({ item, unlocked, equipped, equipAttr, previewHtml, lockText, btnCls }) => `
-      <div class="p-3 rounded-xl border ${equipped ? 'cosmetic-card-equipped border-amber-400 bg-amber-950/35 ring-1 ring-amber-400/40' : 'cosmetic-card-locked border-slate-700 bg-slate-900/75'} flex gap-3 items-center">
+    const renderCosmeticCard = ({ item, unlocked, equipped, equipAttr, previewHtml, lockText }) => `
+      <div class="ui-panel p-3.5 flex gap-3 items-center ${equipped ? 'border-[var(--accent)]' : ''}">
         ${previewHtml}
         <div class="min-w-0 flex-1">
-          <div class="ach-card-title font-bold text-sm text-amber-100 truncate">${escapeHtml(item.name)}</div>
-          <div class="ach-card-desc text-[11px] text-slate-400 leading-snug mt-0.5">${escapeHtml(item.desc)}</div>
+          <div class="font-medium text-sm ui-text-primary truncate">${escapeHtml(item.name)}</div>
+          <div class="text-xs ui-text-muted leading-snug mt-0.5">${escapeHtml(item.desc)}</div>
           <div class="mt-2">
             ${equipped
-              ? '<span class="ach-equipped-label text-[11px] font-bold text-emerald-300">✓ 裝備中</span>'
+              ? '<span class="seal-stamp seal-pos">裝備中</span>'
               : unlocked
-                ? `<button type="button" ${equipAttr}="${item.id}" class="px-2.5 py-1 rounded-lg ${btnCls}">裝備</button>`
-                : `<span class="ach-lock-hint text-[10px] text-slate-500">🔒 ${escapeHtml(lockText)}</span>`}
+                ? `<button type="button" ${equipAttr}="${item.id}" class="ui-btn ui-btn-sm ui-btn-primary">裝備</button>`
+                : `<span class="text-[11px] ui-text-muted flex items-center gap-1">${uiIcon('lock', 'ui-ico ui-ico-sm')}${escapeHtml(lockText)}</span>`}
           </div>
         </div>
       </div>
@@ -2463,46 +2284,43 @@
     const cosmeticsTabHtml = `
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="space-y-3">
-          <h3 class="ach-section-title font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">🎴 水墨卡背（點擊裝備）</h3>
+          <h3 class="font-serif-tc text-base font-semibold ui-text-primary border-b ui-divider pb-1.5">水墨卡背</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${Profile.CARD_BACKS.map(cb => renderCosmeticCard({
               item: cb,
               unlocked: prof.cosmetics.unlockedCardBacks.includes(cb.id),
               equipped: prof.cosmetics.equippedCardBack === cb.id,
               equipAttr: 'data-equip-cardback',
-              previewHtml: `<div class="w-12 h-16 rounded-lg border shrink-0 ${cb.previewClass}"></div>`,
-              lockText: cb.unlockText,
-              btnCls: 'bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold'
+              previewHtml: `<div class="w-12 h-16 rounded-md border border-[var(--border-strong)] shrink-0 ${cb.previewClass}"></div>`,
+              lockText: cb.unlockText
             })).join('')}
           </div>
         </div>
 
         <div class="space-y-3">
-          <h3 class="ach-section-title font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">🖼️ 武將邊框（點擊裝備）</h3>
+          <h3 class="font-serif-tc text-base font-semibold ui-text-primary border-b ui-divider pb-1.5">武將邊框</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${Profile.UNIT_FRAMES.map(uf => renderCosmeticCard({
               item: uf,
               unlocked: prof.cosmetics.unlockedFrames.includes(uf.id),
               equipped: prof.cosmetics.equippedFrame === uf.id,
               equipAttr: 'data-equip-frame',
-              previewHtml: `<div class="w-12 h-16 rounded-lg border-2 bg-slate-800/90 shrink-0 flex items-center justify-center text-lg ${uf.previewClass}">⚔️</div>`,
-              lockText: uf.unlockText,
-              btnCls: 'bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold'
+              previewHtml: `<div class="w-12 h-16 rounded-md border-2 bg-[var(--bg-raised)] shrink-0 flex items-center justify-center font-serif-tc text-base ${uf.previewClass}">將</div>`,
+              lockText: uf.unlockText
             })).join('')}
           </div>
         </div>
 
         <div class="space-y-3 lg:col-span-2">
-          <h3 class="ach-section-title font-serif-tc text-base font-bold text-amber-300 border-b border-amber-500/25 pb-1">🗺️ 戰場桌布（點擊裝備・可於藏寶閣購入）</h3>
+          <h3 class="font-serif-tc text-base font-semibold ui-text-primary border-b ui-divider pb-1.5">戰場桌布</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             ${BOARD_SKIN_CATALOG.map(bs => renderCosmeticCard({
               item: bs,
               unlocked: (prof.cosmetics.unlockedBoardSkins || ['default']).includes(bs.id),
               equipped: (prof.cosmetics.equippedBoardSkin || 'default') === bs.id,
               equipAttr: 'data-equip-boardskin',
-              previewHtml: `<div class="w-12 h-16 rounded-lg border shrink-0 ${bs.previewClass}"></div>`,
-              lockText: '於「藏寶閣」以銅錢解鎖',
-              btnCls: 'woodblock-btn-primary text-xs'
+              previewHtml: `<div class="w-12 h-16 rounded-md border border-[var(--border-strong)] shrink-0 ${bs.previewClass}"></div>`,
+              lockText: '於藏寶閣以銅錢解鎖'
             })).join('')}
           </div>
         </div>
@@ -2511,46 +2329,46 @@
 
     return `
       <div class="profile-gallery-root min-h-screen p-4 sm:p-6 flex justify-center">
-        <div class="w-full max-w-5xl bg-[#131822]/94 ink-surface gold-border rounded-2xl shadow-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-3">
+        <div class="w-full max-w-5xl ui-shell overflow-hidden">
+          <div class="px-5 py-4 border-b ui-divider flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="font-serif-tc text-2xl font-black text-amber-300">🏆 成就圖鑑與外觀藏館</h2>
-              <p class="text-xs text-slate-400 mt-0.5">每場對戰自動累積永久戰績，解鎖限定水墨卡背與武將邊框（localStorage 本地存檔）</p>
+              <h2 class="font-serif-tc text-xl font-semibold ui-text-primary">成就圖鑑與外觀藏館</h2>
+              <p class="text-xs ui-text-muted mt-0.5">每場對戰自動累積戰績，解鎖限定卡背、武將邊框與稱號</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button type="button" data-action="export-profile" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-semibold">📤 匯出存檔</button>
-              <button type="button" data-action="import-profile" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-semibold">📥 匯入存檔</button>
-              <button type="button" data-action="back-lobby" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">← 返回大廳</button>
+              <button type="button" data-action="export-profile" class="ui-btn ui-btn-sm">${uiIcon('upload', 'ui-ico ui-ico-sm')}<span>匯出存檔</span></button>
+              <button type="button" data-action="import-profile" class="ui-btn ui-btn-sm">${uiIcon('download', 'ui-ico ui-ico-sm')}<span>匯入存檔</span></button>
+              <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm ui-btn-primary">${uiIcon('back', 'ui-ico ui-ico-sm')}<span>返回大廳</span></button>
             </div>
           </div>
 
           <div class="p-5 space-y-5">
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
-              <div class="ach-stat-box p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                <div class="ach-card-desc text-[11px] text-slate-400">總對戰／勝率</div>
-                <div class="text-base font-extrabold text-amber-200 mt-0.5">${prof.lifetime.totalMatches} 場（${winRate}%）</div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div class="ui-panel p-3">
+                <div class="text-xs ui-text-muted">總對戰／勝率</div>
+                <div class="text-lg font-semibold ui-text-primary num mt-1">${prof.lifetime.totalMatches} 場 (${winRate}%)</div>
               </div>
-              <div class="ach-stat-box p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                <div class="ach-card-desc text-[11px] text-slate-400">四勢力勝場</div>
-                <div class="ach-card-title text-xs font-bold text-slate-200 mt-1">蜀${prof.factionWins.SHU} 魏${prof.factionWins.WEI} 吳${prof.factionWins.WU} 群${prof.factionWins.QUN}</div>
+              <div class="ui-panel p-3">
+                <div class="text-xs ui-text-muted">四勢力勝場</div>
+                <div class="text-sm font-medium ui-text-primary num mt-1.5">蜀${prof.factionWins.SHU} 魏${prof.factionWins.WEI} 吳${prof.factionWins.WU} 群${prof.factionWins.QUN}</div>
               </div>
-              <div class="ach-stat-box p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                <div class="ach-card-desc text-[11px] text-slate-400">單回合最高傷害</div>
-                <div class="text-base font-extrabold text-rose-300 mt-0.5">${prof.lifetime.maxTurnDamageEver || 0}</div>
+              <div class="ui-panel p-3">
+                <div class="text-xs ui-text-muted">單回合最高傷害</div>
+                <div class="text-lg font-semibold ui-text-neg num mt-1">${prof.lifetime.maxTurnDamageEver || 0}</div>
               </div>
-              <div class="ach-stat-box p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                <div class="ach-card-desc text-[11px] text-slate-400">成就進度</div>
-                <div class="text-base font-extrabold text-emerald-300 mt-0.5">${unlockedCount} / ${totalCount}</div>
+              <div class="ui-panel p-3">
+                <div class="text-xs ui-text-muted">成就進度</div>
+                <div class="text-lg font-semibold ui-text-pos num mt-1">${unlockedCount}/${totalCount}</div>
               </div>
-              <div class="ach-stat-box p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
-                <div class="ach-card-desc text-[11px] text-slate-400">稱號印記</div>
-                <div class="text-sm font-extrabold text-amber-300 mt-0.5">${escapeHtml(prof.cosmetics.equippedTitle || '尚未解鎖')}</div>
+              <div class="ui-panel p-3">
+                <div class="text-xs ui-text-muted">稱號印記</div>
+                <div class="text-sm font-medium ui-text-accent mt-1.5 truncate">${escapeHtml(prof.cosmetics.equippedTitle || '尚未解鎖')}</div>
               </div>
             </div>
 
-            <div class="flex gap-2 border-b border-slate-800 pb-2">
-              <button type="button" data-profile-tab="ACHIEVEMENTS" class="px-4 py-2 rounded-xl text-sm font-bold transition ${UI.profileTab === 'ACHIEVEMENTS' ? 'bg-amber-500 text-slate-950' : 'ach-tab-inactive bg-slate-800 text-slate-300 hover:bg-slate-700'}">🏅 成就圖鑑 (${unlockedCount}/${totalCount})</button>
-              <button type="button" data-profile-tab="COSMETICS" class="px-4 py-2 rounded-xl text-sm font-bold transition ${UI.profileTab === 'COSMETICS' ? 'bg-amber-500 text-slate-950' : 'ach-tab-inactive bg-slate-800 text-slate-300 hover:bg-slate-700'}">🎨 外觀藏館</button>
+            <div class="flex gap-2 border-b ui-divider pb-3">
+              <button type="button" data-profile-tab="ACHIEVEMENTS" class="ui-btn ui-btn-sm ${UI.profileTab === 'ACHIEVEMENTS' ? 'ui-btn-primary' : ''}">成就圖鑑 (${unlockedCount}/${totalCount})</button>
+              <button type="button" data-profile-tab="COSMETICS" class="ui-btn ui-btn-sm ${UI.profileTab === 'COSMETICS' ? 'ui-btn-primary' : ''}">外觀藏館</button>
             </div>
 
             ${UI.profileTab === 'COSMETICS' ? cosmeticsTabHtml : achTabHtml}
@@ -2567,41 +2385,43 @@
       : (packs[0] ? packs[0].id : null);
 
     return `
-      <div class="min-h-screen p-4 sm:p-6 flex justify-center">
-        <div class="w-full max-w-4xl woodblock-panel rounded-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-amber-500/30 flex items-center justify-between gap-3">
+      <div class="min-h-screen p-4 sm:p-6 flex justify-center items-start">
+        <div class="w-full max-w-4xl ui-shell overflow-hidden">
+          <div class="px-5 py-4 border-b ui-divider flex items-center justify-between gap-3">
             <div>
-              <div class="woodblock-seal mb-1">v4.0 ROGUELIKE</div>
-              <h2 class="font-serif-tc text-2xl font-black text-amber-300">🚩 北伐／討伐・出征點將台</h2>
-              <p class="text-xs text-slate-400 mt-0.5">雙岔行軍抉擇・12+6 主題軍包開局・O(1) 軍印快取與行腳商補給</p>
+              <div class="flex items-center gap-2">
+                <h2 class="font-serif-tc text-xl font-semibold ui-text-primary">北伐／討伐・出征點將台</h2>
+                <span class="seal-stamp seal-danger">單騎闖關</span>
+              </div>
+              <p class="text-xs ui-text-muted mt-0.5">雙岔行軍抉擇・12+6 主題軍包開局・軍印加成與行腳商補給</p>
             </div>
-            <button type="button" data-action="back-lobby" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-bold">← 返回大廳</button>
+            <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm">${uiIcon('back', 'ui-ico ui-ico-sm')}<span>返回大廳</span></button>
           </div>
 
           <div class="p-5 space-y-5">
             <div>
-              <div class="text-xs font-bold text-amber-300 mb-2">一、選擇征戰路線</div>
+              <div class="text-xs font-medium ui-text-secondary mb-2">一、選擇征戰路線</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button type="button" data-campaign-mode="CRUSADE" class="p-3.5 rounded-xl text-left transition ${UI.campaignSetupMode === 'CRUSADE' ? 'woodblock-card-active' : 'woodblock-card'}">
-                  <div class="font-bold text-sm text-amber-200">⚔️ 討伐模式（5 層・標準）</div>
-                  <div class="text-xs text-slate-400 mt-1">約 15–20 分鐘・內建 2 次合法「軍令重整」容錯・通關加碼 +40 銅錢</div>
+                <button type="button" data-campaign-mode="CRUSADE" class="ui-pick-card ${UI.campaignSetupMode === 'CRUSADE' ? 'is-selected' : ''}">
+                  <div class="font-medium text-sm ui-text-primary">討伐模式（5 層・標準）</div>
+                  <div class="text-xs ui-text-muted mt-1">約 15–20 分鐘・內建 2 次軍令重整容錯・通關加碼 +40 銅錢</div>
                 </button>
-                <button type="button" data-campaign-mode="EXPEDITION" class="p-3.5 rounded-xl text-left transition ${UI.campaignSetupMode === 'EXPEDITION' ? 'woodblock-card-active' : 'woodblock-card'}">
-                  <div class="font-bold text-sm text-amber-200">🔥 北伐模式（7 層・完整）</div>
-                  <div class="text-xs text-slate-400 mt-1">約 25–35 分鐘・內建 1 次「軍令重整」・直面終極呂布・通關加碼 +80 銅錢</div>
+                <button type="button" data-campaign-mode="EXPEDITION" class="ui-pick-card ${UI.campaignSetupMode === 'EXPEDITION' ? 'is-selected' : ''}">
+                  <div class="font-medium text-sm ui-text-primary">北伐模式（7 層・完整）</div>
+                  <div class="text-xs ui-text-muted mt-1">約 25–35 分鐘・內建 1 次軍令重整・直面終極呂布・通關加碼 +80 銅錢</div>
                 </button>
               </div>
             </div>
 
             <div>
-              <div class="text-xs font-bold text-amber-300 mb-2">二、選擇出征勢力</div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="text-xs font-medium ui-text-secondary mb-2">二、選擇出征勢力</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 ${FACTION_LIST.map(fid => {
                   const f = FACTIONS[fid];
                   return `
-                    <button type="button" data-campaign-faction="${fid}" class="p-3 rounded-xl text-center transition ${UI.campaignSetupFaction === fid ? 'woodblock-card-active' : 'woodblock-card'}">
-                      <div class="text-lg font-serif-tc font-black text-amber-200">${f ? f.name : fid}</div>
-                      <div class="text-[11px] text-slate-400 mt-0.5">18 張精簡初始軍容</div>
+                    <button type="button" data-campaign-faction="${fid}" class="ui-pick-card text-center ${UI.campaignSetupFaction === fid ? 'is-selected' : ''}">
+                      <div class="text-lg font-serif-tc font-semibold ui-text-primary">${f ? f.name : fid}</div>
+                      <div class="text-xs ui-text-muted mt-0.5">18 張初始軍容</div>
                     </button>
                   `;
                 }).join('')}
@@ -2609,19 +2429,19 @@
             </div>
 
             <div>
-              <div class="text-xs font-bold text-amber-300 mb-2">三、開局三選一主題軍包（12 骨幹＋6 主題牌）</div>
+              <div class="text-xs font-medium ui-text-secondary mb-2">三、開局三選一主題軍包（12 骨幹＋6 主題牌）</div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 ${packs.map(p => `
-                  <button type="button" data-campaign-pack="${p.id}" class="p-3 rounded-xl text-left transition ${activePackId === p.id ? 'woodblock-card-active' : 'woodblock-card'}">
-                    <div class="font-bold text-sm text-amber-100">${escapeHtml(p.name)}</div>
-                    <div class="text-xs text-slate-400 mt-1 leading-snug">${escapeHtml(p.desc)}</div>
+                  <button type="button" data-campaign-pack="${p.id}" class="ui-pick-card ${activePackId === p.id ? 'is-selected' : ''}">
+                    <div class="font-medium text-sm ui-text-primary">${escapeHtml(p.name)}</div>
+                    <div class="text-xs ui-text-muted mt-1 leading-snug">${escapeHtml(p.desc)}</div>
                   </button>
                 `).join('')}
               </div>
             </div>
 
-            <div class="pt-3 border-t border-slate-700/70 flex justify-end">
-              <button type="button" data-action="campaign-start-run" class="px-7 py-3 rounded-xl woodblock-btn-primary text-sm">🚩 誓師出征</button>
+            <div class="pt-3 border-t ui-divider flex justify-end">
+              <button type="button" data-action="campaign-start-run" class="ui-btn ui-btn-lg ui-btn-primary">${uiIcon('flag')}<span>誓師出征</span></button>
             </div>
           </div>
         </div>
@@ -2633,30 +2453,32 @@
     if (run.phase === 'FINISHED' && run.result) {
       const res = run.result;
       return `
-        <div class="p-5 woodblock-card rounded-xl text-center space-y-4">
-          <div class="text-3xl">${res.victory ? '🏆' : '📜'}</div>
-          <h3 class="font-serif-tc text-2xl font-black text-amber-300">${escapeHtml(res.reason)}</h3>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-            <div class="p-2.5 rounded-lg campaign-inset-box">
-              <div class="text-[11px] text-slate-400">通關層數</div>
-              <div class="text-lg font-extrabold text-amber-200">${res.clearedStages} / ${route.length}</div>
+        <div class="ui-panel p-5 text-center space-y-4">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] ui-text-accent mx-auto">
+            ${uiIcon(res.victory ? 'trophy' : 'scroll')}
+          </div>
+          <h3 class="font-serif-tc text-2xl font-semibold ui-text-primary">${escapeHtml(res.reason)}</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div class="ui-panel-soft p-3">
+              <div class="text-xs ui-text-muted">通關層數</div>
+              <div class="text-lg font-semibold ui-text-primary num mt-1">${res.clearedStages}/${route.length}</div>
             </div>
-            <div class="p-2.5 rounded-lg campaign-inset-box">
-              <div class="text-[11px] text-slate-400">層數遞增銅錢</div>
-              <div class="text-lg font-extrabold text-amber-200">+${res.stageCoins}</div>
+            <div class="ui-panel-soft p-3">
+              <div class="text-xs ui-text-muted">層數銅錢</div>
+              <div class="text-lg font-semibold ui-text-primary num mt-1">+${res.stageCoins}</div>
             </div>
-            <div class="p-2.5 rounded-lg campaign-inset-box">
-              <div class="text-[11px] text-slate-400">通關＋餘資折算</div>
-              <div class="text-lg font-extrabold text-emerald-300">+${res.clearBonus + res.leftoverBonus}</div>
+            <div class="ui-panel-soft p-3">
+              <div class="text-xs ui-text-muted">通關與餘資折算</div>
+              <div class="text-lg font-semibold ui-text-pos num mt-1">+${res.clearBonus + res.leftoverBonus}</div>
             </div>
-            <div class="p-2.5 rounded-lg campaign-chip">
-              <div class="text-[11px] text-amber-300">總計獲得銅錢</div>
-              <div class="text-lg font-extrabold text-amber-300">🪙 ${res.totalCoins}</div>
+            <div class="ui-panel-soft p-3 border-[var(--accent-border)]">
+              <div class="text-xs ui-text-accent">總計銅錢</div>
+              <div class="text-lg font-semibold ui-text-accent num mt-1">${res.totalCoins}</div>
             </div>
           </div>
           <div class="flex justify-center gap-3 pt-2">
-            <button type="button" data-action="campaign-abandon" class="px-6 py-2.5 rounded-xl woodblock-btn-primary text-sm">再啟新征程</button>
-            <button type="button" data-action="back-lobby" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-sm font-bold">返回大廳</button>
+            <button type="button" data-action="campaign-abandon" class="ui-btn ui-btn-primary">再啟新征程</button>
+            <button type="button" data-action="back-lobby" class="ui-btn">返回大廳</button>
           </div>
         </div>
       `;
@@ -2665,25 +2487,28 @@
     if (run.phase === 'REWARD') {
       return `
         <div class="space-y-3">
-          <h3 class="font-serif-tc text-lg font-bold text-amber-300">🎁 戰後軍功：三選一強化鍛造卡</h3>
+          <h3 class="font-serif-tc text-lg font-semibold ui-text-primary">戰後軍功：三選一強化鍛造卡</h3>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             ${(run.pendingRewards || []).map((item, idx) => {
               const card = CARD_DB[item.cardId];
               return `
-                <button type="button" data-campaign-reward="${idx}" class="p-3.5 rounded-xl woodblock-card hover:border-amber-400 text-left transition space-y-1.5">
-                  <div class="flex items-center justify-between">
-                    <span class="font-bold text-sm text-amber-100">${card ? `${card.icon || ''} ${escapeHtml(card.name)}` : escapeHtml(item.cardId)}</span>
-                    <span class="text-xs px-2 py-0.5 rounded campaign-chip font-bold">${card ? card.cost : '?'} 費</span>
+                <button type="button" data-campaign-reward="${idx}" class="ui-pick-card space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      ${card ? renderCardSeal(card) : ''}
+                      <span class="font-serif-tc font-semibold text-sm ui-text-primary truncate">${card ? escapeHtml(card.name) : escapeHtml(item.cardId)}</span>
+                    </div>
+                    <span class="seal-stamp seal-accent num">${card ? card.cost : '?'} 糧</span>
                   </div>
-                  <div class="woodblock-seal">鍛造：${escapeHtml(item.modLabel)}</div>
-                  <div class="text-xs text-amber-200/90">${escapeHtml(item.modDesc)}</div>
-                  <div class="text-[11px] text-slate-400 leading-snug">${card ? escapeHtml(card.text) : ''}</div>
+                  <div class="seal-stamp seal-danger">鍛造：${escapeHtml(item.modLabel)}</div>
+                  <div class="text-xs ui-text-accent">${escapeHtml(item.modDesc)}</div>
+                  <div class="text-xs ui-text-secondary leading-snug">${card ? escapeHtml(card.text) : ''}</div>
                 </button>
               `;
             }).join('')}
           </div>
           <div class="flex justify-end">
-            <button type="button" data-campaign-reward="-1" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-bold">跳過選卡（回復 8 點國力）</button>
+            <button type="button" data-campaign-reward="-1" class="ui-btn ui-btn-sm">跳過選卡（回復 8 點國力）</button>
           </div>
         </div>
       `;
@@ -2692,15 +2517,15 @@
     if (run.phase === 'FORK') {
       return `
         <div class="space-y-3">
-          <h3 class="font-serif-tc text-lg font-bold text-amber-300">🧭 雙岔行軍抉擇（請擇一前進）</h3>
+          <h3 class="font-serif-tc text-lg font-semibold ui-text-primary">雙岔行軍抉擇</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             ${(run.pendingForks || []).map(f => `
-              <button type="button" data-campaign-fork="${f.id}" class="p-4 rounded-xl woodblock-card hover:border-amber-400 text-left transition space-y-2">
+              <button type="button" data-campaign-fork="${f.id}" class="ui-pick-card p-4 space-y-2">
                 <div class="flex items-center justify-between">
-                  <span class="font-bold text-base text-amber-200">${escapeHtml(f.title)}</span>
-                  <span class="woodblock-seal">${escapeHtml(f.tag)}</span>
+                  <span class="font-serif-tc font-semibold text-base ui-text-primary">${escapeHtml(f.title)}</span>
+                  <span class="seal-stamp seal-accent">${escapeHtml(f.tag)}</span>
                 </div>
-                <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(f.desc)}</p>
+                <p class="text-xs ui-text-secondary leading-relaxed">${escapeHtml(f.desc)}</p>
               </button>
             `).join('')}
           </div>
@@ -2715,26 +2540,32 @@
       return `
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-serif-tc text-lg font-bold text-amber-300">🏮 軍需行腳商隊（軍資：🪙 ${run.gold}）</h3>
-            <button type="button" data-action="campaign-leave-shop" class="px-4 py-1.5 rounded-lg woodblock-btn-primary text-xs">離開商隊 → 前往備戰</button>
+            <div class="flex items-center gap-2">
+              <h3 class="font-serif-tc text-lg font-semibold ui-text-primary">軍需行腳商隊</h3>
+              <span class="ui-chip num">軍資 ${run.gold}</span>
+            </div>
+            <button type="button" data-action="campaign-leave-shop" class="ui-btn ui-btn-sm ui-btn-primary">離開商隊前往備戰</button>
           </div>
 
           <div>
-            <div class="text-xs font-bold text-slate-300 mb-2">募兵與謀略貨架</div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="text-xs font-medium ui-text-secondary mb-2">募兵與謀略貨架</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               ${[...run.shop.generals, ...run.shop.tactics].map(item => {
                 const c = CARD_DB[item.cardId];
                 return `
-                  <div class="p-3 rounded-xl woodblock-card flex flex-col justify-between gap-2">
+                  <div class="ui-panel p-3 flex flex-col justify-between gap-2.5">
                     <div>
-                      <div class="flex items-center justify-between gap-1">
-                        <span class="font-bold text-sm text-amber-100">${c ? `${c.icon || ''} ${escapeHtml(c.name)}` : escapeHtml(item.cardId)}</span>
-                        ${item.discounted ? '<span class="woodblock-seal">急售5折</span>' : ''}
+                      <div class="flex items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                          ${c ? renderCardSeal(c) : ''}
+                          <span class="font-medium text-sm ui-text-primary truncate">${c ? escapeHtml(c.name) : escapeHtml(item.cardId)}</span>
+                        </div>
+                        ${item.discounted ? '<span class="seal-stamp seal-danger">五折</span>' : ''}
                       </div>
-                      <div class="text-[11px] text-slate-400 mt-1">${c ? escapeHtml(c.text) : ''}</div>
+                      <div class="text-xs ui-text-muted mt-1.5 leading-snug">${c ? escapeHtml(c.text) : ''}</div>
                     </div>
-                    <button type="button" data-shop-buy-card="${item.uid}" ${item.sold || run.gold < item.price ? 'disabled' : ''} class="w-full py-1.5 rounded-lg text-xs font-bold ${item.sold ? 'bg-slate-800 text-slate-500' : run.gold >= item.price ? 'woodblock-btn-primary' : 'bg-slate-800 text-slate-500'}">
-                      ${item.sold ? '已售罄' : `🪙 ${item.price} 招募`}
+                    <button type="button" data-shop-buy-card="${item.uid}" ${item.sold || run.gold < item.price ? 'disabled' : ''} class="ui-btn ui-btn-sm w-full ${!item.sold && run.gold >= item.price ? 'ui-btn-primary' : ''}">
+                      ${item.sold ? '已售罄' : `${item.price} 招募`}
                     </button>
                   </div>
                 `;
@@ -2743,18 +2574,18 @@
           </div>
 
           <div>
-            <div class="text-xs font-bold text-slate-300 mb-2">軍印專櫃（最多持有 5 枚）</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="text-xs font-medium ui-text-secondary mb-2">軍印專櫃（最多持有 5 枚）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               ${(run.shop.relics || []).map(item => {
                 const r = Campaign.RELICS.find(x => x.id === item.relicId);
                 return `
-                  <div class="p-3 rounded-xl woodblock-card flex items-center justify-between gap-3">
+                  <div class="ui-panel p-3 flex items-center justify-between gap-3">
                     <div>
-                      <div class="font-bold text-sm text-amber-200">🏺 ${r ? escapeHtml(r.name) : escapeHtml(item.relicId)}</div>
-                      <div class="text-[11px] text-slate-400 mt-0.5">${r ? escapeHtml(r.desc) : ''}</div>
+                      <div class="font-medium text-sm ui-text-primary">${r ? escapeHtml(r.name) : escapeHtml(item.relicId)}</div>
+                      <div class="text-xs ui-text-muted mt-0.5">${r ? escapeHtml(r.desc) : ''}</div>
                     </div>
-                    <button type="button" data-shop-buy-relic="${item.relicId}" ${item.sold || run.gold < item.price || run.relics.length >= Campaign.MAX_RELICS ? 'disabled' : ''} class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${item.sold ? 'bg-slate-800 text-slate-500' : run.gold >= item.price ? 'woodblock-btn-primary' : 'bg-slate-800 text-slate-500'}">
-                      ${item.sold ? '已購' : `🪙 ${item.price}`}
+                    <button type="button" data-shop-buy-relic="${item.relicId}" ${item.sold || run.gold < item.price || run.relics.length >= Campaign.MAX_RELICS ? 'disabled' : ''} class="ui-btn ui-btn-sm shrink-0 ${!item.sold && run.gold >= item.price ? 'ui-btn-primary' : ''}">
+                      ${item.sold ? '已購' : `${item.price} 軍資`}
                     </button>
                   </div>
                 `;
@@ -2762,25 +2593,25 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-700/70">
-            <button type="button" data-action="campaign-shop-heal" ${run.shop.healedThisVisit || run.hp >= run.maxHp || run.gold < 30 ? 'disabled' : ''} class="p-2.5 rounded-xl woodblock-card text-xs font-bold text-emerald-300 disabled:opacity-45">
-              🩺 軍糧醫官（回 45% 血・🪙 30）
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t ui-divider">
+            <button type="button" data-action="campaign-shop-heal" ${run.shop.healedThisVisit || run.hp >= run.maxHp || run.gold < 30 ? 'disabled' : ''} class="ui-btn">
+              軍糧醫官（回 45% 國力・30）
             </button>
-            <button type="button" data-action="campaign-shop-refresh" ${run.gold < rfCost ? 'disabled' : ''} class="p-2.5 rounded-xl woodblock-card text-xs font-bold text-amber-200 disabled:opacity-45">
-              🔄 更替貨單（🪙 ${rfCost}）
+            <button type="button" data-action="campaign-shop-refresh" ${run.gold < rfCost ? 'disabled' : ''} class="ui-btn">
+              ${uiIcon('refresh', 'ui-ico ui-ico-sm')}<span>更替貨單（${rfCost}）</span>
             </button>
-            <button type="button" data-action="campaign-shop-toggle-remove" ${!canRemove ? 'disabled' : ''} class="p-2.5 rounded-xl woodblock-card text-xs font-bold text-rose-300 disabled:opacity-45">
-              ✂️ 整軍裁員（🪙 ${rmCost}・下限 ${Campaign.MIN_DECK_SIZE_FOR_REMOVAL} 張）
+            <button type="button" data-action="campaign-shop-toggle-remove" ${!canRemove ? 'disabled' : ''} class="ui-btn ui-btn-danger">
+              整軍裁員（${rmCost}・下限 ${Campaign.MIN_DECK_SIZE_FOR_REMOVAL}）
             </button>
           </div>
 
           ${UI.campaignRemovingCard ? `
-            <div class="p-3 rounded-xl campaign-inset-box border-rose-500/60 space-y-2">
-              <div class="text-xs font-bold text-rose-300">點擊欲移除的牌（目前 ${run.deck.length} 張，最低保留 ${Campaign.MIN_DECK_SIZE_FOR_REMOVAL} 張）：</div>
+            <div class="ui-panel p-3 border-[var(--sem-neg-border)] space-y-2">
+              <div class="text-xs font-medium ui-text-neg">點擊欲移除的牌（目前 ${run.deck.length} 張，最低保留 ${Campaign.MIN_DECK_SIZE_FOR_REMOVAL} 張）</div>
               <div class="flex flex-wrap gap-1.5">
                 ${run.deck.map((entry, idx) => {
                   const c = CARD_DB[entry.cardId];
-                  return `<button type="button" data-shop-remove-idx="${idx}" class="px-2 py-1 rounded bg-slate-800 hover:bg-rose-900 border border-slate-600 text-xs text-slate-200">${c ? `${escapeHtml(c.name)}(${c.cost})` : escapeHtml(entry.cardId)}</button>`;
+                  return `<button type="button" data-shop-remove-idx="${idx}" class="ui-btn ui-btn-sm">${c ? `${escapeHtml(c.name)} (${c.cost})` : escapeHtml(entry.cardId)}</button>`;
                 }).join('')}
               </div>
             </div>
@@ -2791,24 +2622,24 @@
 
     return `
       <div class="space-y-4">
-        ${run.lastNotice ? `<div class="p-2.5 rounded-lg campaign-chip text-xs font-semibold">📣 ${escapeHtml(run.lastNotice)}</div>` : ''}
+        ${run.lastNotice ? `<div class="ui-panel-soft px-3 py-2 text-xs ui-text-primary">${escapeHtml(run.lastNotice)}</div>` : ''}
         ${nextBoss ? `
-          <div class="p-4 rounded-xl woodblock-card-active space-y-2">
+          <div class="ui-panel p-4 border-[var(--accent-border)] space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span class="woodblock-seal">下一關軍情預覽・第 ${run.stageIdx + 1}/${route.length} 層</span>
-                <h3 class="font-serif-tc text-xl font-black text-amber-200 mt-1">${escapeHtml(nextBoss.name)}</h3>
+                <span class="seal-stamp seal-accent">第 ${run.stageIdx + 1}/${route.length} 層軍情</span>
+                <h3 class="font-serif-tc text-xl font-semibold ui-text-primary mt-1.5">${escapeHtml(nextBoss.name)}</h3>
               </div>
-              <div class="text-right text-xs text-slate-300">
-                <div>主題：<b>${escapeHtml(nextBoss.theme)}</b></div>
-                <div>國力：<b>${nextBoss.hp + (run.eliteBoostNext ? 4 : 0)}</b>・AI：<b>${escapeHtml(nextBoss.aiDifficulty.toUpperCase())}</b></div>
+              <div class="text-right text-xs ui-text-secondary space-y-0.5">
+                <div>主題：<span class="ui-text-primary font-medium">${escapeHtml(nextBoss.theme)}</span></div>
+                <div class="num">國力 ${nextBoss.hp + (run.eliteBoostNext ? 4 : 0)} ・ AI ${escapeHtml(nextBoss.aiDifficulty)}</div>
               </div>
             </div>
-            <div class="p-2.5 rounded-lg campaign-inset-box text-xs">
-              <b>Boss 天命【${escapeHtml(nextBoss.passiveName)}】：</b>${escapeHtml(nextBoss.passiveDesc)}
+            <div class="ui-panel-soft p-3 text-xs ui-text-secondary">
+              <strong class="ui-text-primary font-medium">敵將天命【${escapeHtml(nextBoss.passiveName)}】</strong>：${escapeHtml(nextBoss.passiveDesc)}
             </div>
-            <div class="pt-2 flex justify-end">
-              <button type="button" data-action="campaign-enter-battle" class="px-7 py-2.5 rounded-xl woodblock-btn-primary text-sm">⚔️ 鳴鼓進軍（開戰）</button>
+            <div class="flex justify-end">
+              <button type="button" data-action="campaign-enter-battle" class="ui-btn ui-btn-lg ui-btn-primary">${uiIcon('swords')}<span>鳴鼓進軍</span></button>
             </div>
           </div>
         ` : ''}
@@ -2816,11 +2647,11 @@
         <div class="flex overflow-x-auto no-scrollbar pb-1 sm:grid sm:grid-cols-7 gap-2">
           ${route.map((st, idx) => {
             const status = idx < run.stageIdx ? '已破' : idx === run.stageIdx ? '當前' : '待戰';
-            const cls = idx === run.stageIdx ? 'woodblock-card-active' : 'woodblock-card opacity-75';
+            const cls = idx === run.stageIdx ? 'border-[var(--accent)] bg-[var(--bg-raised)]' : 'opacity-75';
             return `
-              <div class="min-w-[92px] sm:min-w-0 shrink-0 p-2 rounded-lg text-center ${cls}">
-                <div class="text-[10px] text-slate-400">第 ${idx + 1} 層・${status}</div>
-                <div class="text-xs font-bold text-amber-200 truncate mt-0.5">${escapeHtml(st.name.split('・').pop())}</div>
+              <div class="ui-panel min-w-[92px] sm:min-w-0 shrink-0 p-2 text-center ${cls}">
+                <div class="text-[11px] ui-text-muted num">第 ${idx + 1} 層・${status}</div>
+                <div class="text-xs font-medium ui-text-primary truncate mt-0.5">${escapeHtml(st.name.split('・').pop())}</div>
               </div>
             `;
           }).join('')}
@@ -2830,7 +2661,7 @@
   }
 
   function renderCampaignScreen() {
-    if (!Campaign) return '<div class="p-8 text-center text-slate-300">北伐模組尚未載入</div>';
+    if (!Campaign) return '<div class="p-8 text-center ui-text-secondary">北伐模組尚未載入</div>';
     const run = UI.campaignRun;
     if (!run) return renderCampaignSetupScreen();
 
@@ -2839,31 +2670,31 @@
     const relicHtml = run.relics.length
       ? run.relics.map(rid => {
           const r = Campaign.RELICS.find(x => x.id === rid);
-          return r ? `<span class="px-2 py-1 rounded campaign-chip text-xs font-bold" title="${escapeHtml(r.desc)}">🏺 ${escapeHtml(r.name)}</span>` : '';
+          return r ? `<span class="seal-stamp seal-accent" title="${escapeHtml(r.desc)}">${escapeHtml(r.name)}</span>` : '';
         }).join('')
-      : '<span class="text-xs text-slate-500">尚未獲得軍印（上限 5 枚）</span>';
+      : '<span class="text-xs ui-text-muted">尚未獲得軍印（上限 5 枚）</span>';
 
     return `
-      <div class="min-h-screen p-4 sm:p-6 flex justify-center">
-        <div class="w-full max-w-5xl woodblock-panel rounded-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-h-screen p-4 sm:p-6 flex justify-center items-start">
+        <div class="w-full max-w-5xl ui-shell overflow-hidden">
+          <div class="px-5 py-4 border-b ui-divider flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="font-serif-tc text-xl sm:text-2xl font-black text-amber-300">🚩 ${run.mode === 'CRUSADE' ? '討伐模式（5 層）' : '北伐模式（7 層）'}</h2>
-              <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300 mt-1">
-                <span>❤️ 國力 <b>${run.hp}/${run.maxHp}</b></span>
-                <span>🪙 軍資 <b>${run.gold}</b></span>
-                <span>🃏 牌組 <b>${run.deck.length} 張</b></span>
-                <span>🛡️ 軍令重整 <b>${run.retryCharges} 次</b></span>
+              <h2 class="font-serif-tc text-xl font-semibold ui-text-primary">${run.mode === 'CRUSADE' ? '討伐模式（5 層）' : '北伐模式（7 層）'}</h2>
+              <div class="flex flex-wrap items-center gap-3 text-xs ui-text-secondary num mt-1">
+                <span>國力 ${run.hp}/${run.maxHp}</span>
+                <span>軍資 ${run.gold}</span>
+                <span>牌組 ${run.deck.length} 張</span>
+                <span>軍令重整 ${run.retryCharges} 次</span>
               </div>
             </div>
             <div class="flex gap-2">
-              <button type="button" data-action="campaign-abandon" class="px-3 py-1.5 rounded-lg bg-rose-950 hover:bg-rose-900 border border-rose-500/50 text-xs text-rose-200 font-bold">撤軍重置</button>
-              <button type="button" data-action="back-lobby" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 font-bold">暫存回大廳</button>
+              <button type="button" data-action="campaign-abandon" class="ui-btn ui-btn-sm ui-btn-danger">撤軍重置</button>
+              <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm">暫存回大廳</button>
             </div>
           </div>
 
-          <div class="px-5 py-2.5 border-b border-slate-800 flex flex-wrap items-center gap-2">
-            <span class="text-xs font-bold text-slate-400">已攜帶軍印：</span>
+          <div class="px-5 py-2.5 border-b ui-divider flex flex-wrap items-center gap-2">
+            <span class="text-xs font-medium ui-text-secondary">已攜帶軍印：</span>
             ${relicHtml}
           </div>
 
@@ -2930,62 +2761,62 @@
 
     const canActive = isMyTurn && !isOpponentSide && canUseActiveSkill(G, ownerIdx, slotIdx);
     const stateClasses = isSelectedAttacker
-      ? 'ring-2 ring-amber-400 shadow-lg scale-[1.02]'
+      ? 'unit-selected-attacker'
       : isValidTarget
       ? 'target-valid'
       : ready
       ? 'attack-ready cursor-pointer'
       : hasGuard
-      ? 'border-indigo-400/75 shadow-[0_0_14px_rgba(99,102,241,0.3)]'
-      : 'border-slate-700/90';
+      ? 'unit-has-guard'
+      : '';
 
     const effectsHtml = u.effects.map(e => {
       const cls = e.type === 'burn'
-        ? 'bg-orange-950/90 text-orange-300 border-orange-500/50'
+        ? 'kw-offense'
         : (e.val < 0 || e.type === 'temp_silence' || e.type === 'no_active')
-        ? 'bg-indigo-950/90 text-indigo-300 border-indigo-500/50'
-        : 'bg-emerald-950/90 text-emerald-300 border-emerald-500/50';
-      return `<span class="px-1 py-0.5 rounded text-[9px] border ${cls}">${escapeHtml(e.label)} ${e.turns || Math.ceil((e.halfTurns || 1) / 2)}t</span>`;
+        ? 'kw-guard'
+        : 'kw-rush';
+      return `<span class="kw-badge ${cls} num">${escapeHtml(e.label)} ${e.turns || Math.ceil((e.halfTurns || 1) / 2)}t</span>`;
     }).join('');
 
     return `
       <div data-unit-click="${ownerIdx}:${slotIdx}"
-        class="ink-card-unit relative w-full h-full min-h-[112px] sm:min-h-[122px] unit-card-frame rounded-xl bg-[#181d26] border p-2.5 flex flex-col justify-between transition select-none ${stateClasses} ${animClasses} ${u.isPrep ? 'opacity-85' : ''}">
+        class="ink-card-unit relative w-full h-full min-h-[116px] sm:min-h-[124px] unit-card-frame p-2.5 flex flex-col justify-between select-none ${stateClasses} ${animClasses} ${u.isPrep ? 'opacity-90' : ''}">
         <div class="flex items-start justify-between gap-1">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-base leading-none">${u.icon}</span>
-            <span class="unit-name-text font-serif-tc font-bold text-xs sm:text-sm text-amber-50 truncate">${escapeHtml(u.name)}</span>
+            ${renderCardSeal(u)}
+            <span class="unit-name-text font-serif-tc font-semibold text-xs sm:text-sm ui-text-primary truncate">${escapeHtml(u.name)}</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" data-inspect-unit="${ownerIdx}:${slotIdx}" title="查看完整說明" class="unit-info-btn w-5 h-5 rounded-full bg-slate-800/90 hover:bg-amber-500 hover:text-slate-950 text-amber-200 text-[10px] font-bold flex items-center justify-center border border-amber-500/40">ⓘ</button>
-            <span class="unit-faction-pill text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
+            <button type="button" data-inspect-unit="${ownerIdx}:${slotIdx}" title="查看完整說明" class="unit-info-btn w-5 h-5 rounded flex items-center justify-center bg-[var(--bg-raised)] hover:border-[var(--accent-border)] border border-[var(--border-hairline)] ui-text-muted">${uiIcon('info', 'w-3 h-3')}</button>
+            <span class="unit-faction-pill seal-stamp ${f.badgeBg}">${f.name}</span>
           </div>
         </div>
 
         <div class="flex flex-wrap gap-1 my-1">
-          ${u.isPrep ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-700/80 text-slate-300">💤 整備中</span>` : ''}
-          ${!u.isPrep && u.attacksUsed < maxAtks && !isOpponentSide ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">可攻擊${maxAtks > 1 ? ` (${maxAtks - u.attacksUsed}/${maxAtks})` : ''}</span>` : ''}
-          ${!u.isPrep && u.attacksUsed >= maxAtks ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400">已行動</span>` : ''}
-          ${silencedNow ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-600">🔇已沉默</span>` : ''}
-          ${u.frozenNextTurn ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-950 text-sky-300 border border-sky-500/50">🕊️緩兵</span>` : ''}
-          ${canActive ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/60">✨主動</span>` : ''}
-          ${u.id === 'wei_simayi' && !silencedNow && !(u.activeUsesTotal > 0) ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-950/90 text-purple-200 border border-purple-400/60">🐺權謀 ${u.quanmou || 0}/3</span>` : ''}
+          ${u.isPrep ? `<span class="kw-badge">整備中</span>` : ''}
+          ${!u.isPrep && u.attacksUsed < maxAtks && !isOpponentSide ? `<span class="kw-badge kw-rush">可攻${maxAtks > 1 ? ` ${maxAtks - u.attacksUsed}/${maxAtks}` : ''}</span>` : ''}
+          ${!u.isPrep && u.attacksUsed >= maxAtks ? `<span class="kw-badge">已行動</span>` : ''}
+          ${silencedNow ? `<span class="kw-badge kw-offense">已沉默</span>` : ''}
+          ${u.frozenNextTurn ? `<span class="kw-badge kw-guard">緩兵</span>` : ''}
+          ${canActive ? `<span class="kw-badge kw-accent">主動</span>` : ''}
+          ${u.id === 'wei_simayi' && !silencedNow && !(u.activeUsesTotal > 0) ? `<span class="kw-badge kw-accent num">權謀 ${u.quanmou || 0}/3</span>` : ''}
           ${u.keywords.map(keywordBadgeHtml).join('')}
           ${effectsHtml}
         </div>
 
-        <div class="unit-stats-row flex items-center justify-between pt-1.5 mt-1 border-t border-slate-700/70 text-xs font-extrabold">
-          <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">⚔️ ${atkVal}</span>
-          <div class="flex items-center gap-1.5">
-            ${u.armor > 0 ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">🛡️ ${u.armor}</span>` : ''}
-            <span class="px-1.5 py-0.5 rounded ${u.hp < u.maxHp ? 'bg-rose-500/25 text-rose-300' : 'bg-emerald-500/15 text-emerald-300'}">❤️ ${u.hp}/${u.maxHp}</span>
+        <div class="unit-stats-row flex items-center justify-between pt-1.5 mt-1 border-t ui-divider text-xs font-medium num">
+          <span class="inline-flex items-center gap-1 ui-text-accent">${uiIcon('swords', 'w-3.5 h-3.5')}${atkVal}</span>
+          <div class="flex items-center gap-2">
+            ${u.armor > 0 ? `<span class="inline-flex items-center gap-0.5 text-[var(--sem-armor)]">${uiIcon('shield', 'w-3.5 h-3.5')}${u.armor}</span>` : ''}
+            <span class="inline-flex items-center gap-0.5 ${u.hp < u.maxHp ? 'ui-text-neg' : 'ui-text-pos'}">${uiIcon('heart', 'w-3.5 h-3.5')}${u.hp}/${u.maxHp}</span>
           </div>
         </div>
 
-        ${hasGuard ? `<div class="absolute -top-2.5 left-2 px-1.5 py-0.5 rounded-full bg-indigo-500 text-white text-[9px] font-black shadow">🛡️護衛</div>` : ''}
-        ${isBurning ? `<svg class="flame-overlay absolute bottom-0 left-0 w-full h-8 opacity-80" viewBox="0 0 120 32" preserveAspectRatio="none"><defs><linearGradient id="fg-${u.uid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#dc2626" stop-opacity="0.85"/><stop offset="60%" stop-color="#f97316" stop-opacity="0.55"/><stop offset="100%" stop-color="#fde047" stop-opacity="0"/></linearGradient></defs><path d="M0,32 Q12,10 24,26 Q38,4 52,24 Q68,2 82,25 Q96,8 108,24 Q115,14 120,32 Z" fill="url(#fg-${u.uid})"/></svg>` : ''}
-        ${isPoisoned ? `<div class="poison-overlay absolute bottom-1 right-2 text-xs">🫧☠️</div>` : ''}
-        ${hitEvt ? `<svg class="slash-fx-overlay absolute inset-0 w-full h-full z-20" viewBox="0 0 100 100"><path d="${hitEvt.slashDir === 2 ? 'M85,15 Q50,48 15,85' : 'M15,15 Q50,48 85,85'}" stroke="${hitEvt.pierce ? '#fbbf24' : '#f43f5e'}" stroke-width="7" stroke-linecap="round" fill="none"/><path d="${hitEvt.slashDir === 2 ? 'M85,15 Q50,48 15,85' : 'M15,15 Q50,48 85,85'}" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>` : ''}
+        ${hasGuard ? `<div class="absolute -top-2.5 left-2 seal-stamp kw-guard">護衛</div>` : ''}
+        ${isBurning ? `<svg class="flame-overlay absolute bottom-0 left-0 w-full h-7 opacity-75" viewBox="0 0 120 32" preserveAspectRatio="none"><defs><linearGradient id="fg-${u.uid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#b83b2a" stop-opacity="0.72"/><stop offset="100%" stop-color="#d97736" stop-opacity="0"/></linearGradient></defs><path d="M0,32 Q12,10 24,26 Q38,4 52,24 Q68,2 82,25 Q96,8 108,24 Q115,14 120,32 Z" fill="url(#fg-${u.uid})"/></svg>` : ''}
+        ${isPoisoned ? `<div class="poison-overlay absolute bottom-1 right-2 seal-stamp kw-rush">毒</div>` : ''}
+        ${hitEvt ? `<svg class="slash-fx-overlay absolute inset-0 w-full h-full z-20" viewBox="0 0 100 100"><path d="${hitEvt.slashDir === 2 ? 'M85,15 Q50,48 15,85' : 'M15,15 Q50,48 85,85'}" stroke="${hitEvt.pierce ? '#c9a24b' : '#d15344'}" stroke-width="6" stroke-linecap="round" fill="none"/><path d="${hitEvt.slashDir === 2 ? 'M85,15 Q50,48 15,85' : 'M15,15 Q50,48 85,85'}" stroke="#efe9de" stroke-width="2" stroke-linecap="round" fill="none"/></svg>` : ''}
       </div>
     `;
   }
@@ -3001,7 +2832,7 @@
 
     return `
       <div class="board-row-scroll no-scrollbar w-full">
-        <div class="board-grid-5 grid grid-cols-5 gap-1.5 sm:gap-2.5 w-full">
+        <div class="board-grid-5 grid grid-cols-5 gap-2 sm:gap-2.5 w-full">
           ${Array.from({ length: BOARD_SIZE }, (_, slotIdx) => {
             const u = G.players[ownerIdx].board[slotIdx];
             const slotKey = `unit-${ownerIdx}-${slotIdx}`;
@@ -3009,23 +2840,22 @@
             const vfxHtml = vfx.map(v => `<div class="float-dmg text-sm sm:text-base ${v.colorClass}">${escapeHtml(v.text)}</div>`).join('');
             const deathEvt = (G.animEvents || []).find(a => a.kind === 'death' && a.owner === ownerIdx && a.slot === slotIdx);
             const deathGhostHtml = deathEvt ? `
-              <div class="anim-death-ghost absolute inset-0 z-20 rounded-xl bg-rose-950/85 border-2 border-rose-500/80 flex flex-col items-center justify-center p-2">
-                <span class="text-2xl">${deathEvt.icon}</span>
-                <span class="font-serif-tc text-xs font-extrabold text-rose-200 mt-0.5">${escapeHtml(deathEvt.name)}</span>
-                <span class="text-[11px] font-black text-rose-400 mt-0.5">💀 陣亡</span>
+              <div class="anim-death-ghost absolute inset-0 z-20 rounded-lg bg-[var(--sem-neg-soft)] border border-[var(--sem-neg)] flex flex-col items-center justify-center p-2">
+                <span class="font-serif-tc text-xs font-semibold ui-text-primary">${escapeHtml(deathEvt.name)}</span>
+                <span class="text-[11px] font-medium ui-text-neg mt-1">陣亡</span>
               </div>
             ` : '';
 
             if (u) {
               const guarded = isProtectedByAdjacentGuard(G.players[ownerIdx].board, slotIdx);
-              const guardRing = guarded ? `<span class="absolute -top-2 right-1 z-10 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-indigo-900/95 text-indigo-200 border border-indigo-400/60 shadow">受護衛</span>` : '';
+              const guardRing = guarded ? `<span class="absolute -top-2 right-1.5 z-10 seal-stamp kw-guard">受護衛</span>` : '';
               return `<div class="relative">${guardRing}${renderBoardUnit(u, ownerIdx, slotIdx, isOpponentSide)}${vfxHtml}</div>`;
             }
             return `
               <div data-empty-slot="${ownerIdx}:${slotIdx}"
-                class="empty-slot-mobile relative min-h-[120px] sm:min-h-[136px] rounded-xl border border-dashed border-slate-700/70 bg-slate-900/40 flex flex-col items-center justify-center p-1.5 text-center transition ${isDeployingGeneral ? 'slot-deployable' : ''}">
-                <span class="slot-label-text text-[10px] sm:text-[11px] font-semibold text-slate-500">${SLOT_NAMES[slotIdx]}</span>
-                ${isDeployingGeneral ? `<span class="mt-2 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold">點擊上陣</span>` : ''}
+                class="empty-slot-mobile empty-slot-cell relative ${isDeployingGeneral ? 'slot-deployable' : ''}">
+                <span class="slot-label-text text-[11px] font-medium">${SLOT_NAMES[slotIdx]}</span>
+                ${isDeployingGeneral ? `<span class="mt-2 seal-stamp seal-accent">點擊上陣</span>` : ''}
                 ${deathGhostHtml}
                 ${vfxHtml}
               </div>
@@ -3051,17 +2881,17 @@
       return `
         <div class="comms-bubble ${tailCls} ${toneCls}">
           <div class="flex items-center gap-2">
-            <span class="text-2xl sm:text-3xl leading-none">${escapeHtml(b.emoji)}</span>
-            <span class="text-xs font-extrabold tracking-wide">${escapeHtml(b.label || b.text)}</span>
+            <span class="seal-stamp seal-accent font-serif-tc text-sm">${escapeHtml(b.emoji)}</span>
+            <span class="text-xs font-medium">${escapeHtml(b.label || b.text)}</span>
           </div>
         </div>
       `;
     }
     return `
       <div class="comms-bubble ${tailCls} ${toneCls}">
-        <div class="flex items-start gap-1.5">
-          ${b.emoji ? `<span class="text-base leading-snug shrink-0">${escapeHtml(b.emoji)}</span>` : ''}
-          <span class="text-xs sm:text-[13px] font-bold leading-snug">${escapeHtml(b.text)}</span>
+        <div class="flex items-start gap-2">
+          ${b.emoji ? `<span class="seal-stamp font-serif-tc shrink-0">${escapeHtml(b.emoji)}</span>` : ''}
+          <span class="text-xs sm:text-[13px] font-medium leading-snug">${escapeHtml(b.text)}</span>
         </div>
       </div>
     `;
@@ -3228,10 +3058,7 @@
     const popEl = document.getElementById('battle-comms-popover');
     if (popEl && popEl.parentNode) popEl.parentNode.removeChild(popEl);
     const toggleBtn = document.querySelector('[data-action="toggle-comms-panel"]');
-    if (toggleBtn) {
-      toggleBtn.classList.remove('bg-amber-500/25', 'border-amber-400', 'text-amber-200');
-      toggleBtn.classList.add('bg-slate-800/90', 'border-slate-600', 'text-slate-100');
-    }
+    if (toggleBtn) toggleBtn.classList.remove('ui-btn-active');
 
     const senderIdx = getViewingPlayerIdx();
     showBattleBubble(senderIdx, item);
@@ -3267,9 +3094,7 @@
       const isAct = t.id === activeTab;
       return `
         <button type="button" data-comms-tab="${t.id}"
-          class="px-2 py-1.5 rounded-lg text-[11px] font-bold border transition whitespace-nowrap ${isAct
-            ? 'bg-amber-500/25 border-amber-400 text-amber-200'
-            : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'}">
+          class="ui-btn ui-btn-sm ${isAct ? 'ui-btn-active' : ''}">
           ${t.label}
         </button>
       `;
@@ -3282,40 +3107,38 @@
       ? `<div class="grid grid-cols-4 gap-2">
           ${items.map(it => `
             <button type="button" data-send-comms="${it.id}"
-              class="comms-item-btn flex flex-col items-center justify-center gap-1 p-2 rounded-xl bg-slate-800/85 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-400/70 transition">
-              <span class="text-2xl leading-none">${escapeHtml(it.emoji)}</span>
-              <span class="text-[10px] font-semibold text-slate-300 truncate max-w-full">${escapeHtml(it.label)}</span>
+              class="comms-item-btn ui-pick-card p-2 flex flex-col items-center justify-center gap-1 text-center">
+              <span class="font-serif-tc text-base font-semibold ui-text-accent leading-none">${escapeHtml(it.emoji)}</span>
+              <span class="text-[10px] ui-text-secondary truncate max-w-full">${escapeHtml(it.label)}</span>
             </button>
           `).join('')}
         </div>`
       : `<div class="space-y-1.5">
           ${items.map(it => `
             <button type="button" data-send-comms="${it.id}"
-              class="comms-item-btn w-full text-left px-3 py-2 rounded-xl bg-slate-800/85 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-400/70 transition flex items-center gap-2">
-              <span class="text-base shrink-0">${escapeHtml(it.emoji)}</span>
-              <span class="text-xs font-medium text-slate-100 leading-snug">${escapeHtml(it.text)}</span>
+              class="comms-item-btn ui-pick-card w-full px-3 py-2 flex items-center gap-2">
+              <span class="seal-stamp font-serif-tc shrink-0">${escapeHtml(it.emoji)}</span>
+              <span class="text-xs font-medium ui-text-primary leading-snug">${escapeHtml(it.text)}</span>
             </button>
           `).join('')}
         </div>`;
 
     return `
-      <div id="battle-comms-popover" class="comms-popover bg-[#141923]/95 gold-border rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-        <div class="px-3.5 py-2.5 border-b border-amber-500/25 bg-[#1b2230] flex items-center justify-between gap-2">
-          <span class="font-serif-tc text-sm font-bold text-amber-300">💬 戰場互動與嘴砲</span>
+      <div id="battle-comms-popover" class="comms-popover flex flex-col overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b ui-divider flex items-center justify-between gap-2">
+          <span class="font-serif-tc text-sm font-semibold ui-text-primary">戰場互動</span>
           <div class="flex items-center gap-1.5">
             <button type="button" data-action="toggle-mute-opp"
-              class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${UI.comms.mutedOpponent
-                ? 'bg-rose-950/90 border-rose-500/60 text-rose-200'
-                : 'bg-slate-800 border-slate-600 text-slate-300 hover:text-white'}">
-              ${UI.comms.mutedOpponent ? '🔇 已靜音對手' : '🔔 靜音對手'}
+              class="ui-btn ui-btn-sm ${UI.comms.mutedOpponent ? 'ui-btn-danger' : ''}">
+              ${UI.comms.mutedOpponent ? '已靜音對手' : '靜音對手'}
             </button>
-            <button type="button" data-action="close-comms-panel" class="text-slate-400 hover:text-white px-1.5 py-0.5 text-xs">✕</button>
+            <button type="button" data-action="close-comms-panel" class="ui-btn ui-btn-sm ui-btn-ghost px-1.5" aria-label="關閉">${uiIcon('x', 'ui-ico ui-ico-sm')}</button>
           </div>
         </div>
-        <div class="px-2.5 py-2 border-b border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div class="px-2.5 py-2 border-b ui-divider flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           ${tabsHtml}
         </div>
-        ${remMs > 0 ? `<div class="px-3 py-1 bg-amber-950/60 border-b border-amber-500/30 text-[11px] text-amber-200 font-semibold">⏳ 發言冷卻中（約 ${(remMs / 1000).toFixed(1)} 秒）</div>` : ''}
+        ${remMs > 0 ? `<div class="px-3 py-1 bg-[var(--accent-soft)] border-b ui-divider text-[11px] ui-text-accent num">發言冷卻中（${(remMs / 1000).toFixed(1)} 秒）</div>` : ''}
         <div class="p-2.5 overflow-y-auto flex-1">${bodyHtml}</div>
       </div>
     `;
@@ -3334,7 +3157,7 @@
     }
 
     const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
-    const hpBarColor = hpPct > 40 ? 'bg-emerald-700' : 'bg-rose-600';
+    const hpBarCls = hpPct > 40 ? 'hp-fill-pos' : 'hp-fill-neg';
     const vfx = G.vfxEvents.filter(v => v.targetKey === `hero-${pIdx}`);
     const vfxHtml = vfx.map(v => `<div class="float-dmg text-base ${v.colorClass}">${escapeHtml(v.text)}</div>`).join('');
     const reserveCap = p.board.some(u => u && u.id === 'shu_liyan' && !isUnitSilenced(u))
@@ -3356,68 +3179,71 @@
 
     return `
       <div data-hero-click="${pIdx}"
-        class="mobile-player-bar relative flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#141a26]/95 border ${canHitThisHero ? 'target-valid border-red-400' : G.activePlayer === pIdx ? 'border-amber-400/70 shadow-md' : 'border-slate-800'} transition">
+        class="mobile-player-bar player-bar-surface relative flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 ${canHitThisHero ? 'target-valid' : G.activePlayer === pIdx ? 'is-active' : ''}">
         ${vfxHtml}
         <div id="comms-bubble-slot-${pIdx}" class="comms-bubble-anchor ${isOpponent ? 'comms-anchor-opp' : 'comms-anchor-me'}">${renderCommsBubbleHtml(pIdx)}</div>
-        <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center font-serif-tc font-black text-lg border ${f.badgeBg}">${f.name}</div>
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-md flex items-center justify-center font-serif-tc font-semibold text-base border ${f.badgeBg}">${f.name}</div>
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-bold text-sm sm:text-base text-slate-100">${escapeHtml(p.name)}</span>
-              <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${pIdx === G.firstPlayer ? '先手' : '後手'}</span>
-              ${isOpponent ? `<button type="button" data-action="toggle-mute-opp" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border transition ${UI.comms && UI.comms.mutedOpponent ? 'bg-rose-950/85 border-rose-500/60 text-rose-300' : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:border-amber-400/50'}" title="${UI.comms && UI.comms.mutedOpponent ? '已靜音對手表情與嘴砲（點擊解除）' : '靜音對手的表情與嘴砲'}">${UI.comms && UI.comms.mutedOpponent ? '🔇 已靜音' : '💬'}</button>` : ''}
-              ${G.activePlayer === pIdx && G.phase === 'MAIN' ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold">行動中</span>` : ''}
-              ${canHitThisHero ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-red-500 text-white font-bold">⚔️ 點擊直擊國力!</span>` : ''}
+              <span class="font-medium text-sm ui-text-primary">${escapeHtml(p.name)}</span>
+              <span class="seal-stamp">${pIdx === G.firstPlayer ? '先手' : '後手'}</span>
+              ${isOpponent ? `<button type="button" data-action="toggle-mute-opp" class="ui-btn ui-btn-sm min-h-0 h-6 px-2 text-[11px] ${UI.comms && UI.comms.mutedOpponent ? 'ui-btn-danger' : ''}" title="${UI.comms && UI.comms.mutedOpponent ? '已靜音對手互動（點擊解除）' : '靜音對手互動'}">${uiIcon(UI.comms && UI.comms.mutedOpponent ? 'mute' : 'message', 'w-3 h-3')}${UI.comms && UI.comms.mutedOpponent ? '<span>已靜音</span>' : ''}</button>` : ''}
+              ${G.activePlayer === pIdx && G.phase === 'MAIN' ? `<span class="seal-stamp seal-accent">行動中</span>` : ''}
+              ${canHitThisHero ? `<span class="seal-stamp seal-danger">可直擊國力</span>` : ''}
             </div>
-            <div class="flex items-center gap-2 mt-1">
-              <div class="w-28 sm:w-40 h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
-                <div class="h-full transition-all duration-300 ${hpBarColor}" style="width:${hpPct}%"></div>
+            <div class="flex items-center gap-2 mt-1.5">
+              <div class="hp-track">
+                <div class="h-full transition-[width] duration-300 ${hpBarCls}" style="width:${hpPct}%"></div>
               </div>
-              <span class="mobile-hp-text text-xs font-extrabold ${p.hp <= 10 ? 'text-rose-400' : 'text-emerald-300'}">國力 ${p.hp}/${p.maxHp}</span>
+              <span class="mobile-hp-text text-xs font-medium num ${p.hp <= 10 ? 'ui-text-neg' : 'ui-text-pos'}">國力 ${p.hp}/${p.maxHp}</span>
               ${p.defenseLinePending
-                ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/60 font-bold">🛡️下回防線+1牌+1糧</span>`
+                ? `<span class="seal-stamp seal-accent">下回防線 +1牌/+1糧</span>`
                 : p.defenseLineTriggered
-                  ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800/80 text-slate-400 border border-slate-700">🛡️防線已觸發</span>`
-                  : `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-950/70 text-sky-300 border border-sky-500/40" title="國力首次跌至≤20，下回合額外抽1牌+1臨時糧">🛡️防線≤20</span>`}
+                  ? `<span class="seal-stamp">防線已觸發</span>`
+                  : `<span class="seal-stamp" title="國力首次跌至 ≤ 20，下回合額外抽 1 牌並獲得 +1 臨時糧">防線 ≤20</span>`}
             </div>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-3 text-xs">
-          <div class="mobile-resource-pill px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 font-bold">
-            🌾 糧草 ${p.food}/${p.maxFood}${(p.foodCap && p.foodCap > MAX_FOOD_CAP) ? ` <span class="text-amber-300 text-[10px]">(上限${p.foodCap})</span>` : ''}${p.tempFood > 0 ? ` <span class="text-yellow-300">(+${p.tempFood}臨)</span>` : ''}
+        <div class="flex items-center gap-2 flex-wrap text-xs">
+          <div class="mobile-resource-pill ui-chip num">
+            ${uiIcon('wheat', 'ui-ico ui-ico-sm ui-text-accent')}
+            <span>糧草 ${p.food}/${p.maxFood}${(p.foodCap && p.foodCap > MAX_FOOD_CAP) ? ` (上限${p.foodCap})` : ''}${p.tempFood > 0 ? ` +${p.tempFood}臨` : ''}</span>
           </div>
-          <div class="px-2.5 py-1.5 rounded-lg bg-orange-500/15 border border-orange-500/35 text-orange-200 font-bold" title="糧倉：回合結束自動儲存未用完的普通糧草（上限 3），僅可用於謀略牌與主動技">
-            🏯 糧倉 ${p.reserveFood || 0}/${reserveCap}
+          <div class="ui-chip num" title="糧倉：回合結束自動儲存未用完的普通糧草（上限 3），僅可用於謀略牌與主動技">
+            ${uiIcon('warehouse', 'ui-ico ui-ico-sm ui-text-secondary')}
+            <span>糧倉 ${p.reserveFood || 0}/${reserveCap}</span>
           </div>
-          <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 border ${isOpponent ? 'border-rose-500/40' : 'border-amber-500/35'} text-slate-200" title="${isOpponent ? '敵方牌庫與剩餘張數' : '我方已裝備卡背與剩餘牌庫張數'}">
+          <div class="ui-chip num" title="${isOpponent ? '敵方牌庫與剩餘張數' : '我方已裝備卡背與剩餘牌庫張數'}">
             <span class="${isOpponent ? 'enemy-card-back' : `ink-card-back ${equippedCardBackCls}`} battle-deck-stack"></span>
             <div class="leading-tight">
-              <div class="text-[10px] ${isOpponent ? 'text-rose-300/90' : 'text-amber-300/80'}">牌庫</div>
-              <div class="text-sm font-black">${p.deck.length}</div>
+              <div class="text-[10px] ui-text-muted">牌庫</div>
+              <div class="text-xs font-semibold ui-text-primary">${p.deck.length}</div>
             </div>
           </div>
           ${isOpponent && p.hand.length > 0 ? `
-            <div class="flex items-center gap-1 px-1.5 py-0.5" title="敵方手牌（${p.hand.length}張）">
-              ${Array.from({ length: Math.min(5, p.hand.length) }).map(() => `<span class="enemy-card-back opp-hand-cardback inline-block shrink-0"></span>`).join('')}
-              ${p.hand.length > 5 ? `<span class="text-[10px] font-bold text-rose-300 ml-0.5">+${p.hand.length - 5}</span>` : ''}
+            <div class="flex items-center gap-1 px-1" title="敵方手牌（${p.hand.length}張）">
+              ${Array.from({ length: Math.min(5, p.hand.length) }).map(() => `<span class="enemy-card-back opp-hand-cardback"></span>`).join('')}
+              ${p.hand.length > 5 ? `<span class="text-[11px] num ui-text-neg ml-0.5">+${p.hand.length - 5}</span>` : ''}
             </div>
           ` : ''}
-          <div class="px-2.5 py-1.5 rounded-lg border ${p.hand.length > handLimit ? 'bg-rose-950/90 border-rose-500 text-rose-200' : 'bg-slate-800/90 border-slate-700 text-slate-200'}" title="手牌上限隨國力遞減：21-30國力=8張、11-20=6張、1-10=4張">
-            🃏 手牌 <b>${p.hand.length}</b>/${handLimit}
+          <div class="ui-chip num ${p.hand.length > handLimit ? 'border-[var(--sem-neg-border)] ui-text-neg' : ''}" title="手牌上限隨國力遞減：21–30 國力 = 8 張、11–20 = 6 張、1–10 = 4 張">
+            ${uiIcon('cards', 'ui-ico ui-ico-sm ui-text-secondary')}
+            <span>手牌 ${p.hand.length}/${handLimit}</span>
           </div>
           <button type="button" data-open-graveyard="${pIdx}"
-            class="group flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border ${topDiscard ? 'border-amber-500/40 hover:border-amber-400/75' : 'border-slate-700/80 hover:border-slate-500'} text-slate-200 transition text-left"
+            class="ui-btn h-auto py-1 px-2.5 text-left"
             title="${topDiscard ? `點擊檢視${p.name}的棄牌堆（最新：${topDiscard.name}・${topDiscard.discardReason || topDiscardMeta.defaultLabel}）` : `點擊檢視${p.name}的棄牌堆（目前為空）`}">
-            <span class="battle-discard-stack ${stackLayerCls} ${topDiscardFaction ? topDiscardFaction.ring : ''}">
+            <span class="battle-discard-stack ${stackLayerCls}">
               ${topDiscard ? `
-                <span class="text-base leading-none">${topDiscard.icon || '🃏'}</span>
+                <span class="font-serif-tc text-xs font-semibold ${(topDiscardFaction && topDiscardFaction.id !== 'NEU') ? 'ui-text-accent' : 'ui-text-primary'}">${escapeHtml((topDiscard.type === 'TACTIC' ? '計' : (topDiscard.name || '牌').charAt(0)))}</span>
                 <span class="discard-dot ${topDiscardMeta.dotCls}"></span>
-              ` : `<span class="text-[11px] text-slate-500">🪦</span>`}
+              ` : uiIcon('archive', 'w-3.5 h-3.5 ui-text-muted')}
             </span>
-            <div class="leading-tight max-w-[84px]">
-              <div class="text-[10px] text-slate-400">棄牌堆 <b class="text-amber-300">${p.graveyard.length}</b></div>
-              <div class="text-[11px] font-bold truncate ${topDiscard ? 'text-slate-100 group-hover:text-amber-200' : 'text-slate-500'}">${topDiscard ? escapeHtml(topDiscard.name) : '尚無棄牌'}</div>
+            <div class="leading-tight max-w-[80px]">
+              <div class="text-[10px] ui-text-muted num">棄牌 ${p.graveyard.length}</div>
+              <div class="text-[11px] font-medium truncate ${topDiscard ? 'ui-text-primary' : 'ui-text-muted'}">${topDiscard ? escapeHtml(topDiscard.name) : '尚無棄牌'}</div>
             </div>
           </button>
         </div>
@@ -3431,11 +3257,11 @@
     const isMyTurn = isLocalPlayersMainTurn(G, viewIdx);
 
     if (p.hand.length === 0) {
-      return `<div class="text-center text-xs text-slate-500 py-6">手牌已空</div>`;
+      return `<div class="text-center text-xs ui-text-muted py-6">手牌已空</div>`;
     }
 
     return `
-      <div class="mobile-hand-strip no-scrollbar flex gap-2 overflow-x-auto pb-2 pt-3 px-1 items-stretch">
+      <div class="mobile-hand-strip no-scrollbar flex gap-2.5 overflow-x-auto pb-2 pt-3 px-1 items-stretch">
         ${p.hand.map(c => {
           const playable = isMyTurn && canPlayCard(G, viewIdx, c);
           const selected = UI.selectedHandUid === c.uid;
@@ -3443,41 +3269,38 @@
           const effCost = getEffectiveCardCostUI(G, viewIdx, c);
           const affordable = getTotalFood(p, c.type) >= effCost;
           const discounted = effCost < c.cost;
-          const costBadgeCls = !affordable
-            ? 'bg-slate-700 text-rose-300'
+          const costCls = !affordable
+            ? 'seal-danger'
             : discounted
-              ? 'bg-emerald-400 text-slate-950'
-              : 'bg-amber-400 text-slate-950';
+              ? 'seal-pos'
+              : 'seal-accent';
 
           return `
             <div data-hand-card="${c.uid}" role="button" tabindex="0"
-              class="hand-card ink-card-hand ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} text-left w-[128px] sm:w-[140px] shrink-0 rounded-xl p-2.5 border flex flex-col justify-between ${selected
-                ? 'selected border-amber-400'
+              class="hand-card ink-card-hand ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} text-left w-[144px] sm:w-[152px] shrink-0 p-2.5 flex flex-col justify-between ${selected
+                ? 'selected'
                 : playable
-                ? 'border-amber-500/60 shadow-md cursor-pointer'
-                : 'border-slate-700/80 opacity-80 cursor-pointer'}">
+                ? 'cursor-pointer border-[var(--accent-border)]'
+                : 'opacity-80 cursor-pointer'}">
               <div>
                 <div class="flex items-center justify-between gap-1">
-                  <span class="px-1.5 py-0.5 rounded-full text-[11px] font-black ${costBadgeCls}" ${discounted ? `title="原費用 ${c.cost}，已減免至 ${effCost}"` : ''}>${effCost}</span>
-                  <div class="flex items-center gap-1">
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${c.type === 'GENERAL' ? 'badge-type-general' : 'badge-type-tactic'}">${c.type === 'GENERAL' ? '⚔️武將' : '📜謀略'}</span>
-                    <button type="button" data-inspect-hand="${c.uid}" title="點擊查看完整說明" class="hand-info-btn w-5 h-5 rounded-full bg-slate-800/90 hover:bg-amber-500 hover:text-slate-950 text-amber-200 text-[10px] font-bold flex items-center justify-center border border-amber-500/40">ⓘ</button>
-                    <span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
+                  <span class="seal-stamp ${costCls} num font-semibold" ${discounted ? `title="原費用 ${c.cost}，已減免至 ${effCost}"` : ''}>${effCost} 糧</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <span class="seal-stamp">${c.type === 'GENERAL' ? '武將' : '謀略'}</span>
+                    <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
+                    <button type="button" data-inspect-hand="${c.uid}" title="點擊查看完整說明" class="hand-info-btn w-5 h-5 rounded flex items-center justify-center bg-[var(--bg-raised)] border border-[var(--border-hairline)] ui-text-muted hover:border-[var(--accent-border)]">${uiIcon('info', 'w-3 h-3')}</button>
                   </div>
                 </div>
-                <div class="flex items-center gap-1.5 mt-1.5">
-                  <span class="text-lg">${c.icon}</span>
-                  <span class="font-serif-tc font-bold text-sm text-amber-50 truncate">${escapeHtml(c.name)}</span>
+                <div class="flex items-center gap-1.5 mt-2">
+                  ${renderCardSeal(c)}
+                  <span class="hand-card-name font-serif-tc font-semibold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
                 </div>
-                <div class="flex flex-wrap gap-1 mt-1.5">
-                  <span class="text-[10px] px-1 rounded bg-slate-800/80 text-slate-300">${c.type === 'GENERAL' ? '武將' : '謀略'}</span>
-                  ${c.keywords.map(keywordBadgeHtml).join('')}
-                </div>
+                ${c.keywords.length > 0 ? `<div class="flex flex-wrap gap-1 mt-1.5">${c.keywords.map(keywordBadgeHtml).join('')}</div>` : ''}
               </div>
-              <div class="hand-stats-row mt-2.5 pt-1.5 border-t border-slate-700/70 flex items-center justify-between text-xs font-extrabold">
+              <div class="hand-stats-row mt-2.5 pt-1.5 border-t ui-divider flex items-center justify-between text-xs font-medium num">
                 ${c.type === 'GENERAL'
-                  ? `<span class="text-amber-300">⚔️${c.baseAtk}</span><span class="text-sky-300">${c.baseArmor ? `🛡️${c.baseArmor}` : ''}</span><span class="text-emerald-300">❤️${c.baseHp}</span>`
-                  : `<span class="text-amber-200/90 text-[11px] font-semibold">${TACTIC_TARGET_LABELS[c.target] || '指定友將'}</span>`}
+                  ? `<span class="inline-flex items-center gap-1 ui-text-accent">${uiIcon('swords', 'w-3.5 h-3.5')}${c.baseAtk}</span>${c.baseArmor ? `<span class="inline-flex items-center gap-0.5 text-[var(--sem-armor)]">${uiIcon('shield', 'w-3.5 h-3.5')}${c.baseArmor}</span>` : '<span></span>'}<span class="inline-flex items-center gap-0.5 ui-text-pos">${uiIcon('heart', 'w-3.5 h-3.5')}${c.baseHp}</span>`
+                  : `<span class="ui-text-secondary text-[11px] font-normal">${TACTIC_TARGET_LABELS[c.target] || '指定友將'}</span>`}
               </div>
             </div>
           `;
@@ -3492,38 +3315,38 @@
     const p = G.players[actor];
     if (G.mode === 'ONLINE' && actor !== getViewingPlayerIdx()) {
       return `
-        <div class="fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-4">
-          <div class="bg-[#141923] gold-border rounded-2xl max-w-md w-full p-6 text-center shadow-2xl">
-            <div class="text-3xl mb-2">⏳</div>
-            <h2 class="font-serif-tc text-xl font-bold text-amber-300">等待對手完成起手調度…</h2>
-            <p class="text-xs text-slate-300 mt-2">目前由 ${escapeHtml(p.name)} 選擇初始手牌，請稍候片刻。</p>
+        <div class="fixed inset-0 z-40 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-md w-full p-6 text-center space-y-2">
+            <div class="mx-auto w-10 h-10 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center ui-text-accent">${uiIcon('clock')}</div>
+            <h2 class="font-serif-tc text-xl font-semibold ui-text-primary">等待對手起手調度</h2>
+            <p class="text-xs ui-text-secondary">目前由 ${escapeHtml(p.name)} 選擇初始手牌，請稍候片刻。</p>
           </div>
         </div>
       `;
     }
     if (p.isAI) {
       return `
-        <div class="fixed inset-0 z-40 bg-black/80 flex items-center justify-center p-4">
-          <div class="bg-[#151b26] gold-border rounded-2xl p-6 text-center max-w-sm w-full">
-            <div class="text-3xl mb-2">🤖</div>
-            <h2 class="font-serif-tc text-xl font-bold text-amber-300">${escapeHtml(p.name)} 正在進行起手調度…</h2>
-            <p class="text-xs text-slate-400 mt-2">請稍候片刻</p>
+        <div class="fixed inset-0 z-40 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box p-6 text-center max-w-sm w-full space-y-2">
+            <div class="mx-auto w-10 h-10 rounded-lg bg-[var(--bg-raised)] border border-[var(--border-strong)] flex items-center justify-center ui-text-accent">${uiIcon('cpu')}</div>
+            <h2 class="font-serif-tc text-lg font-semibold ui-text-primary">${escapeHtml(p.name)} 正在起手調度</h2>
+            <p class="text-xs ui-text-muted">請稍候片刻</p>
           </div>
         </div>
       `;
     }
 
     return `
-      <div class="fixed inset-0 z-40 bg-black/85 flex items-center justify-center p-4">
-        <div class="bg-[#141a26] gold-border rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl">
+      <div class="fixed inset-0 z-40 ui-modal-backdrop flex items-center justify-center p-4">
+        <div class="ui-modal-box max-w-3xl w-full p-5 sm:p-6">
           <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
             <div>
-              <h2 class="font-serif-tc text-2xl font-bold text-amber-300">起手調度（Mulligan）— ${escapeHtml(p.name)}</h2>
-              <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
-                你是<b>${actor === G.firstPlayer ? '先手（3 張手牌，第 1 回合不抽牌）' : '後手（4 張手牌，第 1 回合獲得《急行軍》）'}</b>。點擊任意手牌標記換牌，確認後洗回牌庫並重抽相同張數。
+              <h2 class="font-serif-tc text-xl font-semibold ui-text-primary">起手調度（${escapeHtml(p.name)}）</h2>
+              <p class="text-xs sm:text-sm ui-text-secondary mt-1">
+                你是${actor === G.firstPlayer ? '先手（3 張手牌，第 1 回合不抽牌）' : '後手（4 張手牌，第 1 回合獲得《急行軍》）'}。點擊任意手牌標記換牌，確認後洗回牌庫並重抽相同張數。
               </p>
             </div>
-            <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold">已選換牌：${UI.mulliganSelected.size} 張</span>
+            <span class="seal-stamp seal-accent num">已選換牌 ${UI.mulliganSelected.size} 張</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 my-5">
             ${p.hand.map(c => {
@@ -3531,27 +3354,28 @@
               const f = FACTIONS[c.faction] || FACTIONS.NEU;
               return `
                 <button type="button" data-mulligan-toggle="${c.uid}"
-                  class="relative text-left p-3 rounded-xl border transition flex flex-col justify-between min-h-[155px] ${isSel
-                    ? 'bg-rose-950/50 border-rose-400 ring-2 ring-rose-400/40'
-                    : 'bg-[#1b2232] border-slate-700 hover:border-amber-400/60'}">
+                  class="relative ui-pick-card flex flex-col justify-between min-h-[152px] ${isSel ? 'border-[var(--sem-neg)] bg-[var(--sem-neg-soft)]' : ''}">
                   <div>
                     <div class="flex items-center justify-between">
-                      <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black">${c.cost} 糧</span>
-                      <span class="text-[10px] px-1.5 py-0.5 rounded border ${f.badgeBg}">${f.name}</span>
+                      <span class="seal-stamp seal-accent num">${c.cost} 糧</span>
+                      <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
                     </div>
-                    <div class="font-serif-tc font-bold text-base text-amber-50 mt-2">${c.icon} ${escapeHtml(c.name)}</div>
-                    <p class="text-[11px] text-slate-300 mt-1.5 leading-snug">${escapeHtml(c.text)}</p>
+                    <div class="flex items-center gap-1.5 mt-2">
+                      ${renderCardSeal(c)}
+                      <span class="font-serif-tc font-semibold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
+                    </div>
+                    <p class="text-xs ui-text-secondary mt-1.5 leading-snug">${escapeHtml(c.text)}</p>
                   </div>
-                  <div class="mt-2 pt-1.5 border-t border-slate-700/70 flex justify-between text-xs font-bold">
-                    ${c.type === 'GENERAL' ? `<span class="text-amber-300">⚔️${c.baseAtk}</span><span class="text-emerald-300">❤️${c.baseHp}${c.baseArmor ? ` 🛡️${c.baseArmor}` : ''}</span>` : `<span class="text-slate-400">謀略牌</span>`}
+                  <div class="mt-2 pt-1.5 border-t ui-divider flex justify-between text-xs font-medium num">
+                    ${c.type === 'GENERAL' ? `<span class="inline-flex items-center gap-1 ui-text-accent">${uiIcon('swords', 'w-3.5 h-3.5')}${c.baseAtk}</span><span class="inline-flex items-center gap-1 ui-text-pos">${uiIcon('heart', 'w-3.5 h-3.5')}${c.baseHp}${c.baseArmor ? ` / 甲${c.baseArmor}` : ''}</span>` : `<span class="ui-text-muted font-normal">謀略牌</span>`}
                   </div>
-                  ${isSel ? `<div class="absolute inset-0 rounded-xl bg-rose-900/30 flex items-center justify-center"><span class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold shadow-lg">🔄 更換此牌</span></div>` : ''}
+                  ${isSel ? `<div class="absolute inset-x-3 bottom-3 text-center"><span class="seal-stamp seal-danger">更換此牌</span></div>` : ''}
                 </button>
               `;
             }).join('')}
           </div>
           <div class="flex justify-end gap-3">
-            <button type="button" data-action="confirm-mulligan" class="px-6 py-2.5 rounded-xl woodblock-btn-primary text-slate-950 font-extrabold text-sm shadow-lg">確認調度並繼續</button>
+            <button type="button" data-action="confirm-mulligan" class="ui-btn ui-btn-lg ui-btn-primary">確認調度並繼續</button>
           </div>
         </div>
       </div>
@@ -3561,12 +3385,12 @@
   function renderHotseatCurtain() {
     const p = UI.G.players[UI.hotseatPrivacyFor];
     return `
-      <div class="fixed inset-0 z-50 bg-[#0b0e14]/95 flex items-center justify-center p-4">
-        <div class="bg-[#151b26] gold-border rounded-2xl p-7 text-center max-w-md w-full shadow-2xl">
-          <div class="text-4xl mb-3">🛡️</div>
-          <h2 class="font-serif-tc text-2xl font-bold text-amber-300">請交給 ${escapeHtml(p.name)}</h2>
-          <p class="text-sm text-slate-300 mt-2">陣營：${FACTIONS[p.faction].title}。確認對手已避開螢幕後，點擊下方按鈕繼續。</p>
-          <button type="button" data-action="dismiss-curtain" class="mt-5 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm">我已就位，顯示手牌</button>
+      <div class="fixed inset-0 z-50 bg-[var(--bg-deep)] flex items-center justify-center p-4">
+        <div class="ui-modal-box p-7 text-center max-w-md w-full space-y-3">
+          <div class="mx-auto w-10 h-10 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center ui-text-accent">${uiIcon('shield')}</div>
+          <h2 class="font-serif-tc text-xl font-semibold ui-text-primary">請交給 ${escapeHtml(p.name)}</h2>
+          <p class="text-sm ui-text-secondary">陣營：${FACTIONS[p.faction].title}。確認對手已避開螢幕後，點擊下方按鈕繼續。</p>
+          <button type="button" data-action="dismiss-curtain" class="ui-btn ui-btn-lg ui-btn-primary mt-2">我已就位，顯示手牌</button>
         </div>
       </div>
     `;
@@ -3580,11 +3404,11 @@
 
     if (pr.owner !== viewIdx) {
       return `
-        <div class="fixed inset-0 z-40 bg-black/60 flex items-center justify-center p-4">
-          <div class="bg-[#141923] gold-border rounded-2xl max-w-sm w-full p-5 text-center shadow-2xl">
-            <div class="text-2xl mb-2">⏳</div>
-            <h3 class="font-serif-tc text-lg font-bold text-amber-300">等待對手做出決策…</h3>
-            <p class="text-xs text-slate-300 mt-1">對手正在結算技能或整理手牌。</p>
+        <div class="fixed inset-0 z-40 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-sm w-full p-5 text-center space-y-2">
+            <div class="mx-auto w-9 h-9 rounded-lg bg-[var(--bg-raised)] border border-[var(--border-strong)] flex items-center justify-center ui-text-accent">${uiIcon('clock')}</div>
+            <h3 class="font-serif-tc text-lg font-semibold ui-text-primary">等待對手做出決策</h3>
+            <p class="text-xs ui-text-secondary">對手正在結算技能或整理手牌。</p>
           </div>
         </div>
       `;
@@ -3595,28 +3419,24 @@
 
     if (pr.kind === 'JIAXU_LUANWU') {
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div class="bg-[#141923] gold-border rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col p-5 shadow-2xl gap-4 overflow-hidden">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">${pr.sourceIcon || '☠️'}</span>
-              <div>
-                <h3 class="font-serif-tc text-xl font-bold text-purple-300">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
-                <p class="text-xs text-slate-300 mt-0.5">${escapeHtml(pr.desc)}</p>
-              </div>
+        <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-2xl w-full max-h-[85vh] flex flex-col p-5 gap-4 overflow-hidden">
+            <div>
+              <h3 class="font-serif-tc text-xl font-semibold ui-text-primary">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
+              <p class="text-xs ui-text-secondary mt-1">${escapeHtml(pr.desc)}</p>
             </div>
             <div class="space-y-2 overflow-y-auto py-1">
-              <div class="text-xs font-bold text-amber-200">選項一：點選棄置 1 張手牌（免受全體傷害）</div>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div class="text-xs font-medium ui-text-accent">選項一：點選棄置 1 張手牌（免受全體傷害）</div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 ${p.hand.map(c => renderPromptCardTile(c, {
                   dataAttr: 'data-luanwu-discard',
-                  dataVal: c.uid,
-                  borderClass: 'border-slate-700 hover:bg-rose-950/60 hover:border-rose-400'
+                  dataVal: c.uid
                 })).join('')}
               </div>
             </div>
-            <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
-              <span class="text-xs text-slate-400">或保留手牌，承受己方全體 1 傷與 -1 攻（1大回合）</span>
-              <button type="button" data-action="luanwu-take-aoe" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shrink-0">💥 承受全體 1 傷與 -1 攻</button>
+            <div class="pt-3 border-t ui-divider flex flex-wrap items-center justify-between gap-3">
+              <span class="text-xs ui-text-muted">或保留手牌，承受己方全體 1 傷與 -1 攻（1 大回合）</span>
+              <button type="button" data-action="luanwu-take-aoe" class="ui-btn ui-btn-danger shrink-0">承受全體 1 傷與 -1 攻</button>
             </div>
           </div>
         </div>
@@ -3626,23 +3446,20 @@
     if (pr.kind === 'REVEAL_ENEMY_HAND') {
       const cards = pr.cards || [];
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col p-5 shadow-2xl gap-4 overflow-hidden">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">${pr.sourceIcon || '🐺'}</span>
-              <div>
-                <h3 class="font-serif-tc text-xl font-bold text-amber-300">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
-                <p class="text-xs text-slate-300 mt-0.5">${escapeHtml(pr.desc)}</p>
-              </div>
+        <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-3xl w-full max-h-[85vh] flex flex-col p-5 gap-4 overflow-hidden">
+            <div>
+              <h3 class="font-serif-tc text-xl font-semibold ui-text-primary">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
+              <p class="text-xs ui-text-secondary mt-1">${escapeHtml(pr.desc)}</p>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 overflow-y-auto py-1">
               ${cards.map(c => renderPromptCardTile(c, {
                 interactive: false,
-                subNote: c.type === 'GENERAL' ? `武將 ⚔️${c.baseAtk} ❤️${c.baseHp}` : '📜 謀略牌'
+                subNote: c.type === 'GENERAL' ? `武將 攻${c.baseAtk} 血${c.baseHp}` : '謀略牌'
               })).join('')}
             </div>
-            <div class="flex justify-end pt-2 border-t border-slate-800">
-              <button type="button" data-action="prompt-reveal-ok" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">確認關閉</button>
+            <div class="flex justify-end pt-2 border-t ui-divider">
+              <button type="button" data-action="prompt-reveal-ok" class="ui-btn ui-btn-primary">確認關閉</button>
             </div>
           </div>
         </div>
@@ -3652,21 +3469,17 @@
     if (pr.kind === 'PICK_ENEMY_HAND') {
       const cards = pr.cards || [];
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col p-5 shadow-2xl gap-4 overflow-hidden">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">${pr.sourceIcon || '🎯'}</span>
-              <div>
-                <h3 class="font-serif-tc text-xl font-bold text-amber-300">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
-                <p class="text-xs text-slate-300 mt-0.5">${escapeHtml(pr.desc)}</p>
-              </div>
+        <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-3xl w-full max-h-[85vh] flex flex-col p-5 gap-4 overflow-hidden">
+            <div>
+              <h3 class="font-serif-tc text-xl font-semibold ui-text-primary">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
+              <p class="text-xs ui-text-secondary mt-1">${escapeHtml(pr.desc)}</p>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 overflow-y-auto py-1">
               ${cards.map(c => renderPromptCardTile(c, {
                 dataAttr: 'data-prompt-enemy-card',
                 dataVal: c.uid,
-                subNote: c.type === 'TACTIC' ? '謀略：下回費 +1' : '武將：下回 -1/-1',
-                borderClass: 'border-amber-500/40 hover:bg-rose-950/60 hover:border-rose-400'
+                subNote: c.type === 'TACTIC' ? '謀略：下回費 +1' : '武將：下回 -1/-1'
               })).join('')}
             </div>
           </div>
@@ -3677,20 +3490,17 @@
     if (pr.kind === 'CHOICE') {
       const gridColsCls = pr.options.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2';
       return `
-        <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div class="bg-[#141923] gold-border rounded-2xl max-w-xl w-full p-5 shadow-2xl space-y-4">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">${pr.sourceIcon || '✨'}</span>
-              <div>
-                <h3 class="font-serif-tc text-xl font-bold text-amber-300">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
-                <p class="text-xs text-slate-300">${escapeHtml(pr.desc || '請選擇一項效果立即發動：')}</p>
-              </div>
+        <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-xl w-full p-5 space-y-4">
+            <div>
+              <h3 class="font-serif-tc text-xl font-semibold ui-text-primary">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
+              <p class="text-xs ui-text-secondary mt-1">${escapeHtml(pr.desc || '請選擇一項效果立即發動')}</p>
             </div>
             <div class="grid grid-cols-1 ${gridColsCls} gap-3">
               ${pr.options.map(opt => `
-                <button type="button" data-prompt-choice="${escapeHtml(opt.id)}" class="text-left p-4 rounded-xl bg-[#1b2335] hover:bg-[#24304a] border border-amber-500/40 hover:border-amber-400 transition shadow-lg">
-                  <div class="font-bold text-sm text-amber-200">${escapeHtml(opt.label)}</div>
-                  ${opt.desc ? `<p class="text-xs text-slate-300 mt-1.5 leading-relaxed">${escapeHtml(opt.desc)}</p>` : ''}
+                <button type="button" data-prompt-choice="${escapeHtml(opt.id)}" class="ui-pick-card p-4">
+                  <div class="font-medium text-sm ui-text-accent">${escapeHtml(opt.label)}</div>
+                  ${opt.desc ? `<p class="text-xs ui-text-secondary mt-1.5 leading-relaxed">${escapeHtml(opt.desc)}</p>` : ''}
                 </button>
               `).join('')}
             </div>
@@ -3707,26 +3517,26 @@
         .filter(x => x.u !== null && x.s !== excludeSlot && (!injuredOnly || x.u.hp < x.u.maxHp));
 
       return `
-        <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div class="bg-[#141923] gold-border rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-4">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">${pr.sourceIcon || '✨'}</span>
-              <div>
-                <h3 class="font-serif-tc text-xl font-bold text-amber-300">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
-                <p class="text-xs text-slate-300">${escapeHtml(pr.desc)}</p>
-              </div>
+        <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-2xl w-full p-5 space-y-4">
+            <div>
+              <h3 class="font-serif-tc text-xl font-semibold ui-text-primary">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
+              <p class="text-xs ui-text-secondary mt-1">${escapeHtml(pr.desc)}</p>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
               ${allies.map(({ u, s }) => `
-                <button type="button" data-prompt-target="${s}" class="text-left p-3 rounded-xl bg-[#1b2335] hover:bg-emerald-950/60 border border-emerald-500/40 hover:border-emerald-400 transition">
-                  <div class="text-[10px] text-slate-400 mb-1">${SLOT_NAMES[s]}</div>
-                  <div class="font-serif-tc font-bold text-sm text-amber-50">${u.icon} ${escapeHtml(u.name)}</div>
-                  <div class="flex gap-2 mt-1.5 text-xs font-extrabold">
-                    <span class="text-amber-300">⚔️${getUnitAtk(u, G)}</span>
-                    <span class="text-emerald-300">❤️${u.hp}/${u.maxHp}</span>
-                    ${u.armor ? `<span class="text-sky-300">🛡️${u.armor}</span>` : ''}
+                <button type="button" data-prompt-target="${s}" class="ui-pick-card p-3">
+                  <div class="text-[11px] ui-text-muted mb-1">${SLOT_NAMES[s]}</div>
+                  <div class="flex items-center gap-1.5">
+                    ${renderCardSeal(u)}
+                    <span class="font-serif-tc font-semibold text-sm ui-text-primary truncate">${escapeHtml(u.name)}</span>
                   </div>
-                  <p class="text-[10px] text-slate-300 mt-1 line-clamp-2">${escapeHtml(u.text)}</p>
+                  <div class="flex gap-2 mt-2 text-xs font-medium num">
+                    <span class="ui-text-accent">攻 ${getUnitAtk(u, G)}</span>
+                    <span class="ui-text-pos">血 ${u.hp}/${u.maxHp}</span>
+                    ${u.armor ? `<span class="text-[var(--sem-armor)]">甲 ${u.armor}</span>` : ''}
+                  </div>
+                  <p class="text-[11px] ui-text-muted mt-1 line-clamp-2">${escapeHtml(u.text)}</p>
                 </button>
               `).join('')}
             </div>
@@ -3756,22 +3566,21 @@
       }
 
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col p-5 shadow-2xl gap-4 overflow-hidden">
+        <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-3xl w-full max-h-[85vh] flex flex-col p-5 gap-4 overflow-hidden">
             <div>
-              <h3 class="font-serif-tc text-xl font-bold text-amber-300">${pr.sourceIcon || '📜'} ${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
-              <p class="text-xs text-slate-300 mt-1">${escapeHtml(promptHint)}</p>
+              <h3 class="font-serif-tc text-xl font-semibold ui-text-primary">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
+              <p class="text-xs ui-text-secondary mt-1">${escapeHtml(promptHint)}</p>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 overflow-y-auto py-1">
               ${p.hand.map(c => renderPromptCardTile(c, {
                 dataAttr: 'data-prompt-single-card',
                 dataVal: c.uid,
-                subNote: c.type === 'TACTIC' ? tacticSubNote : '武將',
-                borderClass: 'border-slate-700 hover:border-amber-400 hover:bg-amber-950/30'
+                subNote: c.type === 'TACTIC' ? tacticSubNote : '武將'
               })).join('')}
             </div>
-            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
-              <button type="button" data-action="prompt-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">${cancelLabel}</button>
+            <div class="flex justify-end gap-2 pt-2 border-t ui-divider">
+              <button type="button" data-action="prompt-cancel" class="ui-btn ui-btn-sm">${cancelLabel}</button>
             </div>
           </div>
         </div>
@@ -3785,40 +3594,40 @@
         .filter(x => x.u !== null && (!validSlots || validSlots.includes(x.s)));
 
       return `
-        <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div class="bg-[#141923] gold-border rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-4">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">${pr.sourceIcon || '🎯'}</span>
-              <div>
-                <h3 class="font-serif-tc text-xl font-bold text-amber-300">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
-                <p class="text-xs text-slate-300">${escapeHtml(pr.desc)}</p>
-              </div>
+        <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-2xl w-full p-5 space-y-4">
+            <div>
+              <h3 class="font-serif-tc text-xl font-semibold ui-text-primary">${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】</h3>
+              <p class="text-xs ui-text-secondary mt-1">${escapeHtml(pr.desc)}</p>
             </div>
             ${enemies.length === 0 ? `
-              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-700 text-center text-xs text-slate-300">
+              <div class="ui-panel-soft p-4 text-center text-xs ui-text-secondary">
                 敵方場上目前沒有任何可指定的合法武將目標。
               </div>
               <div class="flex justify-end">
-                <button type="button" data-action="prompt-cancel-target" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">關閉返回</button>
+                <button type="button" data-action="prompt-cancel-target" class="ui-btn ui-btn-primary">關閉返回</button>
               </div>
             ` : `
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 ${enemies.map(({ u, s }) => `
-                  <button type="button" data-prompt-target="${s}" class="text-left p-3 rounded-xl bg-[#1b2335] hover:bg-rose-950/60 border border-rose-500/40 hover:border-rose-400 transition">
-                    <div class="text-[10px] text-slate-400 mb-1">${SLOT_NAMES[s]}</div>
-                    <div class="font-serif-tc font-bold text-sm text-amber-50">${u.icon} ${escapeHtml(u.name)}</div>
-                    <div class="flex gap-2 mt-1.5 text-xs font-extrabold">
-                      <span class="text-amber-300">⚔️${getUnitAtk(u, G)}</span>
-                      <span class="text-emerald-300">❤️${u.hp}/${u.maxHp}</span>
-                      ${u.armor ? `<span class="text-sky-300">🛡️${u.armor}</span>` : ''}
+                  <button type="button" data-prompt-target="${s}" class="ui-pick-card p-3">
+                    <div class="text-[11px] ui-text-muted mb-1">${SLOT_NAMES[s]}</div>
+                    <div class="flex items-center gap-1.5">
+                      ${renderCardSeal(u)}
+                      <span class="font-serif-tc font-semibold text-sm ui-text-primary truncate">${escapeHtml(u.name)}</span>
                     </div>
-                    <p class="text-[10px] text-slate-300 mt-1 line-clamp-2">${escapeHtml(u.text)}</p>
+                    <div class="flex gap-2 mt-2 text-xs font-medium num">
+                      <span class="ui-text-accent">攻 ${getUnitAtk(u, G)}</span>
+                      <span class="ui-text-pos">血 ${u.hp}/${u.maxHp}</span>
+                      ${u.armor ? `<span class="text-[var(--sem-armor)]">甲 ${u.armor}</span>` : ''}
+                    </div>
+                    <p class="text-[11px] ui-text-muted mt-1 line-clamp-2">${escapeHtml(u.text)}</p>
                   </button>
                 `).join('')}
               </div>
               ${pr.context && pr.context.cost ? `
-                <div class="flex justify-end pt-2 border-t border-slate-800">
-                  <button type="button" data-action="prompt-cancel-target" class="px-4 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold">取消發動</button>
+                <div class="flex justify-end pt-2 border-t ui-divider">
+                  <button type="button" data-action="prompt-cancel-target" class="ui-btn ui-btn-sm">取消發動</button>
                 </div>
               ` : ''}
             `}
@@ -3834,14 +3643,14 @@
         ? (selCount >= 1 && selCount <= pr.maxDiscard && getTotalFood(p, 'TACTIC') >= 0)
         : (selCount === pr.count);
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div class="bg-[#141923] gold-border rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col p-5 shadow-2xl gap-4 overflow-hidden">
+        <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-3xl w-full max-h-[85vh] flex flex-col p-5 gap-4 overflow-hidden">
             <div>
-              <h3 class="font-serif-tc text-xl font-bold text-amber-300">
-                ${isZhiheng ? `👑 孫權・【制衡】（已選 ${selCount} / ${pr.maxDiscard} 張）` : `🃏 手牌超過上限（需棄置 ${pr.count} 張，已選 ${selCount} 張）`}
+              <h3 class="font-serif-tc text-xl font-semibold ui-text-primary">
+                ${isZhiheng ? `孫權・【制衡】（已選 ${selCount}/${pr.maxDiscard} 張）` : `手牌超過上限（需棄置 ${pr.count} 張，已選 ${selCount} 張）`}
               </h3>
-              <p class="text-xs text-slate-300 mt-1">
-                ${isZhiheng ? `選擇 1～${pr.maxDiscard} 張手牌洗回牌庫並重抽等量新牌（0 糧免費；選擇 ≥ 2 張額外多抽 1 牌並存入 1 點糧倉）。` : escapeHtml(pr.reason)}
+              <p class="text-xs ui-text-secondary mt-1">
+                ${isZhiheng ? `選擇 1 至 ${pr.maxDiscard} 張手牌洗回牌庫並重抽等量新牌（0 糧免費；選擇 2 張以上額外多抽 1 牌並存入 1 點糧倉）。` : escapeHtml(pr.reason)}
               </p>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 overflow-y-auto py-1">
@@ -3849,12 +3658,12 @@
                 dataAttr: 'data-prompt-card',
                 dataVal: c.uid,
                 isSelected: UI.promptSelected.has(c.uid),
-                selectedLabel: isZhiheng ? '✓ 選擇制衡' : '✓ 選擇棄置'
+                selectedLabel: isZhiheng ? '已選制衡' : '已選棄置'
               })).join('')}
             </div>
-            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
-              ${isZhiheng ? `<button type="button" data-action="prompt-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">取消</button>` : ''}
-              <button type="button" data-action="prompt-confirm" class="px-5 py-2 rounded-xl text-xs font-extrabold ${canConfirm ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}" ${canConfirm ? '' : 'disabled'}>
+            <div class="flex justify-end gap-2 pt-2 border-t ui-divider">
+              ${isZhiheng ? `<button type="button" data-action="prompt-cancel" class="ui-btn ui-btn-sm">取消</button>` : ''}
+              <button type="button" data-action="prompt-confirm" class="ui-btn ${canConfirm ? 'ui-btn-primary' : ''}" ${canConfirm ? '' : 'disabled'}>
                 ${isZhiheng ? '確認制衡（免費）' : '確認棄置並結束回合'}
               </button>
             </div>
@@ -3870,84 +3679,80 @@
     if (G && G.isTutorial) {
       if (Tutorial) Tutorial.markCompleted();
       return `
-        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div class="bg-[#141923] gold-border rounded-2xl max-w-lg w-full p-6 text-center shadow-2xl">
-            <div class="text-4xl mb-2">🎓</div>
-            <h2 class="font-serif-tc text-2xl sm:text-3xl font-black text-amber-300">互動新手教學通關！</h2>
-            <p class="text-slate-300 text-sm mt-2 leading-relaxed">
-              你已親手完成排陣護衛、屯糧入倉、武將交換、突襲進攻、糧倉施計與直擊國力！往後進入遊戲將不再自動彈出教學。
+        <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-lg w-full p-6 text-center space-y-4">
+            <div class="mx-auto w-12 h-12 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center ui-text-accent">${uiIcon('trophy')}</div>
+            <h2 class="font-serif-tc text-2xl font-semibold ui-text-primary">互動新手教學完成</h2>
+            <p class="ui-text-secondary text-sm leading-relaxed">
+              你已親手完成排陣護衛、屯糧入倉、武將交換、突襲進攻、糧倉施計與直擊國力，往後進入遊戲將不再自動彈出教學。
             </p>
-            <div class="mt-4 p-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-left text-xs text-slate-300 space-y-1.5 leading-relaxed">
-              <div>✅ <b>下一步建議：</b>在大廳挑選「蜀、魏、吳、群」任一勢力，先從「初級・新兵」AI 展開首場正式 1v1 對戰。</div>
-              <div>✅ <b>進階提示：</b>國力首次跌至 ≤ 20 會觸發「國力防線補償」（下回 +1 抽牌、+1 臨時糧草），記得靈活反擊！</div>
+            <div class="ui-panel-soft p-3.5 text-left text-xs ui-text-secondary space-y-1.5 leading-relaxed">
+              <div><strong class="ui-text-primary font-medium">下一步建議</strong>：在大廳挑選蜀、魏、吳、群任一勢力，從「初級・新兵」AI 展開正式 1v1 對戰。</div>
+              <div><strong class="ui-text-primary font-medium">進階提示</strong>：國力首次跌至 ≤ 20 會觸發「國力防線補償」（下回 +1 抽牌、+1 臨時糧草）。</div>
             </div>
-            <div class="mt-5 flex flex-wrap justify-center gap-3">
-              <button type="button" data-action="back-lobby" class="px-6 py-2.5 rounded-xl woodblock-btn-primary text-slate-950 font-extrabold text-sm shadow-lg gold-glow transition">
-                ⚔️ 進入大廳開始正式對戰
-              </button>
-              <button type="button" data-action="start-tutorial" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-sm transition">
-                🔄 重玩一次教學
-              </button>
+            <div class="flex flex-wrap justify-center gap-3 pt-1">
+              <button type="button" data-action="back-lobby" class="ui-btn ui-btn-lg ui-btn-primary">進入大廳開始正式對戰</button>
+              <button type="button" data-action="start-tutorial" class="ui-btn ui-btn-lg">重玩一次教學</button>
             </div>
           </div>
         </div>
       `;
     }
 
-    const title = G.winner === 'DRAW' ? '雙方平局！' : `${escapeHtml(G.players[G.winner].name)} 獲勝！`;
+    const title = G.winner === 'DRAW' ? '雙方平局' : `${escapeHtml(G.players[G.winner].name)} 獲勝`;
     const hl = (Stats && typeof Stats.computeHighlights === 'function') ? Stats.computeHighlights(G) : null;
     const highlightHtml = hl ? `
       <div class="recap-grid">
         <div class="recap-card">
-          <div class="recap-label">🏆 ${escapeHtml(hl.mvpLabel)}</div>
-          <div class="recap-value text-amber-300">${hl.mvp.icon} ${escapeHtml(hl.mvp.name)}</div>
+          <div class="recap-label">${escapeHtml(hl.mvpLabel)}</div>
+          <div class="recap-value ui-text-accent">${escapeHtml(hl.mvp.name)}</div>
           <div class="recap-sub">${escapeHtml(hl.mvp.title)}・${escapeHtml(hl.mvp.summary)}</div>
         </div>
         <div class="recap-card">
-          <div class="recap-label">🔥 最高單回合傷害</div>
-          <div class="recap-value text-orange-300">${hl.maxTurnDamage.value} 傷</div>
+          <div class="recap-label">最高單回合傷害</div>
+          <div class="recap-value ui-text-primary num">${hl.maxTurnDamage.value} 傷</div>
           <div class="recap-sub">${hl.maxTurnDamage.turn ? `第 ${hl.maxTurnDamage.turn} 回合爆發` : '尚無爆發紀錄'}</div>
         </div>
         <div class="recap-card">
-          <div class="recap-label">⚡ 逆轉次數</div>
-          <div class="recap-value text-emerald-300">
+          <div class="recap-label">逆轉次數</div>
+          <div class="recap-value ui-text-pos num">
             ${hl.comebacks.count} 次${hl.comebacks.isDefenseLineComeback ? '<span class="recap-seal">背水逆轉</span>' : ''}
           </div>
-          <div class="recap-sub">最低國力 ${hl.comebacks.minHp}・共 ${hl.turns} 回合</div>
+          <div class="recap-sub num">最低國力 ${hl.comebacks.minHp}・共 ${hl.turns} 回合</div>
         </div>
       </div>
     ` : '';
 
     return `
-      <div class="fixed inset-0 z-40 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-[#151b26] gold-border rounded-2xl p-6 sm:p-7 text-center max-w-2xl w-full shadow-2xl gold-glow">
-          <div class="text-4xl mb-2">🏆</div>
-          <h2 class="font-serif-tc text-3xl font-black text-amber-300">${title}</h2>
-          <p class="text-sm text-slate-200 mt-2 leading-relaxed">${escapeHtml(G.winReason)}</p>
+      <div class="fixed inset-0 z-40 ui-modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+        <div class="ui-modal-box p-6 sm:p-7 text-center max-w-2xl w-full space-y-4">
+          <div class="mx-auto w-12 h-12 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center ui-text-accent">${uiIcon('trophy')}</div>
+          <h2 class="font-serif-tc text-2xl sm:text-3xl font-semibold ui-text-primary">${title}</h2>
+          <p class="text-sm ui-text-secondary leading-relaxed">${escapeHtml(G.winReason)}</p>
           ${highlightHtml}
           ${(G._newAchievements && G._newAchievements.length > 0) ? `
-            <div class="mt-3 p-3 rounded-xl bg-amber-950/60 border border-amber-400/60 text-left">
-              <div class="text-xs font-extrabold text-amber-300 mb-1.5">🏅 本局新解鎖成就（已自動存入外觀藏館）</div>
+            <div class="ui-panel-soft p-3 border-[var(--accent-border)] text-left">
+              <div class="text-xs font-medium ui-text-accent mb-2">本局新解鎖成就（已自動存入外觀藏館）</div>
               <div class="flex flex-wrap gap-2">
-                ${G._newAchievements.map(a => `<span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-amber-400/50 text-xs text-amber-100"><b>${escapeHtml(a.name)}</b>・${escapeHtml(a.rewardLabel)}</span>`).join('')}
+                ${G._newAchievements.map(a => `<span class="seal-stamp seal-accent">${escapeHtml(a.name)}・${escapeHtml(a.rewardLabel)}</span>`).join('')}
               </div>
             </div>
           ` : ''}
-          <div class="grid grid-cols-2 gap-3 mt-3 text-xs bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+          <div class="grid grid-cols-2 gap-3 text-xs ui-panel-soft p-3">
             <div>
-              <div class="text-slate-400">${escapeHtml(G.players[0].name)}</div>
-              <div class="font-bold text-base text-emerald-300 mt-0.5">國力 ${Math.max(0, G.players[0].hp)}</div>
+              <div class="ui-text-muted">${escapeHtml(G.players[0].name)}</div>
+              <div class="font-semibold text-base ui-text-pos num mt-0.5">國力 ${Math.max(0, G.players[0].hp)}</div>
             </div>
             <div>
-              <div class="text-slate-400">${escapeHtml(G.players[1].name)}</div>
-              <div class="font-bold text-base text-rose-300 mt-0.5">國力 ${Math.max(0, G.players[1].hp)}</div>
+              <div class="ui-text-muted">${escapeHtml(G.players[1].name)}</div>
+              <div class="font-semibold text-base ui-text-neg num mt-0.5">國力 ${Math.max(0, G.players[1].hp)}</div>
             </div>
           </div>
-          <div class="flex flex-wrap items-center justify-center gap-3 mt-5">
-            <button type="button" data-action="rematch" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm">⚔️ 再戰一局</button>
-            ${hl ? `<button type="button" data-action="copy-highlight" class="px-4 py-2.5 rounded-xl bg-indigo-900/80 hover:bg-indigo-800 text-amber-100 font-semibold text-sm border border-amber-500/40">📋 複製戰報高光</button>` : ''}
-            ${G.mode === 'CAMPAIGN' ? `<button type="button" data-action="campaign-resolve-gameover" class="px-6 py-2.5 rounded-xl woodblock-btn-primary text-sm">🚩 結算本關戰功並繼續北伐</button>` : ''}
-            <button type="button" data-action="back-lobby" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm border border-slate-600">返回主選單</button>
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button type="button" data-action="rematch" class="ui-btn ui-btn-lg ui-btn-primary">${uiIcon('swords')}<span>再戰一局</span></button>
+            ${hl ? `<button type="button" data-action="copy-highlight" class="ui-btn ui-btn-lg">${uiIcon('copy', 'ui-ico ui-ico-sm')}<span>複製戰報高光</span></button>` : ''}
+            ${G.mode === 'CAMPAIGN' ? `<button type="button" data-action="campaign-resolve-gameover" class="ui-btn ui-btn-lg ui-btn-primary">${uiIcon('flag')}<span>結算本關戰功並繼續北伐</span></button>` : ''}
+            <button type="button" data-action="back-lobby" class="ui-btn ui-btn-lg">返回主選單</button>
           </div>
         </div>
       </div>
@@ -3958,49 +3763,48 @@
     const G = UI.G;
     const viewIdx = getViewingPlayerIdx();
     if (G.phase !== 'MAIN') return '';
-    if (G.players[G.activePlayer].isAI) return '🤖 敵軍 AI 正在思考並執行行動…';
-    if (G.activePlayer !== viewIdx) return '⏳ 對手回合進行中，請等待對手行動…';
+    if (G.players[G.activePlayer].isAI) return '敵軍 AI 正在思考並執行行動';
+    if (G.activePlayer !== viewIdx) return '對手回合進行中，請等待對手行動';
 
     if (UI.selectedHandUid !== null) {
       const card = G.players[viewIdx].hand.find(c => c.uid === UI.selectedHandUid);
       if (card) {
-        if (card.type === 'GENERAL') return `已選武將【${card.name}】— 請點擊己方空置的上陣位部署（點擊取消可撤回）`;
-        if (card.target === 'enemy_general') return `已選謀略【${card.name}】— 請點擊一名合法敵方存活武將（無視護衛，不可指帷幕）`;
-        if (card.target === 'enemy_adjacent_pair') return `已選謀略【${card.name}】— 請點擊一對相鄰非帷幕敵方武將中的任一位`;
-        if (card.target === 'ally_general') return `已選謀略【${card.name}】— 請點擊一名合法友方存活武將`;
-        return `已選謀略【${card.name}】— 再次點擊此牌或按「確認施放」立即生效`;
+        if (card.type === 'GENERAL') return `已選武將【${card.name}】— 點擊己方空位部署，或取消選擇`;
+        if (card.target === 'enemy_general') return `已選謀略【${card.name}】— 點擊合法敵方武將（無視護衛，不可指帷幕）`;
+        if (card.target === 'enemy_adjacent_pair') return `已選謀略【${card.name}】— 點擊一對相鄰非帷幕敵將中的任一位`;
+        if (card.target === 'ally_general') return `已選謀略【${card.name}】— 點擊一名合法友方武將`;
+        return `已選謀略【${card.name}】— 再次點擊此牌或按「確認施放」生效`;
       }
     }
 
     if (UI.selectedAttackerSlot !== null) {
       const u = G.players[viewIdx].board[UI.selectedAttackerSlot];
-      if (!u) return '主要階段：點擊手牌部署武將或施放謀略，或點擊綠框武將發動攻擊。';
+      if (!u) return '點擊手牌部署武將或施放謀略，或點擊綠框武將發動攻擊';
       const valid = getValidAttackTargets(G, viewIdx, UI.selectedAttackerSlot);
-      if (valid.canHitHero) return `⚔️【${u.name}】準備出擊 — 敵方前排空虛，請點擊上方敵方國力條直接攻擊！`;
+      if (valid.canHitHero) return `【${u.name}】準備出擊 — 敵陣空虛，點擊上方敵方國力條直接攻擊`;
       if (G.players[1 - viewIdx].board.some(eu => unitHasGuard(eu)) && !unitHasSnipe(u)) {
-        return `⚔️【${u.name}】準備出擊 — 🛡️ 敵方護衛武將正在保護相鄰友軍，請選擇合法攻擊目標！`;
+        return `【${u.name}】準備出擊 — 敵方護衛正在掩護相鄰友軍，請選擇合法目標`;
       }
-      return `⚔️【${u.name}】準備出擊 — 請點擊任意敵方存活武將發動攻擊！`;
+      return `【${u.name}】準備出擊 — 請點擊敵方存活武將發動攻擊`;
     }
 
-    return '主要階段：點擊手牌部署武將或施放謀略，或點擊綠框武將發動攻擊。';
+    return '點擊手牌部署武將或施放謀略，或點擊綠框武將發動攻擊';
   }
 
   function renderPlayedHistoryAside(G, viewIdx, oppIdx) {
     const renderHistList = (list, emptyText) => {
-      if (!list || list.length === 0) return `<div class="text-[11px] text-slate-500 py-2 text-center">${emptyText}</div>`;
+      if (!list || list.length === 0) return `<div class="text-xs ui-text-muted py-2 text-center">${emptyText}</div>`;
       return list.slice().reverse().map(item => {
         const rf = FACTIONS[item.faction] || FACTIONS.NEU;
         return `
-          <button type="button" data-inspect-card-id="${item.id}" class="w-full text-left px-2 py-1.5 rounded-lg bg-slate-900/75 hover:bg-slate-800 border border-slate-800 hover:border-amber-400/50 flex items-center justify-between gap-1.5 transition">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[10px] px-1 rounded bg-slate-800 text-slate-400 shrink-0">R${item.round}</span>
-              <span class="text-xs shrink-0">${item.icon || '🃏'}</span>
-              <span class="text-xs font-bold text-amber-100 truncate">${escapeHtml(item.name)}</span>
+          <button type="button" data-inspect-card-id="${item.id}" class="w-full text-left px-2.5 py-2 rounded-lg bg-[var(--bg-raised)] hover:border-[var(--accent-border)] border border-[var(--border-hairline)] flex items-center justify-between gap-2 transition">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[11px] ui-text-muted num shrink-0">R${item.round}</span>
+              <span class="font-serif-tc text-xs font-medium ui-text-primary truncate">${escapeHtml(item.name)}</span>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <span class="text-[10px] px-1 rounded border ${rf.badgeBg}">${rf.name}</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">${item.cost}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="seal-stamp ${rf.badgeBg}">${rf.name}</span>
+              <span class="text-[11px] ui-text-accent num">${item.cost}</span>
             </div>
           </button>
         `;
@@ -4010,25 +3814,25 @@
     const oppHist = G.players[oppIdx].playedHistory || [];
     const myHist = G.players[viewIdx].playedHistory || [];
     return `
-      <aside class="w-full lg:w-64 xl:w-72 shrink-0 bg-[#121722]/92 ink-surface gold-border rounded-xl flex flex-col max-h-[380px] lg:max-h-[calc(100vh-88px)]">
-        <div class="px-3 py-2 border-b border-slate-800 flex items-center justify-between">
-          <span class="font-bold text-xs text-amber-300">🗂️ 雙方已打出卡牌</span>
-          <button type="button" data-action="toggle-played-col" class="text-slate-400 hover:text-white text-xs">收起 ✕</button>
+      <aside class="w-full lg:w-64 xl:w-72 shrink-0 ui-shell flex flex-col max-h-[380px] lg:max-h-[calc(100vh-88px)] overflow-hidden">
+        <div class="px-3.5 py-2.5 border-b ui-divider flex items-center justify-between">
+          <span class="font-medium text-xs ui-text-primary flex items-center gap-1.5">${uiIcon('history', 'ui-ico ui-ico-sm ui-text-accent')}<span>出牌紀錄</span></span>
+          <button type="button" data-action="toggle-played-col" class="ui-btn ui-btn-sm ui-btn-ghost min-h-0 h-6 px-2 text-xs">收起</button>
         </div>
-        <div class="flex-1 overflow-y-auto p-2.5 space-y-3">
+        <div class="flex-1 overflow-y-auto p-3 space-y-3">
           <div>
-            <div class="text-[11px] font-bold text-rose-300 mb-1.5 flex items-center justify-between">
+            <div class="text-xs font-medium ui-text-neg mb-1.5 flex items-center justify-between">
               <span>敵方（${escapeHtml(G.players[oppIdx].name)}）</span>
-              <span class="text-[10px] text-slate-400">共 ${oppHist.length} 張</span>
+              <span class="text-[11px] ui-text-muted num">${oppHist.length} 張</span>
             </div>
-            <div class="space-y-1">${renderHistList(oppHist, '尚未打出卡牌')}</div>
+            <div class="space-y-1.5">${renderHistList(oppHist, '尚未打出卡牌')}</div>
           </div>
-          <div class="pt-2 border-t border-slate-800">
-            <div class="text-[11px] font-bold text-emerald-300 mb-1.5 flex items-center justify-between">
+          <div class="pt-3 border-t ui-divider">
+            <div class="text-xs font-medium ui-text-pos mb-1.5 flex items-center justify-between">
               <span>我方（${escapeHtml(G.players[viewIdx].name)}）</span>
-              <span class="text-[10px] text-slate-400">共 ${myHist.length} 張</span>
+              <span class="text-[11px] ui-text-muted num">${myHist.length} 張</span>
             </div>
-            <div class="space-y-1">${renderHistList(myHist, '尚未打出卡牌')}</div>
+            <div class="space-y-1.5">${renderHistList(myHist, '尚未打出卡牌')}</div>
           </div>
         </div>
       </aside>
@@ -4048,70 +3852,62 @@
 
     return `
       <div class="flex-1 flex flex-col w-full">
-        <header class="ink-header px-3 sm:px-4 py-2 bg-[#0d111a]/92 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
+        <header class="ui-header px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
           <div class="flex items-center gap-2 sm:gap-3">
-            <span class="font-serif-tc font-bold text-base sm:text-lg text-amber-300">三國·謀定天下</span>
-            <span class="px-2 py-0.5 rounded bg-slate-800 text-xs text-slate-200 font-semibold">第 ${roundNum} 大回合</span>
-            ${G.mode === 'AI' ? `<span class="px-2 py-0.5 rounded bg-indigo-950/90 text-indigo-200 border border-indigo-500/40 text-xs font-bold">🧠 ${diffCfg.name}</span>` : ''}
-            ${G.mode === 'ONLINE' ? `<span class="px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 text-xs font-bold">🌐 房號 ${escapeHtml(UI.onlineRoomCode)}（${UI.onlineRole === 'HOST' ? '房主' : '客軍'}）</span>${UI.onlineReconnecting ? `<span class="px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-400/60 text-xs font-bold">🔄 自動重連中…</span>` : ''}` : ''}
-            <span class="hidden md:inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
-              v4.0 • 糧草上限 ${MAX_FOOD_CAP}→10 + 糧倉 ${MAX_RESERVE_FOOD} • 防線≤20
-            </span>
+            <span class="font-serif-tc font-semibold text-base ui-text-primary">三國・謀定天下</span>
+            <span class="seal-stamp num">第 ${roundNum} 回合</span>
+            ${G.mode === 'AI' ? `<span class="seal-stamp">${diffCfg.name}</span>` : ''}
+            ${G.mode === 'ONLINE' ? `<span class="seal-stamp seal-pos num">房號 ${escapeHtml(UI.onlineRoomCode)}・${UI.onlineRole === 'HOST' ? '房主' : '客軍'}</span>${UI.onlineReconnecting ? `<span class="seal-stamp seal-accent">自動重連中</span>` : ''}` : ''}
           </div>
-          <div class="mobile-header-tools no-scrollbar flex items-center gap-1.5 sm:gap-2">
-            <button type="button" data-action="open-guide" class="px-2.5 py-1 rounded-lg bg-indigo-950/80 hover:bg-indigo-900 text-xs text-indigo-100 border border-indigo-500/50">🎓 教學/FAQ</button>
-            <button type="button" data-action="toggle-played-col" class="px-2.5 py-1 rounded-lg ${UI.showPlayedCol ? 'bg-amber-500/20 border-amber-400/60 text-amber-200' : 'bg-slate-800 border-slate-700 text-slate-200'} hover:bg-slate-700 text-xs border">🗂️ 出牌紀錄</button>
-            <button type="button" data-action="toggle-theme" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-200 border border-amber-500/40">${UI.theme === 'dark' ? '🌙 深墨' : '☀️ 宣紙'}</button>
-            <button type="button" data-action="toggle-log" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700">📜 戰報 (${G.log.length})</button>
-            <button type="button" data-action="open-compendium" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700">📚 圖鑑</button>
-            <button type="button" data-action="open-rules" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700">📖 規則</button>
-            <button type="button" data-action="toggle-mute" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700">${Sound.muted ? '🔇' : '🔊'}</button>
-            <button type="button" data-action="back-lobby" class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-xs text-rose-200 border border-rose-700/60">退出</button>
+          <div class="mobile-header-tools no-scrollbar flex items-center gap-1.5">
+            <button type="button" data-action="toggle-played-col" class="ui-btn ui-btn-sm ${UI.showPlayedCol ? 'ui-btn-active' : ''}">${uiIcon('history', 'ui-ico ui-ico-sm')}<span>出牌</span></button>
+            <button type="button" data-action="toggle-log" class="ui-btn ui-btn-sm ${UI.showLogDrawer ? 'ui-btn-active' : ''}">${uiIcon('scroll', 'ui-ico ui-ico-sm')}<span>戰報 <span class="num">${G.log.length}</span></span></button>
+            <button type="button" data-action="open-compendium" class="ui-btn ui-btn-sm">${uiIcon('book', 'ui-ico ui-ico-sm')}<span>圖鑑</span></button>
+            <button type="button" data-action="open-guide" class="ui-btn ui-btn-sm">${uiIcon('help', 'ui-ico ui-ico-sm')}<span>規則</span></button>
+            <button type="button" data-action="toggle-theme" class="ui-btn ui-btn-sm">${uiIcon(UI.theme === 'dark' ? 'moon' : 'sun', 'ui-ico ui-ico-sm')}<span>${UI.theme === 'dark' ? '深墨' : '宣紙'}</span></button>
+            <button type="button" data-action="toggle-mute" class="ui-btn ui-btn-sm" aria-label="${Sound.muted ? '開啟音效' : '靜音'}">${uiIcon(Sound.muted ? 'mute' : 'volume', 'ui-ico ui-ico-sm')}</button>
+            <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm ui-btn-danger">${uiIcon('logout', 'ui-ico ui-ico-sm')}<span>退出</span></button>
           </div>
         </header>
 
-        <div class="flex-1 flex flex-col lg:flex-row gap-3 p-2.5 sm:p-4">
-          <div class="flex-1 flex flex-col gap-2.5 min-w-0 battle-ink-bg p-2 sm:p-3 border border-amber-500/20 shadow-xl">
+        <div class="flex-1 flex flex-col lg:flex-row gap-3 p-3 sm:p-4">
+          <div class="flex-1 flex flex-col gap-3 min-w-0 battle-ink-bg p-3">
             ${(G.isTutorial && Tutorial) ? Tutorial.renderCoachBanner(Tutorial.getCurrentStep(G, UI)) : ''}
             ${renderPlayerBar(oppIdx, true)}
             ${renderBoardRow(oppIdx, true)}
 
-            <div class="mobile-action-bar px-3.5 py-2 rounded-xl bg-[#181f2e]/90 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
-              <span class="action-hint-text text-xs sm:text-sm text-amber-100 font-medium">${escapeHtml(getActionHintText())}</span>
-              <div class="flex items-center gap-2 ml-auto">
+            <div class="mobile-action-bar player-bar-surface px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+              <span class="action-hint-text text-xs sm:text-sm ui-text-primary">${escapeHtml(getActionHintText())}</span>
+              <div class="flex items-center gap-2 ml-auto flex-wrap">
                 ${selectedCard && selectedCard.type === 'TACTIC' && selectedCard.target === 'none' ? `
-                  <button type="button" data-action="cast-selected-tactic" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">✨ 確認施放【${escapeHtml(selectedCard.name)}】</button>
+                  <button type="button" data-action="cast-selected-tactic" class="ui-btn ui-btn-sm ui-btn-primary">確認施放【${escapeHtml(selectedCard.name)}】</button>
                 ` : ''}
                 ${isMyTurn && UI.selectedAttackerSlot !== null && canUseActiveSkill(G, viewIdx, UI.selectedAttackerSlot) ? (() => {
                   const su = G.players[viewIdx].board[UI.selectedAttackerSlot];
                   const usesNote = su.activeSkill.maxUses ? ` 剩${su.activeSkill.maxUses - (su.activeUsesTotal || 0)}次` : '';
                   return `
-                    <button type="button" data-action="trigger-active-skill" class="px-3.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-extrabold shadow">
-                      ✨ 發動【${escapeHtml(su.activeSkill.name)}】${su.activeSkill.cost > 0 ? `(${su.activeSkill.cost}糧${usesNote})` : `(免費${usesNote})`}
+                    <button type="button" data-action="trigger-active-skill" class="ui-btn ui-btn-sm ui-btn-primary">
+                      發動【${escapeHtml(su.activeSkill.name)}】${su.activeSkill.cost > 0 ? `(${su.activeSkill.cost}糧${usesNote})` : `(免費${usesNote})`}
                     </button>
                   `;
                 })() : ''}
                 ${(UI.selectedHandUid !== null || UI.selectedAttackerSlot !== null) ? `
-                  <button type="button" data-action="inspect-selected" class="px-3 py-1.5 rounded-lg bg-sky-900/80 hover:bg-sky-800 text-sky-100 border border-sky-500/40 text-xs font-semibold">📖 查看完整說明</button>
-                  <button type="button" data-action="cancel-selection" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold">取消選擇</button>
+                  <button type="button" data-action="inspect-selected" class="ui-btn ui-btn-sm">${uiIcon('info', 'ui-ico ui-ico-sm')}<span>查看說明</span></button>
+                  <button type="button" data-action="cancel-selection" class="ui-btn ui-btn-sm">取消選擇</button>
                 ` : ''}
                 <button type="button" data-action="toggle-comms-panel"
-                  class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${UI.comms && UI.comms.panelOpen
-                    ? 'bg-amber-500/25 border-amber-400 text-amber-200'
-                    : 'bg-slate-800/90 hover:bg-slate-700 border-slate-600 text-slate-100'}"
-                  title="發送表情或三國嘴砲短句">💬 互動</button>
+                  class="ui-btn ui-btn-sm ${UI.comms && UI.comms.panelOpen ? 'ui-btn-active' : ''}"
+                  title="發送表情或三國短語">${uiIcon('message', 'ui-ico ui-ico-sm')}<span>互動</span></button>
                 <button type="button" data-action="end-turn"
-                  class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition ${isMyTurn
-                    ? 'woodblock-btn-primary text-slate-950 shadow'
-                    : 'bg-slate-800 text-slate-500 cursor-not-allowed'}"
-                  ${isMyTurn ? '' : 'disabled'}>結束回合 ⏭</button>
+                  class="ui-btn ${isMyTurn ? 'ui-btn-primary' : ''}"
+                  ${isMyTurn ? '' : 'disabled'}><span>結束回合</span>${uiIcon('skip', 'ui-ico ui-ico-sm')}</button>
               </div>
             </div>
 
             ${renderBoardRow(viewIdx, false)}
             ${renderPlayerBar(viewIdx, false)}
 
-            <div class="bg-[#111622]/90 border border-slate-800 rounded-xl px-2.5 py-1.5">
+            <div class="player-bar-surface px-3 py-1.5">
               ${renderHand(viewIdx)}
             </div>
           </div>
@@ -4119,13 +3915,13 @@
           ${UI.showPlayedCol ? renderPlayedHistoryAside(G, viewIdx, oppIdx) : ''}
 
           ${UI.showLogDrawer ? `
-            <aside class="w-full lg:w-72 shrink-0 bg-[#121722]/95 gold-border rounded-xl flex flex-col max-h-[360px] lg:max-h-[calc(100vh-88px)]">
-              <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between">
-                <span class="font-bold text-xs text-amber-300">📜 戰報記錄</span>
-                <button type="button" data-action="toggle-log" class="text-slate-400 hover:text-white text-xs">收起 ✕</button>
+            <aside class="w-full lg:w-72 shrink-0 ui-shell flex flex-col max-h-[360px] lg:max-h-[calc(100vh-88px)] overflow-hidden">
+              <div class="px-3.5 py-2.5 border-b ui-divider flex items-center justify-between">
+                <span class="font-medium text-xs ui-text-primary flex items-center gap-1.5">${uiIcon('scroll', 'ui-ico ui-ico-sm ui-text-accent')}<span>戰報記錄</span></span>
+                <button type="button" data-action="toggle-log" class="ui-btn ui-btn-sm ui-btn-ghost min-h-0 h-6 px-2 text-xs">收起</button>
               </div>
-              <div class="p-3 overflow-y-auto space-y-1.5 text-xs text-slate-300 flex-1" id="battle-log-list">
-                ${G.log.slice().reverse().map(line => `<div class="pb-1.5 border-b border-slate-800/70 leading-relaxed">${escapeHtml(line)}</div>`).join('')}
+              <div class="p-3 overflow-y-auto space-y-1.5 text-xs ui-text-secondary flex-1" id="battle-log-list">
+                ${G.log.slice().reverse().map(line => `<div class="pb-1.5 border-b ui-divider leading-relaxed">${escapeHtml(line)}</div>`).join('')}
               </div>
             </aside>
           ` : ''}
@@ -4245,7 +4041,7 @@
     saveDeckToSlot(UI.dbSlotIdx, deckName, UI.dbFaction, UI.dbCards, UI.dbSubFaction);
     UI.selectedSavedSlot = UI.dbSlotIdx;
     UI.p0Faction = UI.dbFaction;
-    showToast(`已儲存【${deckName}】至槽位 ${UI.dbSlotIdx + 1} 並設為出戰卡組！`, 'success');
+    showToast(`已儲存【${deckName}】至槽位 ${UI.dbSlotIdx + 1} 並設為出戰卡組`, 'success');
     render();
   }
 
@@ -4263,7 +4059,7 @@
       resetMatchSelections(null);
       UI.screen = 'LOBBY';
       render();
-      showToast('已跳過教學，隨時可於大廳點擊「🧭 互動新手教學」體驗', 'gold');
+      showToast('已跳過教學，隨時可於大廳點擊「互動新手教學」體驗', 'gold');
     },
     'open-guide': () => openGuideFaqModal(),
     'open-rules': () => openGuideFaqModal('TUTORIAL'),
@@ -4327,7 +4123,7 @@
           UI.comms.aiReplyTimer = null;
         }
       }
-      showToast(UI.comms.mutedOpponent ? '🔇 已靜音對手的表情與嘴砲' : '🔔 已解除靜音對手', 'gold');
+      showToast(UI.comms.mutedOpponent ? '已靜音對手的表情與互動' : '已解除靜音對手', 'gold');
       render();
     },
     'inspect-selected': () => {
@@ -4398,12 +4194,12 @@
     'copy-invite-link': () => {
       const bParam = UI.onlineBrokerId ? `&b=${UI.onlineBrokerId}` : '';
       const url = `${location.origin}${location.pathname}?room=${UI.onlineRoomCode}${bParam}`;
-      copyToClipboard(url, '已複製好友邀請連結！直接傳給好友即可加入');
+      copyToClipboard(url, '已複製好友邀請連結，直接傳給好友即可加入');
     },
     'start-match': () => startNewMatch(),
     'copy-highlight': () => {
       if (UI.G && Stats && typeof Stats.computeHighlights === 'function') {
-        copyToClipboard(Stats.computeHighlights(UI.G).shareText, '📋 已複製本局戰報高光！');
+        copyToClipboard(Stats.computeHighlights(UI.G).shareText, '已複製本局戰報高光');
       }
     },
     'rematch': () => {
@@ -4473,13 +4269,13 @@
     'campaign-shop-heal': () => {
       if (!Campaign || !UI.campaignRun) return;
       const r = Campaign.useShopHeal(UI.campaignRun);
-      showToast(r.ok ? '已由軍糧醫官調治回血！' : r.msg, r.ok ? 'success' : 'error');
+      showToast(r.ok ? '已由軍糧醫官調治回血' : r.msg, r.ok ? 'success' : 'error');
       render();
     },
     'campaign-shop-refresh': () => {
       if (!Campaign || !UI.campaignRun) return;
       const r = Campaign.refreshShop(UI.campaignRun);
-      showToast(r.ok ? '已更替商隊貨單！' : r.msg, r.ok ? 'success' : 'error');
+      showToast(r.ok ? '已更替商隊貨單' : r.msg, r.ok ? 'success' : 'error');
       render();
     },
     'campaign-shop-toggle-remove': () => {
@@ -4488,7 +4284,7 @@
     },
     'export-profile': () => {
       if (!Profile) return;
-      copyToClipboard(Profile.exportSaveCode(), '存檔代碼已複製至剪貼簿！', true);
+      copyToClipboard(Profile.exportSaveCode(), '存檔代碼已複製至剪貼簿', true);
     },
     'import-profile': () => {
       if (!Profile) return;
@@ -4496,7 +4292,7 @@
       if (!code) return;
       const res = Profile.importSaveCode(code);
       if (res.ok) {
-        showToast('存檔匯入成功！', 'success');
+        showToast('存檔匯入成功', 'success');
         render();
       } else {
         showToast(res.error || '匯入失敗', 'error');
@@ -4604,14 +4400,14 @@
     ['data-meta-shop-buy', (_el, val) => {
       if (!Shop) return;
       const r = Shop.buyItem(val);
-      showToast(r.ok ? `已購入【${r.item.name}】！` : r.msg, r.ok ? 'success' : 'error');
+      showToast(r.ok ? `已購入【${r.item.name}】` : r.msg, r.ok ? 'success' : 'error');
       openShopModal();
       render();
     }],
     ['data-meta-shop-equip', (_el, val) => {
       if (!Shop) return;
       const r = Shop.equipItem(val);
-      showToast(r.ok ? `已裝備【${r.item.name}】！` : r.msg, r.ok ? 'success' : 'error');
+      showToast(r.ok ? `已裝備【${r.item.name}】` : r.msg, r.ok ? 'success' : 'error');
       openShopModal();
       render();
     }],
@@ -4627,31 +4423,31 @@
     ['data-shop-buy-card', (_el, val) => {
       if (!Campaign || !UI.campaignRun) return;
       const r = Campaign.buyShopCard(UI.campaignRun, val);
-      showToast(r.ok ? '招募成功！已加入北伐牌組' : r.msg, r.ok ? 'success' : 'error');
+      showToast(r.ok ? '招募成功，已加入北伐牌組' : r.msg, r.ok ? 'success' : 'error');
       render();
     }],
     ['data-shop-buy-relic', (_el, val) => {
       if (!Campaign || !UI.campaignRun) return;
       const r = Campaign.buyShopRelic(UI.campaignRun, val);
-      showToast(r.ok ? '軍印已納入囊中！' : r.msg, r.ok ? 'success' : 'error');
+      showToast(r.ok ? '軍印已納入囊中' : r.msg, r.ok ? 'success' : 'error');
       render();
     }],
     ['data-shop-remove-idx', (_el, val) => {
       if (!Campaign || !UI.campaignRun) return;
       const r = Campaign.useShopRemoveCard(UI.campaignRun, Number(val));
       if (r.ok) UI.campaignRemovingCard = false;
-      showToast(r.ok ? '已裁撤該張卡牌！' : r.msg, r.ok ? 'success' : 'error');
+      showToast(r.ok ? '已裁撤該張卡牌' : r.msg, r.ok ? 'success' : 'error');
       render();
     }],
     ['data-profile-tab', (_el, val) => { UI.profileTab = val || 'ACHIEVEMENTS'; render(); }],
     ['data-equip-cardback', (_el, val) => {
-      if (Profile && Profile.equipCardBack(val)) { showToast('已更換水墨卡背！', 'success'); render(); }
+      if (Profile && Profile.equipCardBack(val)) { showToast('已更換水墨卡背', 'success'); render(); }
     }],
     ['data-equip-boardskin', (_el, val) => {
-      if (Profile && Profile.equipBoardSkin && Profile.equipBoardSkin(val)) { showToast('已更換戰場桌布！', 'success'); render(); }
+      if (Profile && Profile.equipBoardSkin && Profile.equipBoardSkin(val)) { showToast('已更換戰場桌布', 'success'); render(); }
     }],
     ['data-equip-frame', (_el, val) => {
-      if (Profile && Profile.equipFrame(val)) { showToast('已更換武將邊框！', 'success'); render(); }
+      if (Profile && Profile.equipFrame(val)) { showToast('已更換武將邊框', 'success'); render(); }
     }],
     ['data-guide-tab', (_el, val) => openGuideFaqModal(val)],
     ['data-graveyard-filter', (_el, val) => {
@@ -4920,7 +4716,7 @@
           const clickedUnit = G.players[owner] && G.players[owner].board[slot];
           if (clickedUnit && unitHasShroudUI(clickedUnit)) {
             Sound.playError();
-            showToast('🔮【帷幕】武將無法成為單體／相鄰指向謀略的目標！', 'error');
+            showToast('【帷幕】武將無法成為單體／相鄰指向謀略的目標', 'error');
             return;
           }
         }
@@ -4940,7 +4736,7 @@
         }
         if (isProtectedByAdjacentGuard(G.players[1 - viewIdx].board, slot)) {
           Sound.playError();
-          showToast('🛡️ 相鄰護衛原則：該敵方武將正受到相鄰「護衛」武將保護，無法直接普通攻擊！', 'error');
+          showToast('相鄰護衛原則：該敵方武將正受到相鄰「護衛」武將保護，無法直接普通攻擊', 'error');
           return;
         }
       }
@@ -5001,8 +4797,7 @@
         if (popEl && popEl.parentNode) popEl.parentNode.removeChild(popEl);
         const toggleBtn = document.querySelector('[data-action="toggle-comms-panel"]');
         if (toggleBtn) {
-          toggleBtn.classList.remove('bg-amber-500/25', 'border-amber-400', 'text-amber-200');
-          toggleBtn.classList.add('bg-slate-800/90', 'border-slate-600', 'text-slate-100');
+          toggleBtn.classList.remove('ui-btn-active');
         }
       }
     }

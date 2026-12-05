@@ -201,8 +201,8 @@
     p1.deck = p1Pool;
 
     G.log = [
-      '【演武教學】歡迎來到《三國·謀定天下》v3.7 互動實戰教學！',
-      '【教學目標】將演武教頭的國力（8 點）降至 0 以下即可通關。'
+      '【演武教學】歡迎來到《三國·謀定天下》互動實戰教學',
+      '【教學目標】將演武教頭的國力（8 點）降至 0 以下即可通關'
     ];
 
     return G;
@@ -216,8 +216,8 @@
         id: 'DONE',
         stepNum: 8,
         totalSteps: 8,
-        title: '🎓 演武通關！',
-        desc: '你已親手掌握排陣護衛、屯糧施計、突襲與直擊國力的核心玩法，隨時可進大廳展開正式對決！',
+        title: '演武通關',
+        desc: '你已掌握排陣護衛、屯糧施計、突襲與直擊國力的核心玩法，隨時可進大廳展開正式對決。',
         allow: 'ANY',
         highlightSelector: null
       };
@@ -234,7 +234,7 @@
         stepNum: 3,
         totalSteps: 8,
         title: '演武教頭回合',
-        desc: '敵軍正在調度兵力！留意教頭派出【青州兵】站上 3 號位中軍，稍後輪到你反擊。',
+        desc: '敵軍正在調度兵力。留意教頭派出【青州兵】站上 3 號位中軍，稍後輪到你反擊。',
         allow: 'NONE',
         highlightSelector: null
       };
@@ -259,258 +259,258 @@
             highlightSelector: `[data-hand-card="${baierHand.uid}"]`
           };
         }
+          return {
+            id: 'DEPLOY_BAIER',
+            stepNum: 1,
+            totalSteps: 8,
+            title: '步驟 1／8：佔領 3 號位・中軍',
+            desc: '點擊標記框內的「3號位・中軍」讓白毦兵上陣。【護衛】能保護左右相鄰一格（2號位與4號位）的非護衛友軍。',
+            allow: { type: 'DEPLOY_SLOT', slot: 2 },
+            highlightSelector: '[data-empty-slot="0:2"]'
+          };
+        }
+
+        const liaohuaHand = findHandById('shu_liaohua');
+        if (liaohuaHand && !hasBoardId(p0, 'shu_liaohua')) {
+          if (selHandUid !== liaohuaHand.uid) {
+            return {
+              id: 'SELECT_LIAOHUA',
+              stepNum: 2,
+              totalSteps: 8,
+              title: '步驟 2／8：五格站位與相鄰協戰',
+              desc: '白毦兵剛上場會進入「整備中」（下回合才能攻擊）。現在點選手牌中的【廖化】（1 費・先鋒）。',
+              allow: { type: 'HAND_CARD', uid: liaohuaHand.uid },
+              highlightSelector: `[data-hand-card="${liaohuaHand.uid}"]`
+            };
+          }
+          return {
+            id: 'DEPLOY_LIAOHUA',
+            stepNum: 2,
+            totalSteps: 8,
+            title: '步驟 2／8：部署在護衛身旁',
+            desc: '點擊白毦兵左側的「2號位・左輔」。廖化會觸發【先鋒】獲得 +1 攻，同時受到中軍護衛的掩護。',
+            allow: { type: 'DEPLOY_SLOT', slot: 1 },
+            highlightSelector: '[data-empty-slot="0:1"]'
+          };
+        }
+
         return {
-          id: 'DEPLOY_BAIER',
-          stepNum: 1,
+          id: 'END_TURN_1',
+          stepNum: 3,
           totalSteps: 8,
-          title: '步驟 1／8：佔領 3 號位・中軍',
-          desc: '點擊發光的「3號位・中軍」讓白毦兵上陣！【護衛】能保護左右相鄰一格（2號位與4號位）的非護衛友軍。',
-          allow: { type: 'DEPLOY_SLOT', slot: 2 },
-          highlightSelector: '[data-empty-slot="0:2"]'
+          title: '步驟 3／8：結束回合與「糧倉」屯糧',
+          desc: '注意你還剩 1 點普通糧草，點擊「結束回合」後，剩餘糧草會自動存入【糧倉】（最多存 3 點，專供謀略與主動技使用）。',
+          allow: { type: 'END_TURN' },
+          highlightSelector: '[data-action="end-turn"]'
         };
       }
 
-      const liaohuaHand = findHandById('shu_liaohua');
-      if (liaohuaHand && !hasBoardId(p0, 'shu_liaohua')) {
-        if (selHandUid !== liaohuaHand.uid) {
+      // Turn 2+: 普攻清場 -> 突襲登場 -> 消耗糧倉施放謀略 -> 直擊國力奪勝
+      const enemySlot = p1.board.findIndex(u => u !== null);
+      const liaohuaSlot = findBoardSlotById(p0, 'shu_liaohua');
+      if (enemySlot >= 0 && liaohuaSlot >= 0 && p0.board[liaohuaSlot].attacksUsed === 0) {
+        if (selAtkSlot !== liaohuaSlot) {
           return {
-            id: 'SELECT_LIAOHUA',
-            stepNum: 2,
+            id: 'SELECT_LIAOHUA_ATK',
+            stepNum: 4,
             totalSteps: 8,
-            title: '步驟 2／8：五格站位與相鄰協戰',
-            desc: '白毦兵剛上場會進入「整備中」（下回合才能攻擊）。現在點選手牌中的【廖化】（1 費・先鋒）！',
-            allow: { type: 'HAND_CARD', uid: liaohuaHand.uid },
-            highlightSelector: `[data-hand-card="${liaohuaHand.uid}"]`
+            title: '步驟 4／8：發動普通攻擊',
+            desc: '新回合普通糧草成長為 5 點，上回合剩餘的 1 糧也已存入糧倉。先點選綠框標記的【廖化】（3 攻）準備進攻。',
+            allow: { type: 'SELECT_UNIT', owner: 0, slot: liaohuaSlot },
+            highlightSelector: `[data-unit-click="0:${liaohuaSlot}"]`
           };
         }
         return {
-          id: 'DEPLOY_LIAOHUA',
-          stepNum: 2,
-          totalSteps: 8,
-          title: '步驟 2／8：部署在護衛身旁',
-          desc: '點擊白毦兵左側的「2號位・左輔」！廖化會觸發【先鋒】獲得 +1 攻，同時受到中軍護衛的掩護。',
-          allow: { type: 'DEPLOY_SLOT', slot: 1 },
-          highlightSelector: '[data-empty-slot="0:1"]'
-        };
-      }
-
-      return {
-        id: 'END_TURN_1',
-        stepNum: 3,
-        totalSteps: 8,
-        title: '步驟 3／8：結束回合與「糧倉」屯糧',
-        desc: '做得好！注意你還剩 1 點普通糧草，點擊「結束回合」後，剩餘糧草會自動存入【糧倉】（最多存 3 點，專供謀略與主動技使用）。',
-        allow: { type: 'END_TURN' },
-        highlightSelector: '[data-action="end-turn"]'
-      };
-    }
-
-    // Turn 2+: 普攻清場 -> 突襲登場 -> 消耗糧倉施放謀略 -> 直擊國力奪勝
-    const enemySlot = p1.board.findIndex(u => u !== null);
-    const liaohuaSlot = findBoardSlotById(p0, 'shu_liaohua');
-    if (enemySlot >= 0 && liaohuaSlot >= 0 && p0.board[liaohuaSlot].attacksUsed === 0) {
-      if (selAtkSlot !== liaohuaSlot) {
-        return {
-          id: 'SELECT_LIAOHUA_ATK',
+          id: 'ATTACK_QINGZHOU',
           stepNum: 4,
           totalSteps: 8,
-          title: '步驟 4／8：發動普通攻擊',
-          desc: '新回合普通糧草成長為 5 點，上回合剩餘的 1 糧也已存入糧倉！先點選綠框發光的【廖化】（3 攻）準備進攻。',
-          allow: { type: 'SELECT_UNIT', owner: 0, slot: liaohuaSlot },
-          highlightSelector: `[data-unit-click="0:${liaohuaSlot}"]`
+          title: '步驟 4／8：擊破敵將清出通道',
+          desc: '點擊敵方中軍的【青州兵】（1/3）發動攻擊。武將交鋒會同時承受反擊，擊破敵將後就能直擊對手國力。',
+          allow: { type: 'ATTACK_UNIT', owner: 1, slot: enemySlot },
+          highlightSelector: `[data-unit-click="1:${enemySlot}"]`
         };
       }
-      return {
-        id: 'ATTACK_QINGZHOU',
-        stepNum: 4,
-        totalSteps: 8,
-        title: '步驟 4／8：擊破敵將清出通道',
-        desc: '點擊敵方中軍的【青州兵】（1/3）發動攻擊！武將交鋒會同時承受反擊，擊破敵將後就能直擊對手國力。',
-        allow: { type: 'ATTACK_UNIT', owner: 1, slot: enemySlot },
-        highlightSelector: `[data-unit-click="1:${enemySlot}"]`
-      };
-    }
 
-    const zhangfeiHand = findHandById('shu_zhangfei');
-    if (zhangfeiHand && !hasBoardId(p0, 'shu_zhangfei')) {
-      if (selHandUid !== zhangfeiHand.uid) {
+      const zhangfeiHand = findHandById('shu_zhangfei');
+      if (zhangfeiHand && !hasBoardId(p0, 'shu_zhangfei')) {
+        if (selHandUid !== zhangfeiHand.uid) {
+          return {
+            id: 'SELECT_ZHANGFEI',
+            stepNum: 5,
+            totalSteps: 8,
+            title: '步驟 5／8：認識【突襲】關鍵字',
+            desc: '敵陣已清空。現在點選手牌中的【張飛】（4 費・突襲），【突襲】武將登場當回合不需整備，可立刻進攻。',
+            allow: { type: 'HAND_CARD', uid: zhangfeiHand.uid },
+            highlightSelector: `[data-hand-card="${zhangfeiHand.uid}"]`
+          };
+        }
         return {
-          id: 'SELECT_ZHANGFEI',
+          id: 'DEPLOY_ZHANGFEI',
           stepNum: 5,
           totalSteps: 8,
-          title: '步驟 5／8：認識【突襲】關鍵字',
-          desc: '敵陣已清空！現在點選手牌中的【張飛】（4 費・突襲），【突襲】武將登場當回合不需整備，可立刻進攻！',
-          allow: { type: 'HAND_CARD', uid: zhangfeiHand.uid },
-          highlightSelector: `[data-hand-card="${zhangfeiHand.uid}"]`
+          title: '步驟 5／8：部署張飛至右輔',
+          desc: '點擊「4號位・右輔」讓張飛登場，部署後你將剩 1 點普通糧草與 1 點糧倉。',
+          allow: { type: 'DEPLOY_SLOT', slot: 3 },
+          highlightSelector: '[data-empty-slot="0:3"]'
         };
       }
-      return {
-        id: 'DEPLOY_ZHANGFEI',
-        stepNum: 5,
-        totalSteps: 8,
-        title: '步驟 5／8：部署張飛至右輔',
-        desc: '點擊「4號位・右輔」讓張飛登場！部署後你將剩 1 點普通糧草與 1 點糧倉。',
-        allow: { type: 'DEPLOY_SLOT', slot: 3 },
-        highlightSelector: '[data-empty-slot="0:3"]'
-      };
-    }
 
-    const zhangfeiSlot = findBoardSlotById(p0, 'shu_zhangfei');
-    const guwuHand = findHandById('neu_guwu');
-    if (guwuHand && zhangfeiSlot >= 0) {
-      if (selHandUid !== guwuHand.uid) {
+      const zhangfeiSlot = findBoardSlotById(p0, 'shu_zhangfei');
+      const guwuHand = findHandById('neu_guwu');
+      if (guwuHand && zhangfeiSlot >= 0) {
+        if (selHandUid !== guwuHand.uid) {
+          return {
+            id: 'SELECT_GUWU',
+            stepNum: 6,
+            totalSteps: 8,
+            title: '步驟 6／8：動用【糧倉】施放謀略牌',
+            desc: '點選手牌中的 2 費謀略【擂鼓助威】。雖然普通糧草只剩 1 點，但加上【糧倉】的 1 點剛好湊齊 2 費施放謀略。',
+            allow: { type: 'HAND_CARD', uid: guwuHand.uid },
+            highlightSelector: `[data-hand-card="${guwuHand.uid}"]`
+          };
+        }
         return {
-          id: 'SELECT_GUWU',
+          id: 'CAST_GUWU',
           stepNum: 6,
           totalSteps: 8,
-          title: '步驟 6／8：動用【糧倉】施放謀略牌',
-          desc: '點選手牌中的 2 費謀略【擂鼓助威】！雖然普通糧草只剩 1 點，但加上【糧倉】的 1 點剛好湊齊 2 費施放謀略！',
-          allow: { type: 'HAND_CARD', uid: guwuHand.uid },
-          highlightSelector: `[data-hand-card="${guwuHand.uid}"]`
-        };
-      }
-      return {
-        id: 'CAST_GUWU',
-        stepNum: 6,
-        totalSteps: 8,
-        title: '步驟 6／8：指定友將強化戰力',
-        desc: '點擊 4 號位的【張飛】施放【擂鼓助威】，讓他獲得 +2/+2 變成 6 攻 6 血猛將！',
-        allow: { type: 'CAST_ON_ALLY', owner: 0, slot: zhangfeiSlot },
-        highlightSelector: `[data-unit-click="0:${zhangfeiSlot}"]`
-      };
-    }
-
-    if (zhangfeiSlot >= 0 && p0.board[zhangfeiSlot] && p0.board[zhangfeiSlot].attacksUsed === 0) {
-      if (selAtkSlot !== zhangfeiSlot) {
-        return {
-          id: 'SELECT_ZHANGFEI_ATK',
-          stepNum: 7,
-          totalSteps: 8,
-          title: '步驟 7／8：突襲直擊敵方國力',
-          desc: '敵方目前空場，我方武將可直接攻擊敵方國力！先點選剛剛強化至 6 攻的【張飛】。',
-          allow: { type: 'SELECT_UNIT', owner: 0, slot: zhangfeiSlot },
+          title: '步驟 6／8：指定友將強化戰力',
+          desc: '點擊 4 號位的【張飛】施放【擂鼓助威】，讓他獲得 +2/+2 變成 6 攻 6 血猛將。',
+          allow: { type: 'CAST_ON_ALLY', owner: 0, slot: zhangfeiSlot },
           highlightSelector: `[data-unit-click="0:${zhangfeiSlot}"]`
         };
       }
-      return {
-        id: 'HERO_STRIKE_1',
-        stepNum: 7,
-        totalSteps: 8,
-        title: '步驟 7／8：重創敵軍國力',
-        desc: '點擊畫面上方發光的【敵方國力條】，讓張飛直擊對手造成 6 點傷害！',
-        allow: { type: 'ATTACK_HERO', owner: 1 },
-        highlightSelector: '[data-hero-click="1"]'
-      };
-    }
 
-    const baierSlot = findBoardSlotById(p0, 'shu_baier');
-    if (baierSlot >= 0 && p0.board[baierSlot] && p0.board[baierSlot].attacksUsed === 0) {
-      if (selAtkSlot !== baierSlot) {
+      if (zhangfeiSlot >= 0 && p0.board[zhangfeiSlot] && p0.board[zhangfeiSlot].attacksUsed === 0) {
+        if (selAtkSlot !== zhangfeiSlot) {
+          return {
+            id: 'SELECT_ZHANGFEI_ATK',
+            stepNum: 7,
+            totalSteps: 8,
+            title: '步驟 7／8：突襲直擊敵方國力',
+            desc: '敵方目前空場，我方武將可直接攻擊敵方國力。先點選剛剛強化至 6 攻的【張飛】。',
+            allow: { type: 'SELECT_UNIT', owner: 0, slot: zhangfeiSlot },
+            highlightSelector: `[data-unit-click="0:${zhangfeiSlot}"]`
+          };
+        }
         return {
-          id: 'SELECT_BAIER_ATK',
-          stepNum: 8,
+          id: 'HERO_STRIKE_1',
+          stepNum: 7,
           totalSteps: 8,
-          title: '步驟 8／8：乘勝追擊奪下勝利',
-          desc: '對手只剩 2 點國力！點選中軍的【白毦兵】（2 攻）發動最後一擊。',
-          allow: { type: 'SELECT_UNIT', owner: 0, slot: baierSlot },
-          highlightSelector: `[data-unit-click="0:${baierSlot}"]`
+          title: '步驟 7／8：重創敵軍國力',
+          desc: '點擊畫面上方的【敵方國力條】，讓張飛直擊對手造成 6 點傷害。',
+          allow: { type: 'ATTACK_HERO', owner: 1 },
+          highlightSelector: '[data-hero-click="1"]'
         };
       }
+
+      const baierSlot = findBoardSlotById(p0, 'shu_baier');
+      if (baierSlot >= 0 && p0.board[baierSlot] && p0.board[baierSlot].attacksUsed === 0) {
+        if (selAtkSlot !== baierSlot) {
+          return {
+            id: 'SELECT_BAIER_ATK',
+            stepNum: 8,
+            totalSteps: 8,
+            title: '步驟 8／8：乘勝追擊奪下勝利',
+            desc: '對手只剩 2 點國力。點選中軍的【白毦兵】（2 攻）發動最後一擊。',
+            allow: { type: 'SELECT_UNIT', owner: 0, slot: baierSlot },
+            highlightSelector: `[data-unit-click="0:${baierSlot}"]`
+          };
+        }
+        return {
+          id: 'HERO_STRIKE_2',
+          stepNum: 8,
+          totalSteps: 8,
+          title: '步驟 8／8：降敵國力至 0',
+          desc: '點擊上方【敵方國力條】完成斬殺，結束新手演武教學。',
+          allow: { type: 'ATTACK_HERO', owner: 1 },
+          highlightSelector: '[data-hero-click="1"]'
+        };
+      }
+
+      // 保底：若玩家已處於其他合法狀態則自由行動
       return {
-        id: 'HERO_STRIKE_2',
+        id: 'FREE_PLAY',
         stepNum: 8,
         totalSteps: 8,
-        title: '步驟 8／8：降敵國力至 0！',
-        desc: '點擊上方【敵方國力條】完成斬殺，正式通關新手教學！',
-        allow: { type: 'ATTACK_HERO', owner: 1 },
-        highlightSelector: '[data-hero-click="1"]'
+        title: '自由演武',
+        desc: '點擊剩餘可攻擊武將直擊敵方國力，或結束回合繼續對戰',
+        allow: 'ANY',
+        highlightSelector: null
       };
     }
 
-    // 保底：若玩家已處於其他合法狀態則自由行動
-    return {
-      id: 'FREE_PLAY',
-      stepNum: 8,
-      totalSteps: 8,
-      title: '自由演武',
-      desc: '點擊剩餘可攻擊武將直擊敵方國力，或結束回合繼續對戰！',
-      allow: 'ANY',
-      highlightSelector: null
-    };
-  }
+    // 檢查玩家點擊是否符合當前引導步驟，避免誤操作導致教學卡關
+    function checkActionAllowed(G, uiState, actionType, payload) {
+      const step = getCurrentStep(G, uiState);
+      if (!step || step.allow === 'ANY') return { ok: true };
+      if (step.allow === 'NONE') return { ok: false, hint: '請稍候，演武教頭正在行動…' };
 
-  // 檢查玩家點擊是否符合當前引導步驟，避免誤操作導致教學卡關
-  function checkActionAllowed(G, uiState, actionType, payload) {
-    const step = getCurrentStep(G, uiState);
-    if (!step || step.allow === 'ANY') return { ok: true };
-    if (step.allow === 'NONE') return { ok: false, hint: '請稍候，演武教頭正在行動…' };
-
-    const a = step.allow;
-    if (a.type === actionType) {
-      if (actionType === 'HAND_CARD' && payload && payload.uid === a.uid) return { ok: true };
-      if (actionType === 'DEPLOY_SLOT' && payload && payload.slot === a.slot) return { ok: true };
-      if (actionType === 'END_TURN') return { ok: true };
-      if (actionType === 'SELECT_UNIT' && payload && payload.owner === a.owner && payload.slot === a.slot) return { ok: true };
-      if (actionType === 'ATTACK_UNIT' && payload && payload.owner === a.owner && payload.slot === a.slot) return { ok: true };
-      if (actionType === 'CAST_ON_ALLY' && payload && payload.owner === a.owner && payload.slot === a.slot) return { ok: true };
-      if (actionType === 'ATTACK_HERO' && payload && payload.owner === a.owner) return { ok: true };
+      const a = step.allow;
+      if (a.type === actionType) {
+        if (actionType === 'HAND_CARD' && payload && payload.uid === a.uid) return { ok: true };
+        if (actionType === 'DEPLOY_SLOT' && payload && payload.slot === a.slot) return { ok: true };
+        if (actionType === 'END_TURN') return { ok: true };
+        if (actionType === 'SELECT_UNIT' && payload && payload.owner === a.owner && payload.slot === a.slot) return { ok: true };
+        if (actionType === 'ATTACK_UNIT' && payload && payload.owner === a.owner && payload.slot === a.slot) return { ok: true };
+        if (actionType === 'CAST_ON_ALLY' && payload && payload.owner === a.owner && payload.slot === a.slot) return { ok: true };
+        if (actionType === 'ATTACK_HERO' && payload && payload.owner === a.owner) return { ok: true };
+      }
+      return { ok: false, hint: `軍師指引：${step.desc}` };
     }
-    return { ok: false, hint: `🧭 軍師指引：${step.desc}` };
-  }
 
-  // 演武教頭腳本 AI（單步執行）
-  function runEnemyStep(G) {
-    if (!G || !G.isTutorial || G.phase !== 'MAIN' || G.activePlayer !== 1) return false;
-    const { playGeneral, endTurn } = Sanguo;
-    const p1 = G.players[1];
+    // 演武教頭腳本 AI（單步執行）
+    function runEnemyStep(G) {
+      if (!G || !G.isTutorial || G.phase !== 'MAIN' || G.activePlayer !== 1) return false;
+      const { playGeneral, endTurn } = Sanguo;
+      const p1 = G.players[1];
 
-    if (!p1.board[2] && p1.hand.length > 0) {
-      const qz = p1.hand.find(c => c.id === 'wei_qingzhou') || p1.hand[0];
-      if (qz && qz.type === 'GENERAL' && p1.food >= qz.cost) {
-        playGeneral(G, 1, qz.uid, 2);
-        return true;
+      if (!p1.board[2] && p1.hand.length > 0) {
+        const qz = p1.hand.find(c => c.id === 'wei_qingzhou') || p1.hand[0];
+        if (qz && qz.type === 'GENERAL' && p1.food >= qz.cost) {
+          playGeneral(G, 1, qz.uid, 2);
+          return true;
+        }
+      }
+
+      endTurn(G);
+      return false;
+    }
+
+    // 套用發光指引框至畫面上當前目標元素
+    function applySpotlight(step) {
+      if (typeof document === 'undefined') return;
+      document.querySelectorAll('.tutorial-spotlight').forEach(el => el.classList.remove('tutorial-spotlight'));
+      if (!step || !step.highlightSelector) return;
+      const target = document.querySelector(step.highlightSelector);
+      if (target) {
+        target.classList.add('tutorial-spotlight');
       }
     }
 
-    endTurn(G);
-    return false;
-  }
-
-  // 套用發光指引框至畫面上當前目標元素
-  function applySpotlight(step) {
-    if (typeof document === 'undefined') return;
-    document.querySelectorAll('.tutorial-spotlight').forEach(el => el.classList.remove('tutorial-spotlight'));
-    if (!step || !step.highlightSelector) return;
-    const target = document.querySelector(step.highlightSelector);
-    if (target) {
-      target.classList.add('tutorial-spotlight');
+    // 渲染教學頂部軍師引導橫幅 HTML
+    function renderCoachBanner(step) {
+      if (!step) return '';
+      const pct = Math.min(100, Math.round((step.stepNum / step.totalSteps) * 100));
+      return `
+        <div class="tutorial-coach-bar mb-2 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex-1 min-w-[220px]">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="seal-stamp seal-accent">演武指引</span>
+              <span class="font-serif-tc font-semibold text-sm sm:text-base ui-text-primary">${step.title}</span>
+            </div>
+            <p class="text-xs sm:text-sm ui-text-secondary leading-relaxed">${step.desc}</p>
+            <div class="mt-2 h-1.5 w-full max-w-md rounded bg-[var(--bg-deep)] border border-[var(--border-hairline)] overflow-hidden">
+              <div class="h-full bg-[var(--accent)] transition-[width] duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-action="skip-tutorial" class="ui-btn ui-btn-sm">
+              跳過教學
+            </button>
+          </div>
+        </div>
+      `;
     }
-  }
-
-  // 渲染教學頂部軍師引導橫幅 HTML
-  function renderCoachBanner(step) {
-    if (!step) return '';
-    const pct = Math.min(100, Math.round((step.stepNum / step.totalSteps) * 100));
-    return `
-      <div class="tutorial-coach-bar mb-2 px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-3">
-        <div class="flex-1 min-w-[220px]">
-          <div class="flex items-center gap-2 mb-1">
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40">🧭 互動新手教學</span>
-            <span class="font-serif-tc font-bold text-sm sm:text-base text-amber-300">${step.title}</span>
-          </div>
-          <p class="text-xs sm:text-sm text-slate-100 leading-relaxed">${step.desc}</p>
-          <div class="mt-1.5 h-1.5 w-full max-w-md rounded-full bg-slate-800 overflow-hidden">
-            <div class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-300" style="width:${pct}%"></div>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" data-action="skip-tutorial" class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold transition">
-            跳過教學（返回大廳）
-          </button>
-        </div>
-      </div>
-    `;
-  }
 
   Sanguo.Tutorial = {
     STORAGE_KEY,

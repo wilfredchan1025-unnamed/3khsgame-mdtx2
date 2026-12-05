@@ -3,48 +3,48 @@
 
   const FACTIONS = {
     SHU: {
-      id: 'SHU', name: '蜀', title: '蜀·漢室精銳',
-      color: '#991b1b', accent: '#f87171',
-      badgeBg: 'bg-red-900/90 text-red-200 border-red-500/50',
-      ring: 'border-red-500/60',
-      desc: '赤血忠義，擅長破甲突襲、連擊斬殺與相鄰協戰。'
+      id: 'SHU', name: '蜀', title: '蜀・漢室精銳',
+      color: '#991b1b', accent: '#c9a24b',
+      badgeBg: 'faction-seal-SHU',
+      ring: 'faction-seal-SHU',
+      desc: '赤血忠義，擅長破甲突襲、連擊斬殺與相鄰協戰'
     },
     WEI: {
-      id: 'WEI', name: '魏', title: '魏·霸府權謀',
-      color: '#1e3a8a', accent: '#60a5fa',
-      badgeBg: 'bg-blue-900/90 text-blue-200 border-blue-500/50',
-      ring: 'border-blue-500/60',
-      desc: '深謀遠慮，擅長護衛護甲、窺探手牌與斷糧權謀。'
+      id: 'WEI', name: '魏', title: '魏・霸府權謀',
+      color: '#1e3a8a', accent: '#7fa6bf',
+      badgeBg: 'faction-seal-WEI',
+      ring: 'faction-seal-WEI',
+      desc: '深謀遠慮，擅長護衛護甲、窺探手牌與斷糧權謀'
     },
     WU: {
-      id: 'WU', name: '吳', title: '吳·江東水師',
-      color: '#166534', accent: '#4ade80',
-      badgeBg: 'bg-emerald-900/90 text-emerald-200 border-emerald-500/50',
-      ring: 'border-emerald-500/60',
-      desc: '碧水長江，擅長火攻灼燒、制衡調度與謀略連動。'
+      id: 'WU', name: '吳', title: '吳・江東水師',
+      color: '#166534', accent: '#4cc38a',
+      badgeBg: 'faction-seal-WU',
+      ring: 'faction-seal-WU',
+      desc: '碧水長江，擅長火攻灼燒、制衡調度與謀略連動'
     },
     QUN: {
-      id: 'QUN', name: '群', title: '群·天下群雄',
-      color: '#6b21a8', accent: '#c084fc',
-      badgeBg: 'bg-purple-900/90 text-purple-200 border-purple-500/50',
-      ring: 'border-purple-500/60',
-      desc: '豪強並起，擅長高攻爆發、完殺壓制與破盾伏擊。'
+      id: 'QUN', name: '群', title: '群・天下群雄',
+      color: '#6b21a8', accent: '#c9a24b',
+      badgeBg: 'faction-seal-QUN',
+      ring: 'faction-seal-QUN',
+      desc: '豪強並起，擅長高攻爆發、完殺壓制與破盾伏擊'
     },
     NEU: {
       id: 'NEU', name: '中立', title: '中立',
-      color: '#475569', accent: '#94a3b8',
-      badgeBg: 'bg-slate-800/90 text-slate-200 border-slate-500/50',
-      ring: 'border-slate-500/60',
-      desc: '任何主陣營卡組皆可攜帶。'
+      color: '#475569', accent: '#8a847a',
+      badgeBg: 'faction-seal-NEU',
+      ring: 'faction-seal-NEU',
+      desc: '任何主陣營卡組皆可攜帶'
     }
   };
 
   const FACTION_LIST = ['SHU', 'WEI', 'WU', 'QUN'];
   const BOARD_SIZE = 5;
-  const SLOT_NAMES = ['1號位·左翼', '2號位·左輔', '3號位·中軍', '4號位·右輔', '5號位·右翼'];
+  const SLOT_NAMES = ['1號位・左翼', '2號位・左輔', '3號位・中軍', '4號位・右輔', '5號位・右翼'];
   const MAX_HAND_SIZE = 8;
-  const MAX_FOOD_CAP = 8; // 初始個人糧草上限為 8
-  const MAX_EXPANDED_FOOD_CAP = 10; // v3.6: 可透過卡牌擴充至最高 10
+  const MAX_FOOD_CAP = 8;
+  const MAX_EXPANDED_FOOD_CAP = 10;
   const MAX_RESERVE_FOOD = 3;
   const MAX_SUB_FACTION_CARDS = 10;
   const SUB_FACTION_MAX_COST = 4;
@@ -52,23 +52,21 @@
   const DECK_SIZE = 30;
   const MAX_COPIES = 2;
 
-  // Dynamic hand limit based on current HP: 21-30 -> 8, 11-20 -> 6, <=10 -> 4
   function getHandLimit(hp) {
     if (hp >= 21) return 8;
     if (hp >= 11) return 6;
     return 4;
   }
 
-  // v3.0+: Faction counter (+1 dmg) removed; kept as false for backwards compatibility
   function isCountering() {
     return false;
   }
 
   const DISCARD_CATEGORIES = {
-    ALL: { id: 'ALL', label: '全部', icon: '🗂️' },
-    DEAD: { id: 'DEAD', label: '陣亡武將', icon: '💀' },
-    TACTIC: { id: 'TACTIC', label: '已施放計策', icon: '📜' },
-    DISCARD: { id: 'DISCARD', label: '棄置／爆牌', icon: '💨' }
+    ALL: { id: 'ALL', label: '全部', iconName: 'layers' },
+    DEAD: { id: 'DEAD', label: '陣亡武將', iconName: 'skull' },
+    TACTIC: { id: 'TACTIC', label: '已施放計策', iconName: 'scroll' },
+    DISCARD: { id: 'DISCARD', label: '棄置／爆牌', iconName: 'wind' }
   };
 
   const BATTLE_COMMS = {
@@ -77,101 +75,101 @@
     AI_AUTONOMOUS_COOLDOWN_MS: 6500,
     AI_REPLY_COOLDOWN_MS: 2200,
     TABS: [
-      { id: 'EMOJI', label: '😀 表情' },
-      { id: 'ROAST_CLASSIC', label: '⚔️ 三國嘴砲' },
-      { id: 'ROAST_MODERN', label: '🌶️ 現代吐槽' },
-      { id: 'POLITE', label: '🤝 禮貌互動' }
+      { id: 'EMOJI', label: '短印' },
+      { id: 'ROAST_CLASSIC', label: '三國嘴砲' },
+      { id: 'ROAST_MODERN', label: '現代吐槽' },
+      { id: 'POLITE', label: '禮貌互動' }
     ],
     ITEMS: [
-      // 12 表情
-      { id: 'em_smirk', tab: 'EMOJI', kind: 'emoji', emoji: '😏', label: '自信一笑', text: '自信一笑', tone: 'taunt' },
-      { id: 'em_laugh', tab: 'EMOJI', kind: 'emoji', emoji: '🤣', label: '笑死', text: '笑死', tone: 'laugh' },
-      { id: 'em_clown', tab: 'EMOJI', kind: 'emoji', emoji: '🤡', label: '小丑竟是你', text: '小丑竟是你', tone: 'taunt' },
-      { id: 'em_fire', tab: 'EMOJI', kind: 'emoji', emoji: '🔥', label: '火力全開', text: '火力全開', tone: 'fire' },
-      { id: 'em_skull', tab: 'EMOJI', kind: 'emoji', emoji: '💀', label: '直接帶走', text: '直接帶走', tone: 'taunt' },
-      { id: 'em_shock', tab: 'EMOJI', kind: 'emoji', emoji: '😱', label: '大驚失色', text: '大驚失色', tone: 'shock' },
-      { id: 'em_sweat', tab: 'EMOJI', kind: 'emoji', emoji: '🥵', label: '汗流浹背', text: '汗流浹背', tone: 'sweat' },
-      { id: 'em_salute', tab: 'EMOJI', kind: 'emoji', emoji: '🫡', label: '甘拜下風', text: '甘拜下風', tone: 'gg' },
-      { id: 'em_clap', tab: 'EMOJI', kind: 'emoji', emoji: '👏', label: '妙計好牌', text: '妙計好牌', tone: 'gg' },
-      { id: 'em_doubt', tab: 'EMOJI', kind: 'emoji', emoji: '🤨', label: '就這？', text: '就這？', tone: 'taunt' },
-      { id: 'em_mad', tab: 'EMOJI', kind: 'emoji', emoji: '😤', label: '氣急敗壞', text: '氣急敗壞', tone: 'fire' },
-      { id: 'em_tea', tab: 'EMOJI', kind: 'emoji', emoji: '☕', label: '喝茶看戲', text: '喝茶看戲', tone: 'taunt' },
+      // 12 短印
+      { id: 'em_smirk', tab: 'EMOJI', kind: 'emoji', emoji: '笑', label: '自信一笑', text: '自信一笑', tone: 'taunt' },
+      { id: 'em_laugh', tab: 'EMOJI', kind: 'emoji', emoji: '狂', label: '笑死', text: '笑死', tone: 'laugh' },
+      { id: 'em_clown', tab: 'EMOJI', kind: 'emoji', emoji: '拙', label: '小丑竟是你', text: '小丑竟是你', tone: 'taunt' },
+      { id: 'em_fire', tab: 'EMOJI', kind: 'emoji', emoji: '火', label: '火力全開', text: '火力全開', tone: 'fire' },
+      { id: 'em_skull', tab: 'EMOJI', kind: 'emoji', emoji: '斬', label: '直接帶走', text: '直接帶走', tone: 'taunt' },
+      { id: 'em_shock', tab: 'EMOJI', kind: 'emoji', emoji: '驚', label: '大驚失色', text: '大驚失色', tone: 'shock' },
+      { id: 'em_sweat', tab: 'EMOJI', kind: 'emoji', emoji: '汗', label: '汗流浹背', text: '汗流浹背', tone: 'sweat' },
+      { id: 'em_salute', tab: 'EMOJI', kind: 'emoji', emoji: '揖', label: '甘拜下風', text: '甘拜下風', tone: 'gg' },
+      { id: 'em_clap', tab: 'EMOJI', kind: 'emoji', emoji: '妙', label: '妙計好牌', text: '妙計好牌', tone: 'gg' },
+      { id: 'em_doubt', tab: 'EMOJI', kind: 'emoji', emoji: '疑', label: '就這？', text: '就這？', tone: 'taunt' },
+      { id: 'em_mad', tab: 'EMOJI', kind: 'emoji', emoji: '怒', label: '氣急敗壞', text: '氣急敗壞', tone: 'fire' },
+      { id: 'em_tea', tab: 'EMOJI', kind: 'emoji', emoji: '茶', label: '喝茶看戲', text: '喝茶看戲', tone: 'taunt' },
 
       // 10 三國嘴砲
-      { id: 'rc_1', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '⚔️', label: '插標賣首', text: '「插標賣首爾，安敢犯我陣前！」', tone: 'taunt' },
-      { id: 'rc_2', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '😤', label: '厚顏無恥', text: '「我從未見過如此厚顏無恥之人！」', tone: 'taunt' },
-      { id: 'rc_3', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '🤨', label: '班門弄斧', text: '「匹夫之勇，也敢班門弄斧？」', tone: 'taunt' },
-      { id: 'rc_4', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '😏', label: '雕蟲小技', text: '「此乃雕蟲小技，不足掛齒！」', tone: 'taunt' },
-      { id: 'rc_5', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '💀', label: '下馬受降', text: '「無名鼠輩，還不快快下馬受降！」', tone: 'fire' },
-      { id: 'rc_6', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '🤡', label: '自掘墳墓', text: '「算無遺策？我看是自掘墳墓！」', tone: 'laugh' },
-      { id: 'rc_7', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '🔥', label: '垂死掙扎', text: '「大勢已去，何苦垂死掙扎？」', tone: 'taunt' },
-      { id: 'rc_8', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '😱', label: '臥龍借牌', text: '「閣下這手牌，莫非是臥龍借來的？」', tone: 'shock' },
-      { id: 'rc_9', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '🤣', label: '幫我清場', text: '「主公莫慌，對面只是在幫我們清場！」', tone: 'laugh' },
-      { id: 'rc_10', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '🥵', label: '既生瑜亮', text: '「既生瑜，何生亮……這手神抽太過分了！」', tone: 'sweat' },
+      { id: 'rc_1', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '戰', label: '插標賣首', text: '「插標賣首爾，安敢犯我陣前」', tone: 'taunt' },
+      { id: 'rc_2', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '斥', label: '厚顏無恥', text: '「我從未見過如此厚顏無恥之人」', tone: 'taunt' },
+      { id: 'rc_3', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '疑', label: '班門弄斧', text: '「匹夫之勇，也敢班門弄斧？」', tone: 'taunt' },
+      { id: 'rc_4', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '哂', label: '雕蟲小技', text: '「此乃雕蟲小技，不足掛齒」', tone: 'taunt' },
+      { id: 'rc_5', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '降', label: '下馬受降', text: '「無名鼠輩，還不快快下馬受降」', tone: 'fire' },
+      { id: 'rc_6', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '算', label: '自掘墳墓', text: '「算無遺策？我看是自掘墳墓」', tone: 'laugh' },
+      { id: 'rc_7', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '勢', label: '垂死掙扎', text: '「大勢已去，何苦垂死掙扎？」', tone: 'taunt' },
+      { id: 'rc_8', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '借', label: '臥龍借牌', text: '「閣下這手牌，莫非是臥龍借來的？」', tone: 'shock' },
+      { id: 'rc_9', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '清', label: '幫我清場', text: '「主公莫慌，對面只是在幫我們清場」', tone: 'laugh' },
+      { id: 'rc_10', tab: 'ROAST_CLASSIC', kind: 'text', emoji: '嘆', label: '既生瑜亮', text: '「既生瑜，何生亮……這手神抽太過分了」', tone: 'sweat' },
 
       // 10 現代吐槽
-      { id: 'rm_1', tab: 'ROAST_MODERN', kind: 'text', emoji: '😏', label: '就這？', text: '「就這？我還以為你要開大了呢😏」', tone: 'taunt' },
-      { id: 'rm_2', tab: 'ROAST_MODERN', kind: 'text', emoji: '😱', label: '發牌員親戚', text: '「對面發牌員是不是你親戚？！」', tone: 'shock' },
-      { id: 'rm_3', tab: 'ROAST_MODERN', kind: 'text', emoji: '🥵', label: '汗流浹背', text: '「汗流浹背了吧老弟💦」', tone: 'taunt' },
-      { id: 'rm_4', tab: 'ROAST_MODERN', kind: 'text', emoji: '🤡', label: '臥底操作', text: '「這操作我看傻了，你是臥底吧？」', tone: 'laugh' },
-      { id: 'rm_5', tab: 'ROAST_MODERN', kind: 'text', emoji: '☕', label: '建議退出', text: '「建議直接點退出，省點時間☕」', tone: 'taunt' },
-      { id: 'rm_6', tab: 'ROAST_MODERN', kind: 'text', emoji: '💀', label: '別想了', text: '「別想了，再想三分鐘也是輸！」', tone: 'fire' },
-      { id: 'rm_7', tab: 'ROAST_MODERN', kind: 'text', emoji: '💀', label: '臉黑手牌', text: '「手牌比臉還黑，這怎麼玩啊💀」', tone: 'sweat' },
-      { id: 'rm_8', tab: 'ROAST_MODERN', kind: 'text', emoji: '🔥', label: '血壓拉滿', text: '「好一招神抽，我血壓直接拉滿！」', tone: 'shock' },
-      { id: 'rm_9', tab: 'ROAST_MODERN', kind: 'text', emoji: '☕', label: '茶都涼了', text: '「這回合結束了嗎？我茶都涼了🍵」', tone: 'taunt' },
-      { id: 'rm_10', tab: 'ROAST_MODERN', kind: 'text', emoji: '🤣', label: '差點信了', text: '「差一點我就信你要翻盤了🤣」', tone: 'laugh' },
+      { id: 'rm_1', tab: 'ROAST_MODERN', kind: 'text', emoji: '疑', label: '就這？', text: '「就這？我還以為你要開大了呢」', tone: 'taunt' },
+      { id: 'rm_2', tab: 'ROAST_MODERN', kind: 'text', emoji: '驚', label: '發牌員親戚', text: '「對面發牌員是不是你親戚？」', tone: 'shock' },
+      { id: 'rm_3', tab: 'ROAST_MODERN', kind: 'text', emoji: '汗', label: '汗流浹背', text: '「汗流浹背了吧老弟」', tone: 'taunt' },
+      { id: 'rm_4', tab: 'ROAST_MODERN', kind: 'text', emoji: '拙', label: '臥底操作', text: '「這操作我看傻了，你是臥底吧？」', tone: 'laugh' },
+      { id: 'rm_5', tab: 'ROAST_MODERN', kind: 'text', emoji: '茶', label: '建議退出', text: '「建議直接點退出，省點時間」', tone: 'taunt' },
+      { id: 'rm_6', tab: 'ROAST_MODERN', kind: 'text', emoji: '斬', label: '別想了', text: '「別想了，再想三分鐘也是輸」', tone: 'fire' },
+      { id: 'rm_7', tab: 'ROAST_MODERN', kind: 'text', emoji: '黑', label: '臉黑手牌', text: '「手牌比臉還黑，這怎麼玩啊」', tone: 'sweat' },
+      { id: 'rm_8', tab: 'ROAST_MODERN', kind: 'text', emoji: '火', label: '血壓拉滿', text: '「好一招神抽，我血壓直接拉滿」', tone: 'shock' },
+      { id: 'rm_9', tab: 'ROAST_MODERN', kind: 'text', emoji: '茶', label: '茶都涼了', text: '「這回合結束了嗎？我茶都涼了」', tone: 'taunt' },
+      { id: 'rm_10', tab: 'ROAST_MODERN', kind: 'text', emoji: '笑', label: '差點信了', text: '「差一點我就信你要翻盤了」', tone: 'laugh' },
 
       // 6 禮貌互動
-      { id: 'pl_1', tab: 'POLITE', kind: 'text', emoji: '🤝', label: '幸會指教', text: '「幸會幸會，請多指教！」', tone: 'gg' },
-      { id: 'pl_2', tab: 'POLITE', kind: 'text', emoji: '👏', label: '佩服佩服', text: '「好一招妙計，佩服佩服！」', tone: 'gg' },
-      { id: 'pl_3', tab: 'POLITE', kind: 'text', emoji: '🫡', label: '承讓險勝', text: '「承讓承讓，險勝一招！」', tone: 'gg' },
-      { id: 'pl_4', tab: 'POLITE', kind: 'text', emoji: '🤔', label: '思考三秒', text: '「稍等片刻，容我思考三秒～」', tone: 'neutral' },
-      { id: 'pl_5', tab: 'POLITE', kind: 'text', emoji: '✨', label: '這局過癮', text: '「打得漂亮，這局真過癮！」', tone: 'gg' },
-      { id: 'pl_6', tab: 'POLITE', kind: 'text', emoji: '🙇', label: '下局再戰', text: '「甘拜下風，下局再戰！」', tone: 'gg' }
+      { id: 'pl_1', tab: 'POLITE', kind: 'text', emoji: '禮', label: '幸會指教', text: '「幸會幸會，請多指教」', tone: 'gg' },
+      { id: 'pl_2', tab: 'POLITE', kind: 'text', emoji: '妙', label: '佩服佩服', text: '「好一招妙計，佩服佩服」', tone: 'gg' },
+      { id: 'pl_3', tab: 'POLITE', kind: 'text', emoji: '讓', label: '承讓險勝', text: '「承讓承讓，險勝一招」', tone: 'gg' },
+      { id: 'pl_4', tab: 'POLITE', kind: 'text', emoji: '思', label: '思考三秒', text: '「稍等片刻，容我思考三秒」', tone: 'neutral' },
+      { id: 'pl_5', tab: 'POLITE', kind: 'text', emoji: '暢', label: '這局過癮', text: '「打得漂亮，這局真過癮」', tone: 'gg' },
+      { id: 'pl_6', tab: 'POLITE', kind: 'text', emoji: '揖', label: '下局再戰', text: '「甘拜下風，下局再戰」', tone: 'gg' }
     ],
     AI_REPLIES: {
       ON_PLAYER_TAUNT: [
-        { emoji: '😏', text: '「嘴硬無用，沙場見真章！」', tone: 'taunt' },
-        { emoji: '🤣', text: '「閣下很會講笑話嘛，待會別哭喔！」', tone: 'laugh' },
-        { emoji: '🔥', text: '「囂張不了幾回合了，看我破陣！」', tone: 'fire' },
-        { emoji: '☕', text: '「儘管放馬過來，我茶還沒喝完呢～」', tone: 'taunt' }
+        { emoji: '戰', text: '「嘴硬無用，沙場見真章」', tone: 'taunt' },
+        { emoji: '笑', text: '「閣下很會講笑話，待會可別輸」', tone: 'laugh' },
+        { emoji: '火', text: '「囂張不了幾回合了，看我破陣」', tone: 'fire' },
+        { emoji: '茶', text: '「儘管放馬過來，我茶還沒喝完」', tone: 'taunt' }
       ],
       ON_PLAYER_POLITE: [
-        { emoji: '🤝', text: '「彼此彼此，請接招！」', tone: 'gg' },
-        { emoji: '🫡', text: '「閣下風度翩翩，但本將手下可不留情！」', tone: 'gg' },
-        { emoji: '👏', text: '「英雄惜英雄，痛快一戰！」', tone: 'gg' }
+        { emoji: '禮', text: '「彼此彼此，請接招」', tone: 'gg' },
+        { emoji: '揖', text: '「閣下風度翩翩，但本將手下不留情」', tone: 'gg' },
+        { emoji: '妙', text: '「英雄惜英雄，痛快一戰」', tone: 'gg' }
       ],
       ON_PLAYER_SHOCK: [
-        { emoji: '😏', text: '「這才剛開始呢，穩住別慌～」', tone: 'taunt' },
-        { emoji: '🤣', text: '「連發牌員都站在正義這一方！」', tone: 'laugh' },
-        { emoji: '🔥', text: '「神機妙算，一切盡在掌握！」', tone: 'fire' }
+        { emoji: '笑', text: '「這才剛開始呢，穩住別慌」', tone: 'taunt' },
+        { emoji: '算', text: '「連發牌員都站在正義這一方」', tone: 'laugh' },
+        { emoji: '火', text: '「神機妙算，一切盡在掌握」', tone: 'fire' }
       ],
       ON_AI_KILL: [
-        { emoji: '💀', text: '「又斬一員大將，下一個換誰？」', tone: 'taunt' },
-        { emoji: '⚔️', text: '「此等陣容，不堪一擊！」', tone: 'fire' },
-        { emoji: '😏', text: '「多謝相讓，這格空位我就不客氣了～」', tone: 'taunt' }
+        { emoji: '斬', text: '「又斬一員大將，下一個換誰？」', tone: 'taunt' },
+        { emoji: '戰', text: '「此等陣容，不堪一擊」', tone: 'fire' },
+        { emoji: '笑', text: '「多謝相讓，這格空位我就不客氣了」', tone: 'taunt' }
       ],
       ON_AI_BIG_HIT: [
-        { emoji: '🔥', text: '「防線守得住嗎？這波直接灌滿！」', tone: 'fire' },
-        { emoji: '🥵', text: '「主公血壓還好嗎？要不要先喝口茶？」', tone: 'taunt' },
-        { emoji: '🤣', text: '「國力見底囉，準備寫降表吧！」', tone: 'laugh' }
+        { emoji: '火', text: '「防線守得住嗎？這波直接灌滿」', tone: 'fire' },
+        { emoji: '茶', text: '「主公血壓還好嗎？先喝口茶吧」', tone: 'taunt' },
+        { emoji: '笑', text: '「國力見底了，準備寫降表吧」', tone: 'laugh' }
       ],
       ON_AI_LOW_HP: [
-        { emoji: '😤', text: '「區區皮外傷，休想動搖軍心！」', tone: 'fire' },
-        { emoji: '🥵', text: '「嘶……這波算你狠，但還沒結束！」', tone: 'sweat' },
-        { emoji: '😱', text: '「怎麼可能？！發牌員你出來解釋一下！」', tone: 'shock' }
+        { emoji: '怒', text: '「區區皮外傷，休想動搖軍心」', tone: 'fire' },
+        { emoji: '汗', text: '「這波算你狠，但還沒結束」', tone: 'sweat' },
+        { emoji: '驚', text: '「怎麼可能？發牌員你出來解釋一下」', tone: 'shock' }
       ],
       ON_AI_TACTIC: [
-        { emoji: '📜', text: '「計出連環，請君入甕！」', tone: 'taunt' },
-        { emoji: '😏', text: '「算無遺策，閣下看懂這手了嗎？」', tone: 'taunt' }
+        { emoji: '計', text: '「計出連環，請君入甕」', tone: 'taunt' },
+        { emoji: '算', text: '「算無遺策，閣下看懂這手了嗎？」', tone: 'taunt' }
       ],
       ON_GAMEOVER_AI_WIN: [
-        { emoji: '🏆', text: '「承讓承讓！大勢已定，下局再會！」', tone: 'gg' },
-        { emoji: '🤣', text: '「就這？早說讓你先發三張牌了嘛！」', tone: 'laugh' }
+        { emoji: '勝', text: '「承讓承讓，大勢已定，下局再會」', tone: 'gg' },
+        { emoji: '笑', text: '「就這？早說讓你先發三張牌了」', tone: 'laugh' }
       ],
       ON_GAMEOVER_AI_LOSE: [
-        { emoji: '🫡', text: '「甘拜下風！閣下這手牌算計得漂亮！」', tone: 'gg' },
-        { emoji: '😤', text: '「此仇必報……下局別讓我在對面抽到神牌！」', tone: 'sweat' }
+        { emoji: '揖', text: '「甘拜下風，閣下這手牌算計得漂亮」', tone: 'gg' },
+        { emoji: '怒', text: '「此仇必報，下局別讓我在對面抽到神牌」', tone: 'sweat' }
       ]
     }
   };
