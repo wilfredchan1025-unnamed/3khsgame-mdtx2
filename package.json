@@ -1,0 +1,14 @@
+{
+  "name": "sanguo-mdtx",
+  "version": "4.0.0",
+  "private": true,
+  "description": "《三國·謀定天下》1v1 策略卡牌對戰伺服器權威後端與靜態平台",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "admin": "node server/admin.js",
+    "test:backend": "node --test server/test/backend.test.js"
+  }
+}

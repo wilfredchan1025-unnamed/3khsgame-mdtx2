@@ -1,0 +1,498 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createApp } = require('../index');
+const admin = require('../admin');
+
+class CookieClient {
+  constructor(baseUrl) {
+    this.baseUrl = baseUrl;
+    this.cookies = new Map();
+  }
+
+  _updateCookies(resp) {
+    const setCookies = typeof resp.headers.getSetCookie === 'function'
+      ? resp.headers.getSetCookie()
+      : (resp.headers.get('set-cookie') ? [resp.headers.get('set-cookie')] : []);
+    for (const sc of setCookies) {
+      if (!sc) continue;
+      const firstPart = sc.split(';')[0];
+      const eq = firstPart.indexOf('=');
+      if (eq <= 0) continue;
+      const name = firstPart.slice(0, eq).trim();
+      const val = firstPart.slice(eq + 1).trim();
+      if (!val || /max-age=0/i.test(sc)) {
+        this.cookies.delete(name);
+      } else {
+        this.cookies.set(name, val);
+      }
+    }
+  }
+
+  _cookieHeader() {
+    if (this.cookies.size === 0) return undefined;
+    return Array.from(this.cookies.entries()).map(([k, v]) => `${k}=${v}`).join('; ');
+  }
+
+  async request(method, path, body) {
+    const headers = {};
+    const cookie = this._cookieHeader();
+    if (cookie) headers.Cookie = cookie;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+    const resp = await fetch(this.baseUrl + path, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+    this._updateCookies(resp);
+
+    const ct = resp.headers.get('content-type') || '';
+    const data = ct.includes('application/json') ? await resp.json() : await resp.text();
+    return { status: resp.status, data, headers: resp.headers };
+  }
+
+  get(path) { return this.request('GET', path); }
+  post(path, body = {}) { return this.request('POST', path, body); }
+}
+
+async function startTestApp(opts = {}) {
+  const app = createApp(Object.assign({
+    dbPath: ':memory:',
+    disableRateLimit: true,
+    minMatchDurationMs: 0
+  }, opts));
+  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+  const addr = app.server.address();
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+  return { app, baseUrl };
+}
+
+test('健康檢查、靜態檔存取與路徑穿越防禦', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const client = new CookieClient(baseUrl);
+    const health = await client.get('/api/health');
+    assert.equal(health.status, 200);
+    assert.equal(health.data.ok, true);
+
+    const indexResp = await client.get('/');
+    assert.equal(indexResp.status, 200);
+    assert.match(indexResp.data, /三國・謀定天下/);
+
+    const jsResp = await client.get('/js/api.js');
+    assert.equal(jsResp.status, 200);
+    assert.match(jsResp.data, /Sanguo\.Api/);
+
+    // 禁止存取後端原始碼、package.json 與路徑穿越
+    const blocked1 = await client.get('/server/db.js');
+    assert.equal(blocked1.status, 403);
+    const blocked2 = await client.get('/%2e%2e/package.json');
+    assert.equal(blocked2.status, 403);
+    const blocked3 = await client.get('/package.json');
+    assert.equal(blocked3.status, 403);
+  } finally {
+    await app.close();
+  }
+});
+
+test('帳號註冊、登入、登出、訪客建立與升級保留銅錢', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const client = new CookieClient(baseUrl);
+
+    // 註冊
+    const reg = await client.post('/api/auth/register', { username: '諸葛孔明', password: 'password123' });
+    assert.equal(reg.status, 201);
+    assert.equal(reg.data.ok, true);
+    assert.equal(reg.data.user.username, '諸葛孔明');
+    assert.equal(reg.data.user.isGuest, false);
+
+    // 重複帳號應被拒絕 409
+    const dupClient = new CookieClient(baseUrl);
+    const dup = await dupClient.post('/api/auth/register', { username: '諸葛孔明', password: 'password123' });
+    assert.equal(dup.status, 409);
+
+    // 檢查 /api/auth/me
+    const me = await client.get('/api/auth/me');
+    assert.equal(me.status, 200);
+    assert.equal(me.data.authenticated, true);
+    assert.equal(me.data.user.username, '諸葛孔明');
+
+    // 登出後未授權
+    const out = await client.post('/api/auth/logout');
+    assert.equal(out.status, 200);
+    const meAfter = await client.get('/api/auth/me');
+    assert.equal(meAfter.data.authenticated, false);
+
+    // 錯誤密碼登入應回傳 401
+    const badLogin = await client.post('/api/auth/login', { username: '諸葛孔明', password: 'wrongpassword' });
+    assert.equal(badLogin.status, 401);
+
+    // 正確密碼登入
+    const goodLogin = await client.post('/api/auth/login', { username: '諸葛孔明', password: 'password123' });
+    assert.equal(goodLogin.status, 200);
+    assert.equal(goodLogin.data.user.username, '諸葛孔明');
+
+    // 訪客建立 -> 打一場拿 80 銅錢 -> 升級正式帳號應保留 80 銅錢
+    const guest = new CookieClient(baseUrl);
+    const gRes = await guest.post('/api/auth/guest');
+    assert.equal(gRes.status, 201);
+    assert.equal(gRes.data.user.isGuest, true);
+
+    const mStart = await guest.post('/api/matches/start', { mode: 'AI', p0Faction: 'SHU', p1Faction: 'WEI' });
+    assert.equal(mStart.status, 200);
+    const mFin = await guest.post('/api/matches/finish', { matchId: mStart.data.matchId, won: true, turnNumber: 6, finalHp: 20 });
+    assert.equal(mFin.status, 200);
+    assert.equal(mFin.data.earnedCoins, 80);
+
+    const upg = await guest.post('/api/auth/upgrade', { username: '趙子龍', password: 'secretpassword' });
+    assert.equal(upg.status, 200);
+    assert.equal(upg.data.user.isGuest, false);
+    assert.equal(upg.data.user.username, '趙子龍');
+    assert.equal(upg.data.profile.wallet.coins, 80);
+  } finally {
+    await app.close();
+  }
+});
+
+test('未登入存取受保護端點全部回傳 401', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const anon = new CookieClient(baseUrl);
+    const endpoints = [
+      ['GET', '/api/profile'],
+      ['GET', '/api/profile/ledger'],
+      ['POST', '/api/profile/equip'],
+      ['POST', '/api/shop/buy'],
+      ['POST', '/api/matches/start'],
+      ['POST', '/api/matches/finish'],
+      ['POST', '/api/campaign/start'],
+      ['POST', '/api/campaign/finish'],
+      ['POST', '/api/auth/upgrade']
+    ];
+    for (const [method, path] of endpoints) {
+      const r = await anon.request(method, path, method === 'POST' ? {} : undefined);
+      assert.equal(r.status, 401, `${method} ${path} 應回傳 401`);
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+test('對局發獎生命週期、重複領獎阻擋與時間過短防護', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const client = new CookieClient(baseUrl);
+    await client.post('/api/auth/register', { username: '周公瑾', password: 'password123' });
+
+    const start = await client.post('/api/matches/start', { mode: 'AI', p0Faction: 'WU', p1Faction: 'WEI' });
+    assert.equal(start.status, 200);
+    const matchId = start.data.matchId;
+
+    const fin1 = await client.post('/api/matches/finish', {
+      matchId,
+      won: true,
+      turnNumber: 8,
+      finalHp: 26,
+      maxTurnDamage: 22
+    });
+    assert.equal(fin1.status, 200);
+    assert.equal(fin1.data.earnedCoins, 80); // 30 勝 + 50 每日首勝
+    assert.equal(fin1.data.profile.wallet.coins, 80);
+    assert.equal(fin1.data.profile.factionWins.WU, 1);
+    assert.ok(fin1.data.profile.achievements.burst_20, '應解鎖一騎當千成就');
+    assert.ok(fin1.data.profile.achievements.clean_win_25, '應解鎖兵不血刃成就');
+
+    // 重複提交同一 matchId 應回傳 409 且銅錢不變
+    const finDup = await client.post('/api/matches/finish', { matchId, won: true, turnNumber: 8 });
+    assert.equal(finDup.status, 409);
+
+    // 未知 matchId 應回傳 404
+    const finUnknown = await client.post('/api/matches/finish', { matchId: 'match_fake_123', won: true, turnNumber: 8 });
+    assert.equal(finUnknown.status, 404);
+
+    // 查流水帳
+    const ledger = await client.get('/api/profile/ledger');
+    assert.equal(ledger.status, 200);
+    assert.equal(ledger.data.ledger.length, 1);
+    assert.equal(ledger.data.ledger[0].delta, 80);
+    assert.equal(ledger.data.ledger[0].reason, 'MATCH_WIN');
+  } finally {
+    await app.close();
+  }
+});
+
+test('對局時間過短防瞬刷驗證', async () => {
+  const { app, baseUrl } = await startTestApp({ minMatchDurationMs: 60000 });
+  try {
+    const client = new CookieClient(baseUrl);
+    await client.post('/api/auth/guest');
+    const start = await client.post('/api/matches/start', { mode: 'AI', p0Faction: 'SHU', p1Faction: 'WEI' });
+    const fin = await client.post('/api/matches/finish', { matchId: start.data.matchId, won: true, turnNumber: 5 });
+    assert.equal(fin.status, 200);
+    assert.equal(fin.data.earnedCoins, 0);
+    assert.ok(fin.data.warning);
+    assert.equal(fin.data.profile.wallet.coins, 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test('北伐結算依伺服器重算銅錢、忽略偽造金額並阻擋重複提交', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const client = new CookieClient(baseUrl);
+    await client.post('/api/auth/register', { username: '姜伯約', password: 'password123' });
+
+    const start = await client.post('/api/campaign/start', { mode: 'CRUSADE', faction: 'SHU' });
+    assert.equal(start.status, 200);
+    const runId = start.data.runId;
+
+    // 嘗試傳入偽造 totalCoins: 999999，伺服器必須忽略並自行計算
+    const fin = await client.post('/api/campaign/finish', {
+      runId,
+      victory: true,
+      clearedStages: 5,
+      leftoverGold: 200,
+      relicCount: 4,
+      totalCoins: 999999
+    });
+    assert.equal(fin.status, 200);
+    // 5關曲線(5+8+12+18+25=68) + 討伐通關(40) + 剩餘軍資(min(30, 20)=20) = 128
+    // 新解鎖 2 個成就 (campaign_normal, campaign_4_relics) * 100 = 200 -> 總計 328
+    assert.equal(fin.data.settlementCoins, 128);
+    assert.equal(fin.data.achCoins, 200);
+    assert.equal(fin.data.earnedCoins, 328);
+    assert.equal(fin.data.profile.wallet.coins, 328);
+
+    // 重複提交同一 runId 應被拒絕 409
+    const finDup = await client.post('/api/campaign/finish', {
+      runId,
+      victory: true,
+      clearedStages: 5
+    });
+    assert.equal(finDup.status, 409);
+  } finally {
+    await app.close();
+  }
+});
+
+test('商店購買防竄改、重複購買與裝備權限驗證', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const client = new CookieClient(baseUrl);
+    await client.post('/api/auth/register', { username: '司馬仲達', password: 'password123' });
+
+    // 餘額為 0 購買應失敗 400
+    const poorBuy = await client.post('/api/shop/buy', { itemId: 'shop_title_strategist', price: 0 });
+    assert.equal(poorBuy.status, 400);
+
+    // 透過對局與北伐獲得超過 150 銅錢 (328 銅錢)
+    const cStart = await client.post('/api/campaign/start', { mode: 'CRUSADE', faction: 'WEI' });
+    await client.post('/api/campaign/finish', { runId: cStart.data.runId, victory: true, clearedStages: 5, leftoverGold: 200 });
+    // 68 + 40 + 20 + 100 (campaign_normal) = 228 銅錢
+
+    // 裝備尚未擁有的外觀應回傳 403
+    const unownedEquip = await client.post('/api/profile/equip', { category: 'TITLE', cosmeticId: '國士無雙' });
+    assert.equal(unownedEquip.status, 403);
+
+    // 購買「稱號：國士無雙」（即使請求夾帶 price: 1，伺服器仍按原價 150 扣款）
+    const buyOk = await client.post('/api/shop/buy', { itemId: 'shop_title_strategist', price: 1 });
+    assert.equal(buyOk.status, 200);
+    assert.equal(buyOk.data.pricePaid, 150);
+    assert.equal(buyOk.data.coinsLeft, 78);
+    assert.ok(buyOk.data.profile.cosmetics.unlockedTitles.includes('國士無雙'));
+
+    // 重複購買應回傳 409
+    const buyDup = await client.post('/api/shop/buy', { itemId: 'shop_title_strategist' });
+    assert.equal(buyDup.status, 409);
+
+    // 購買後應可成功裝備
+    const eqOk = await client.post('/api/profile/equip', { category: 'TITLE', cosmeticId: '國士無雙' });
+    assert.equal(eqOk.status, 200);
+    assert.equal(eqOk.data.profile.cosmetics.equippedTitle, '國士無雙');
+  } finally {
+    await app.close();
+  }
+});
+
+test('並發雙重消費防護（Race Condition）：餘額僅夠 1 件時並發購買 5 次最多成功 1 次', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const client = new CookieClient(baseUrl);
+    await client.post('/api/auth/register', { username: '呂奉先', password: 'password123' });
+
+    // 先取得剛好 160 銅錢（1 場討伐勝利 = 68 + 40 + 0 + 100 = 208 銅錢，足夠買 1 件 150 稱號，不夠買第 2 件）
+    const cStart = await client.post('/api/campaign/start', { mode: 'CRUSADE', faction: 'QUN' });
+    const cFin = await client.post('/api/campaign/finish', { runId: cStart.data.runId, victory: true, clearedStages: 5, leftoverGold: 0 });
+    assert.equal(cFin.data.profile.wallet.coins, 208);
+
+    const targets = [
+      'shop_title_strategist',
+      'shop_title_unrivaled',
+      'shop_title_strategist',
+      'shop_title_unrivaled',
+      'shop_title_strategist'
+    ];
+
+    const results = await Promise.all(
+      targets.map(itemId => client.post('/api/shop/buy', { itemId }))
+    );
+
+    const successes = results.filter(r => r.status === 200);
+    assert.equal(successes.length, 1, '並發購買最多只能成功 1 次');
+
+    const prof = await client.get('/api/profile');
+    assert.equal(prof.data.profile.wallet.coins, 58, '剩餘銅錢必須為 208 - 150 = 58');
+    assert.ok(prof.data.profile.wallet.coins >= 0, '銅錢不得為負數');
+  } finally {
+    await app.close();
+  }
+});
+
+test('管理員稽核（auditUsers）、一鍵回收（clawbackUser）與餘額重設（resetWallet）', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    // 1. 建立正常玩家「關雲長」並取得合法首勝 80 銅錢
+    const legitClient = new CookieClient(baseUrl);
+    await legitClient.post('/api/auth/register', { username: '關雲長', password: 'password123' });
+    const m1 = await legitClient.post('/api/matches/start', { mode: 'AI', p0Faction: 'SHU', p1Faction: 'WEI' });
+    await legitClient.post('/api/matches/finish', { matchId: m1.data.matchId, won: true, turnNumber: 6, finalHp: 20 });
+
+    // 2. 建立作弊玩家「張翼德」，取得合法成就（一騎當千 burst_20 -> 破軍血墨框）後，模擬資料庫遭異常灌水並買光商店外觀
+    const hackerClient = new CookieClient(baseUrl);
+    const reg = await hackerClient.post('/api/auth/register', { username: '張翼德', password: 'password123' });
+    const hackerId = reg.data.user.id;
+    const m2 = await hackerClient.post('/api/matches/start', { mode: 'AI', p0Faction: 'SHU', p1Faction: 'WEI' });
+    await hackerClient.post('/api/matches/finish', { matchId: m2.data.matchId, won: true, turnNumber: 6, finalHp: 20, maxTurnDamage: 24 });
+
+    // 模擬異常灌水並透過商店購買稱號與卡背並裝備
+    app.db.prepare('UPDATE wallets SET coins = 999999, total_earned = 999999 WHERE user_id = ?').run(hackerId);
+    const buy1 = await hackerClient.post('/api/shop/buy', { itemId: 'shop_title_strategist' });
+    assert.equal(buy1.status, 200);
+    const buy2 = await hackerClient.post('/api/shop/buy', { itemId: 'shop_cb_shu_jade' });
+    assert.equal(buy2.status, 200);
+    await hackerClient.post('/api/profile/equip', { category: 'CARD_BACK', cosmeticId: 'shop_shu_jade' });
+    await hackerClient.post('/api/profile/equip', { category: 'TITLE', cosmeticId: '國士無雙' });
+
+    // 3. 執行 auditUsers：正常玩家不得被誤判，作弊玩家必須被標記
+    const report = admin.auditUsers(app.db);
+    assert.equal(report.totalUsers, 2);
+    assert.equal(report.suspiciousCount, 1);
+    const legitAudit = report.users.find(u => u.username === '關雲長');
+    const hackerAudit = report.users.find(u => u.username === '張翼德');
+    assert.equal(legitAudit.suspicious, false, '正常玩家不應被誤判');
+    assert.equal(hackerAudit.suspicious, true, '灌水帳號應被標記異常');
+    assert.ok(hackerAudit.reasons.some(r => r.includes('流水帳總和') || r.includes('超出理論上限')));
+
+    // 4. 執行 clawbackUser：歸零銅錢、撤銷商店外觀與裝備、保留成就外觀、踢下線
+    const cb = admin.clawbackUser(app.db, '張翼德');
+    assert.equal(cb.ok, true);
+    assert.equal(cb.newCoins, 0);
+    assert.equal(cb.revokedCosmetics.length, 2, '應撤銷 2 件商店購得外觀');
+    assert.ok(cb.sessionsRevoked >= 1, '應撤銷登入工作階段');
+
+    // 原本的 Cookie 應立即失效 (401)
+    const kicked = await hackerClient.get('/api/profile');
+    assert.equal(kicked.status, 401);
+
+    // 重新登入後檢查：銅錢為 0、商店外觀已收回、裝備回到 default、但成就外觀 blood_ink 仍完整保留、流水帳留有 ADMIN_CLAWBACK
+    const relogin = await hackerClient.post('/api/auth/login', { username: '張翼德', password: 'password123' });
+    assert.equal(relogin.status, 200);
+    const profAfter = relogin.data.profile;
+    assert.equal(profAfter.wallet.coins, 0);
+    assert.equal(profAfter.cosmetics.equippedCardBack, 'default');
+    assert.equal(profAfter.cosmetics.equippedTitle, '');
+    assert.ok(!profAfter.cosmetics.unlockedCardBacks.includes('shop_shu_jade'));
+    assert.ok(!profAfter.cosmetics.unlockedTitles.includes('國士無雙'));
+    assert.ok(profAfter.cosmetics.unlockedFrames.includes('blood_ink'), '合法成就獎勵邊框應完整保留');
+
+    const ledgerAfter = await hackerClient.get('/api/profile/ledger');
+    assert.equal(ledgerAfter.data.ledger[0].reason, 'ADMIN_CLAWBACK');
+
+    // 5. 測試 resetWallet 調整餘額並踢下線
+    const rw = admin.resetWallet(app.db, '張翼德', { coins: 50 });
+    assert.equal(rw.ok, true);
+    assert.equal(rw.newCoins, 50);
+    const kicked2 = await hackerClient.get('/api/profile');
+    assert.equal(kicked2.status, 401);
+  } finally {
+    await app.close();
+  }
+});
+
+test('每日免費軍餉領取與並發防刷測試（0 對局新手不被誤判）', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const client = new CookieClient(baseUrl);
+    await client.post('/api/auth/register', { username: '黃月英', password: 'password123' });
+
+    // 未登入不可領取
+    const anon = new CookieClient(baseUrl);
+    const anonRes = await anon.post('/api/wallet/daily-bonus');
+    assert.equal(anonRes.status, 401);
+
+    // 同時並發 5 次領取請求，最多僅 1 次成功
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => client.post('/api/wallet/daily-bonus'))
+    );
+    const okList = results.filter(r => r.status === 200);
+    const conflictList = results.filter(r => r.status === 409);
+    assert.equal(okList.length, 1, '同日並發領取最多成功 1 次');
+    assert.equal(conflictList.length, 4, '其餘並發請求應回傳 409');
+    assert.equal(okList[0].data.bonusCoins, 50);
+    assert.equal(okList[0].data.profile.wallet.coins, 50);
+    assert.equal(okList[0].data.profile.wallet.dailyBonusClaims, 1);
+
+    // 驗證流水帳僅 1 筆 DAILY_BONUS
+    const ledger = await client.get('/api/profile/ledger');
+    assert.equal(ledger.status, 200);
+    assert.equal(ledger.data.ledger.length, 1);
+    assert.equal(ledger.data.ledger[0].reason, 'DAILY_BONUS');
+    assert.equal(ledger.data.ledger[0].delta, 50);
+
+    // 0 對局新手領取每日免費軍餉後，稽核不應誤判為異常
+    const audit = admin.auditUsers(app.db);
+    assert.equal(audit.suspiciousCount, 0, '合法領取每日免費軍餉的新手不應被稽核誤判');
+  } finally {
+    await app.close();
+  }
+});
+
+test('管理員全服發放免費銅錢（grantAllUsers）與冪等防重複發放', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const c1 = new CookieClient(baseUrl);
+    const c2 = new CookieClient(baseUrl);
+    await c1.post('/api/auth/register', { username: '孫仲謀', password: 'password123' });
+    await c2.post('/api/auth/register', { username: '陸伯言', password: 'password123' });
+
+    const g1 = admin.grantAllUsers(app.db, { coins: 100, bonusId: 'launch_gift' });
+    assert.equal(g1.ok, true);
+    assert.equal(g1.grantedCount, 2);
+    assert.equal(g1.skippedCount, 0);
+
+    const p1 = await c1.get('/api/profile');
+    const p2 = await c2.get('/api/profile');
+    assert.equal(p1.data.profile.wallet.coins, 100);
+    assert.equal(p2.data.profile.wallet.coins, 100);
+
+    const ledger1 = await c1.get('/api/profile/ledger');
+    assert.equal(ledger1.data.ledger[0].reason, 'ADMIN_BONUS');
+    assert.equal(ledger1.data.ledger[0].delta, 100);
+
+    // 相同活動代碼再次執行必須略過不重複發放
+    const g2 = admin.grantAllUsers(app.db, { coins: 100, bonusId: 'launch_gift' });
+    assert.equal(g2.ok, true);
+    assert.equal(g2.grantedCount, 0);
+    assert.equal(g2.skippedCount, 2);
+
+    // 稽核不可誤判全服贈禮帳號
+    const audit = admin.auditUsers(app.db);
+    assert.equal(audit.suspiciousCount, 0);
+  } finally {
+    await app.close();
+  }
+});

@@ -630,7 +630,8 @@
       pendingForks: Array.isArray(raw.pendingForks) ? raw.pendingForks : [],
       shop: raw.shop || null,
       clearedStages: Math.max(0, Number(raw.clearedStages) || 0),
-      result: raw.result || null
+      result: raw.result || null,
+      _serverRunId: raw._serverRunId || null
     };
   }
 

@@ -98,6 +98,20 @@
     return { ok: true, item, pricePaid: finalPrice, coinsLeft: res.coinsLeft };
   }
 
+  async function buyItemAsync(itemId) {
+    const Api = Sanguo.Api;
+    if (Api && typeof Api.isAuthenticated === 'function' && Api.isAuthenticated()) {
+      const item = SHOP_CATALOG.find(x => x.id === itemId);
+      if (!item) return { ok: false, msg: '找不到該商品' };
+      const res = await Api.buyShopItem(itemId);
+      if (!res || !res.ok) {
+        return { ok: false, msg: (res && res.error) || '購買失敗' };
+      }
+      return { ok: true, item: res.item || item, pricePaid: res.pricePaid, coinsLeft: res.coinsLeft };
+    }
+    return buyItem(itemId);
+  }
+
   function equipItem(itemId) {
     const Profile = Sanguo.Profile;
     if (!Profile) return { ok: false, msg: '個人檔案模組未載入' };
@@ -123,6 +137,7 @@
     getDailyDeal,
     getItemPrice,
     buyItem,
+    buyItemAsync,
     equipItem
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,304 @@
+(function (global) {
+  'use strict';
+
+  const Sanguo = global.Sanguo = global.Sanguo || {};
+
+  let backendAvailable = false;
+  let initialized = false;
+  let currentUser = null;
+  let applyServerProfileFn = null;
+  let clearServerProfileFn = null;
+  let bridgeLocked = false;
+  const updateListeners = new Set();
+
+  function notifyUpdate() {
+    updateListeners.forEach(fn => {
+      try { fn({ backendAvailable, user: currentUser }); } catch (_) {}
+    });
+  }
+
+  function _bindProfileBridge(applyFn, clearFn) {
+    if (bridgeLocked) return false;
+    if (typeof applyFn === 'function' && typeof clearFn === 'function') {
+      applyServerProfileFn = applyFn;
+      clearServerProfileFn = clearFn;
+      bridgeLocked = true;
+      return true;
+    }
+    return false;
+  }
+
+  function applyProfileSnapshot(profile) {
+    if (applyServerProfileFn && profile) {
+      applyServerProfileFn(profile);
+    }
+  }
+
+  function clearProfileSnapshot() {
+    if (clearServerProfileFn) {
+      clearServerProfileFn();
+    }
+  }
+
+  function isHttpOrigin() {
+    try {
+      return typeof global.location === 'object' &&
+        (global.location.protocol === 'http:' || global.location.protocol === 'https:');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function requestJson(url, options = {}) {
+    if (!isHttpOrigin() || typeof global.fetch !== 'function') {
+      return { ok: false, networkError: true, error: '目前為離線模式' };
+    }
+    const headers = Object.assign({}, options.headers || {});
+    if (options.body !== undefined && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
+    try {
+      const resp = await global.fetch(url, {
+        method: options.method || 'GET',
+        credentials: 'same-origin',
+        headers,
+        body: options.body !== undefined ? JSON.stringify(options.body) : undefined
+      });
+      backendAvailable = true;
+      let data = null;
+      try {
+        data = await resp.json();
+      } catch (_) {
+        data = null;
+      }
+      if (!resp.ok || !data || data.ok === false) {
+        return {
+          ok: false,
+          status: resp.status,
+          error: (data && data.error) || `請求失敗 (${resp.status})`
+        };
+      }
+      return data;
+    } catch (_) {
+      return { ok: false, networkError: true, error: '無法連線至遊戲伺服器' };
+    }
+  }
+
+  async function fetchProfile() {
+    const res = await requestJson('/api/profile');
+    if (res.ok && res.profile) {
+      applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
+  async function init() {
+    if (initialized) return { backendAvailable, user: currentUser };
+    initialized = true;
+    if (!isHttpOrigin()) {
+      backendAvailable = false;
+      return { backendAvailable: false, user: null };
+    }
+    const me = await requestJson('/api/auth/me');
+    if (!me.ok) {
+      if (me.networkError) backendAvailable = false;
+      return { backendAvailable, user: null };
+    }
+    backendAvailable = true;
+    currentUser = me.authenticated ? me.user : null;
+    if (currentUser) {
+      await fetchProfile();
+    } else {
+      clearProfileSnapshot();
+      notifyUpdate();
+    }
+    return { backendAvailable, user: currentUser };
+  }
+
+  async function register(username, password) {
+    const res = await requestJson('/api/auth/register', {
+      method: 'POST',
+      body: { username, password }
+    });
+    if (res.ok) {
+      currentUser = res.user;
+      applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
+  async function login(username, password) {
+    const res = await requestJson('/api/auth/login', {
+      method: 'POST',
+      body: { username, password }
+    });
+    if (res.ok) {
+      currentUser = res.user;
+      applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
+  async function loginAsGuest() {
+    const res = await requestJson('/api/auth/guest', {
+      method: 'POST',
+      body: {}
+    });
+    if (res.ok) {
+      currentUser = res.user;
+      applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
+  async function upgradeGuest(username, password) {
+    const res = await requestJson('/api/auth/upgrade', {
+      method: 'POST',
+      body: { username, password }
+    });
+    if (res.ok) {
+      currentUser = res.user;
+      if (res.profile) applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
+  async function logout() {
+    const res = await requestJson('/api/auth/logout', {
+      method: 'POST',
+      body: {}
+    });
+    currentUser = null;
+    clearProfileSnapshot();
+    notifyUpdate();
+    return res;
+  }
+
+  async function fetchLedger(limit = 30) {
+    return requestJson(`/api/profile/ledger?limit=${encodeURIComponent(limit)}`);
+  }
+
+  async function buyShopItem(itemId) {
+    const res = await requestJson('/api/shop/buy', {
+      method: 'POST',
+      body: { itemId }
+    });
+    if (res.ok && res.profile) {
+      applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
+  async function equipCosmetic(category, cosmeticId) {
+    const res = await requestJson('/api/profile/equip', {
+      method: 'POST',
+      body: { category, cosmeticId }
+    });
+    if (res.ok && res.profile) {
+      applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
+  async function claimDailyBonus() {
+    const res = await requestJson('/api/wallet/daily-bonus', {
+      method: 'POST',
+      body: {}
+    });
+    if (res.ok && res.profile) {
+      applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
+  async function startMatch(payload) {
+    if (!currentUser) return { ok: false, error: '尚未登入' };
+    return requestJson('/api/matches/start', {
+      method: 'POST',
+      body: payload || {}
+    });
+  }
+
+  async function finishMatch(payload) {
+    if (!currentUser) return { ok: false, error: '尚未登入' };
+    const res = await requestJson('/api/matches/finish', {
+      method: 'POST',
+      body: payload || {}
+    });
+    if (res.ok && res.profile) {
+      applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
+  async function startCampaign(payload) {
+    if (!currentUser) return { ok: false, error: '尚未登入' };
+    return requestJson('/api/campaign/start', {
+      method: 'POST',
+      body: payload || {}
+    });
+  }
+
+  async function finishCampaign(payload) {
+    if (!currentUser) return { ok: false, error: '尚未登入' };
+    const res = await requestJson('/api/campaign/finish', {
+      method: 'POST',
+      body: payload || {}
+    });
+    if (res.ok && res.profile) {
+      applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
+  function isBackendAvailable() {
+    return backendAvailable;
+  }
+
+  function isAuthenticated() {
+    return Boolean(backendAvailable && currentUser);
+  }
+
+  function getUser() {
+    return currentUser ? Object.freeze(Object.assign({}, currentUser)) : null;
+  }
+
+  function onUpdate(cb) {
+    if (typeof cb !== 'function') return () => {};
+    updateListeners.add(cb);
+    return () => updateListeners.delete(cb);
+  }
+
+  Sanguo.Api = Object.freeze({
+    init,
+    isBackendAvailable,
+    isAuthenticated,
+    getUser,
+    onUpdate,
+    register,
+    login,
+    loginAsGuest,
+    upgradeGuest,
+    logout,
+    fetchProfile,
+    fetchLedger,
+    buyShopItem,
+    equipCosmetic,
+    claimDailyBonus,
+    startMatch,
+    finishMatch,
+    startCampaign,
+    finishCampaign,
+    _bindProfileBridge
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

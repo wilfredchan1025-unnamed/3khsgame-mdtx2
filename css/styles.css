@@ -976,14 +976,12 @@ body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
 .comms-float-emoji {
   position: fixed;
   z-index: 65;
-  font-family: 'Noto Serif TC', serif;
-  font-size: 20px;
-  font-weight: 600;
-  padding: 6px 10px;
-  border-radius: var(--r-sm);
-  background-color: var(--bg-card);
-  border: 1px solid var(--accent-border);
-  color: var(--accent);
+  font-size: 2rem;
+  line-height: 1;
+  padding: 0;
+  background: transparent;
+  border: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
   pointer-events: none;
   animation: commsEmojiFloat 1.5s var(--ease-ui) forwards;
 }

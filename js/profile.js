@@ -6,6 +6,7 @@
   const LEGACY_V36_KEY = 'sanguo_profile_v36';
   const LEGACY_V35_KEY = 'sanguo_profile_v35';
   const ENVELOPE_VERSION = 3;
+  const DAILY_BONUS_COINS = 50;
 
   // 混淆組裝密鑰（防止直接字串搜尋與簡單偽造）
   const _K1 = [0x53, 0x61, 0x6e, 0x67, 0x75, 0x6f, 0x5f, 0x33, 0x6b];
@@ -167,7 +168,7 @@
 
   function createDefaultProfile() {
     return {
-      schemaVersion: 2,
+      schemaVersion: 3,
       factionWins: { SHU: 0, WEI: 0, WU: 0, QUN: 0 },
       campaignClears: { normal: 0, hard: 0, factionsCleared: [], rewardedRunIds: [] },
       lifetime: {
@@ -185,7 +186,9 @@
         dailyDate: '',
         dailyFirstWinClaimed: false,
         dailyMatchesToday: 0,
-        dailyThreeClaimed: false
+        dailyThreeClaimed: false,
+        dailyBonusDate: '',
+        dailyBonusClaims: 0
       },
       shop: {
         purchasedLog: []
@@ -205,9 +208,22 @@
   }
 
   let memoryProfile = null;
+  let serverProfile = null;
   let tamperDetected = false;
+  let clawbackApplied = false;
   const rewardedGameObjects = new WeakSet();
   const rewardedMatchTokens = new Set();
+
+  if (Sanguo.Api && typeof Sanguo.Api._bindProfileBridge === 'function') {
+    Sanguo.Api._bindProfileBridge(
+      (prof) => {
+        serverProfile = normalizeProfile(prof, { skipWealthAudit: true });
+      },
+      () => {
+        serverProfile = null;
+      }
+    );
+  }
 
   function validateAndRepairWallet(p) {
     const w = p.wallet;
@@ -219,6 +235,8 @@
     w.dailyDate = typeof w.dailyDate === 'string' ? w.dailyDate.slice(0, 16) : '';
     w.dailyFirstWinClaimed = Boolean(w.dailyFirstWinClaimed);
     w.dailyThreeClaimed = Boolean(w.dailyThreeClaimed);
+    w.dailyBonusDate = typeof w.dailyBonusDate === 'string' ? w.dailyBonusDate.slice(0, 16) : '';
+    w.dailyBonusClaims = toSafeNonNegInt(w.dailyBonusClaims, 3650);
 
     // 會計帳本不變量：可用銅錢不得超過 累積獲得 - 累積花費
     const maxAllowed = Math.max(0, w.totalEarned - w.totalSpent);
@@ -238,7 +256,83 @@
     }
   }
 
-  function normalizeProfile(raw) {
+  function computeMaxLegitimateEarned(p) {
+    const matches = toSafeNonNegInt(p.lifetime && p.lifetime.totalMatches, 100000);
+    const campNormal = toSafeNonNegInt(p.campaignClears && p.campaignClears.normal, 10000);
+    const campHard = toSafeNonNegInt(p.campaignClears && p.campaignClears.hard, 10000);
+    const achCount = Math.min(ACHIEVEMENTS.length, Object.keys(p.achievements || {}).length);
+    const bonusClaims = toSafeNonNegInt(p.wallet && p.wallet.dailyBonusClaims, 3650);
+    if (matches === 0 && campNormal === 0 && campHard === 0 && achCount === 0 && bonusClaims === 0) {
+      return 0;
+    }
+    return matches * 125 + campNormal * 170 + campHard * 270 + achCount * 100 + bonusClaims * DAILY_BONUS_COINS + 300;
+  }
+
+  function getLegitimateCosmeticSets(p) {
+    const cardBacks = new Set(['default']);
+    const frames = new Set(['default']);
+    const boardSkins = new Set(['default']);
+    const titles = new Set();
+    const unlockedAch = p.achievements || {};
+    for (const ach of ACHIEVEMENTS) {
+      if (!unlockedAch[ach.id]) continue;
+      if (ach.rewardType === 'cardBack') cardBacks.add(ach.rewardId);
+      else if (ach.rewardType === 'frame') frames.add(ach.rewardId);
+      else if (ach.rewardType === 'title') titles.add(ach.rewardId);
+    }
+    return { cardBacks, frames, boardSkins, titles };
+  }
+
+  function auditAndClawbackIllegalWealth(p) {
+    const maxPossible = computeMaxLegitimateEarned(p);
+    const legit = getLegitimateCosmeticSets(p);
+
+    const extraCardBacks = p.cosmetics.unlockedCardBacks.filter(id => !legit.cardBacks.has(id));
+    const extraFrames = p.cosmetics.unlockedFrames.filter(id => !legit.frames.has(id));
+    const extraBoardSkins = p.cosmetics.unlockedBoardSkins.filter(id => !legit.boardSkins.has(id));
+    const extraTitles = p.cosmetics.unlockedTitles.filter(id => !legit.titles.has(id));
+    const shopOnlyCount = extraCardBacks.length + extraFrames.length + extraBoardSkins.length + extraTitles.length;
+    const purchaseLogCount = Array.isArray(p.shop.purchasedLog) ? p.shop.purchasedLog.length : 0;
+
+    const isIllegal = (
+      p.wallet.totalEarned > maxPossible ||
+      p.wallet.coins > maxPossible ||
+      p.wallet.totalSpent > maxPossible ||
+      shopOnlyCount * 120 > maxPossible ||
+      shopOnlyCount > purchaseLogCount
+    );
+
+    if (!isIllegal) return false;
+
+    tamperDetected = true;
+    clawbackApplied = true;
+
+    p.cosmetics.unlockedCardBacks = p.cosmetics.unlockedCardBacks.filter(id => legit.cardBacks.has(id));
+    p.cosmetics.unlockedFrames = p.cosmetics.unlockedFrames.filter(id => legit.frames.has(id));
+    p.cosmetics.unlockedBoardSkins = p.cosmetics.unlockedBoardSkins.filter(id => legit.boardSkins.has(id));
+    p.cosmetics.unlockedTitles = p.cosmetics.unlockedTitles.filter(id => legit.titles.has(id));
+
+    if (!p.cosmetics.unlockedCardBacks.includes(p.cosmetics.equippedCardBack)) {
+      p.cosmetics.equippedCardBack = 'default';
+    }
+    if (!p.cosmetics.unlockedFrames.includes(p.cosmetics.equippedFrame)) {
+      p.cosmetics.equippedFrame = 'default';
+    }
+    if (!p.cosmetics.unlockedBoardSkins.includes(p.cosmetics.equippedBoardSkin)) {
+      p.cosmetics.equippedBoardSkin = 'default';
+    }
+    if (p.cosmetics.equippedTitle && !p.cosmetics.unlockedTitles.includes(p.cosmetics.equippedTitle)) {
+      p.cosmetics.equippedTitle = '';
+    }
+
+    p.shop.purchasedLog = [];
+    p.wallet.coins = 0;
+    p.wallet.totalEarned = 0;
+    p.wallet.totalSpent = 0;
+    return true;
+  }
+
+  function normalizeProfile(raw, opts = {}) {
     const def = createDefaultProfile();
     if (!raw || typeof raw !== 'object') return def;
     const p = Object.assign({}, def, raw);
@@ -265,23 +359,28 @@
     p.shop = Object.assign({}, def.shop, raw.shop || {});
     if (!Array.isArray(p.shop.purchasedLog)) p.shop.purchasedLog = [];
 
+    const origSchema = raw.schemaVersion || 1;
     // v4.0 Phase 3: 舊存檔升級至 schemaVersion 2 時，依已解鎖成就自動補發銅錢
-    if ((raw.schemaVersion || 1) < 2) {
+    if (origSchema < 2) {
       const achCount = Object.keys(p.achievements || {}).length;
       if (achCount > 0 && p.wallet.totalEarned === 0) {
         const bonus = achCount * 80;
         p.wallet.coins += bonus;
         p.wallet.totalEarned += bonus;
       }
-      p.schemaVersion = 2;
     }
 
     validateAndRepairWallet(p);
+
+    if (!opts.skipWealthAudit && (origSchema < 3 || opts.forceWealthAudit === true)) {
+      auditAndClawbackIllegalWealth(p);
+    }
+    p.schemaVersion = 3;
     return p;
   }
 
   function persistProfile(p) {
-    memoryProfile = normalizeProfile(p || memoryProfile);
+    memoryProfile = normalizeProfile(p || memoryProfile, { skipWealthAudit: true });
     try {
       if (typeof localStorage !== 'undefined') {
         const envelope = {
@@ -303,7 +402,11 @@
         if (v37Raw) {
           const parsed = JSON.parse(v37Raw);
           if (parsed && parsed.v === ENVELOPE_VERSION && parsed.data && verifyPayload(parsed.data, parsed.sig)) {
+            const prevSchema = parsed.data.schemaVersion || 1;
             memoryProfile = normalizeProfile(parsed.data);
+            if (prevSchema < 3) {
+              persistProfile(memoryProfile);
+            }
             return memoryProfile;
           }
           // 新版存檔存在但簽章驗證失敗：判定為遭竄改，絕不降級讀取舊版 key
@@ -317,18 +420,7 @@
         const legacyStr = localStorage.getItem(LEGACY_V36_KEY) || localStorage.getItem(LEGACY_V35_KEY);
         if (legacyStr) {
           const legacyRaw = JSON.parse(legacyStr);
-          const migrated = normalizeProfile(legacyRaw);
-          // 遷移時額外檢查舊版帳本合理性：若無對局/成就卻有大量銅錢，歸零防注入
-          const hasActivity = (migrated.lifetime.totalMatches > 0) ||
-            (Object.keys(migrated.achievements).length > 0) ||
-            (migrated.campaignClears.normal > 0) ||
-            (migrated.campaignClears.hard > 0);
-          if (!hasActivity && migrated.wallet.coins > 0) {
-            tamperDetected = true;
-            migrated.wallet.coins = 0;
-            migrated.wallet.totalEarned = 0;
-            migrated.wallet.totalSpent = 0;
-          }
+          const migrated = normalizeProfile(legacyRaw, { forceWealthAudit: true });
           memoryProfile = persistProfile(migrated);
           return memoryProfile;
         }
@@ -340,9 +432,17 @@
     return memoryProfile;
   }
 
+  function getActiveInternal() {
+    return serverProfile || loadInternal();
+  }
+
   // 對外只回傳深拷貝並凍結的快照，防止外部直接改寫 memoryProfile
   function load() {
-    return deepFreeze(deepClone(loadInternal()));
+    return deepFreeze(deepClone(getActiveInternal()));
+  }
+
+  function isCloudMode() {
+    return Boolean(serverProfile);
   }
 
   function grantReward(p, ach) {
@@ -377,11 +477,41 @@
     if (G.phase !== 'GAMEOVER') return [];
     G._profileRecorded = true;
 
-    const p = loadInternal();
-    const newlyUnlocked = [];
     const me = G.players && G.players[humanIdx];
     const ps = G.stats && G.stats.players && G.stats.players[humanIdx];
     const isWin = G.winner === humanIdx;
+
+    if (serverProfile && Sanguo.Api && typeof Sanguo.Api.isAuthenticated === 'function' && Sanguo.Api.isAuthenticated()) {
+      if (G._serverMatchId && !G._serverMatchSubmitted && G.mode !== 'CAMPAIGN') {
+        G._serverMatchSubmitted = true;
+        Sanguo.Api.finishMatch({
+          matchId: G._serverMatchId,
+          won: isWin,
+          isDraw: G.winner === 'DRAW',
+          turnNumber: G.turnNumber || 1,
+          finalHp: me ? me.hp : 0,
+          maxTurnDamage: ps ? (ps.maxTurnDamage || 0) : 0,
+          maxTurnBurnKills: ps ? (ps.maxTurnBurnKills || 0) : 0,
+          comebacks: ps ? (ps.comebacks || 0) : 0,
+          minHp: ps ? (ps.minHp !== undefined ? ps.minHp : 30) : 30,
+          triggeredDefenseLine: Boolean(ps && ps.triggeredDefenseLine),
+          luanwuEmptyHandHit: Boolean(ps && ps.luanwuEmptyHandHit),
+          taoyuanTrio: Boolean(ps && ps.taoyuanTrio)
+        }).then(res => {
+          if (res && res.ok) {
+            G._earnedCoins = res.earnedCoins || 0;
+            G._newAchievements = Array.isArray(res.newlyUnlocked) ? res.newlyUnlocked : [];
+            if (global.Sanguo.DevBridge && typeof global.Sanguo.DevBridge.rerender === 'function') {
+              global.Sanguo.DevBridge.rerender();
+            }
+          }
+        }).catch(() => {});
+      }
+      return [];
+    }
+
+    const p = loadInternal();
+    const newlyUnlocked = [];
 
     p.lifetime.totalMatches = (p.lifetime.totalMatches || 0) + 1;
     if (isWin) {
@@ -421,10 +551,18 @@
 
     persistProfile(p);
     G._newAchievements = newlyUnlocked;
+    awardMatchCoins(G, humanIdx);
     return newlyUnlocked;
   }
 
   function equipCardBack(id) {
+    if (serverProfile && Sanguo.Api && typeof Sanguo.Api.isAuthenticated === 'function' && Sanguo.Api.isAuthenticated()) {
+      if (!serverProfile.cosmetics.unlockedCardBacks.includes(id)) return false;
+      serverProfile.cosmetics.equippedCardBack = id;
+      applyCosmeticsToDOM();
+      Sanguo.Api.equipCosmetic('CARD_BACK', id).catch(() => {});
+      return true;
+    }
     const p = loadInternal();
     if (!p.cosmetics.unlockedCardBacks.includes(id)) return false;
     p.cosmetics.equippedCardBack = id;
@@ -434,6 +572,13 @@
   }
 
   function equipFrame(id) {
+    if (serverProfile && Sanguo.Api && typeof Sanguo.Api.isAuthenticated === 'function' && Sanguo.Api.isAuthenticated()) {
+      if (!serverProfile.cosmetics.unlockedFrames.includes(id)) return false;
+      serverProfile.cosmetics.equippedFrame = id;
+      applyCosmeticsToDOM();
+      Sanguo.Api.equipCosmetic('UNIT_FRAME', id).catch(() => {});
+      return true;
+    }
     const p = loadInternal();
     if (!p.cosmetics.unlockedFrames.includes(id)) return false;
     p.cosmetics.equippedFrame = id;
@@ -443,6 +588,12 @@
   }
 
   function equipTitle(title) {
+    if (serverProfile && Sanguo.Api && typeof Sanguo.Api.isAuthenticated === 'function' && Sanguo.Api.isAuthenticated()) {
+      if (title !== '' && !serverProfile.cosmetics.unlockedTitles.includes(title)) return false;
+      serverProfile.cosmetics.equippedTitle = title;
+      Sanguo.Api.equipCosmetic('TITLE', title).catch(() => {});
+      return true;
+    }
     const p = loadInternal();
     if (title !== '' && !p.cosmetics.unlockedTitles.includes(title)) return false;
     p.cosmetics.equippedTitle = title;
@@ -451,6 +602,13 @@
   }
 
   function equipBoardSkin(id) {
+    if (serverProfile && Sanguo.Api && typeof Sanguo.Api.isAuthenticated === 'function' && Sanguo.Api.isAuthenticated()) {
+      if (!serverProfile.cosmetics.unlockedBoardSkins.includes(id)) return false;
+      serverProfile.cosmetics.equippedBoardSkin = id;
+      applyCosmeticsToDOM();
+      Sanguo.Api.equipCosmetic('BOARD_SKIN', id).catch(() => {});
+      return true;
+    }
     const p = loadInternal();
     if (!p.cosmetics.unlockedBoardSkins.includes(id)) return false;
     p.cosmetics.equippedBoardSkin = id;
@@ -565,22 +723,37 @@
   }
 
   function recordCampaignCompletion(run, settlement) {
+    if (serverProfile && Sanguo.Api && typeof Sanguo.Api.isAuthenticated === 'function' && Sanguo.Api.isAuthenticated()) {
+      if (run && run._serverRunId && !run._serverSubmitted) {
+        run._serverSubmitted = true;
+        Sanguo.Api.finishCampaign({
+          runId: run._serverRunId,
+          victory: Boolean(settlement && settlement.victory),
+          clearedStages: run.clearedStages || 0,
+          leftoverGold: run.gold || 0,
+          relicCount: Array.isArray(run.relics) ? run.relics.length : 0
+        }).catch(() => {});
+      }
+      return { newlyUnlocked: [], coinsNow: serverProfile.wallet.coins, pendingCloud: true };
+    }
+
     const p = loadInternal();
     const newlyUnlocked = [];
-    if (!run || typeof run !== 'object' || typeof run.id !== 'string' || !run.id) {
+    const runKey = run && (run.runId || run.id);
+    if (!run || typeof run !== 'object' || typeof runKey !== 'string' || !runKey) {
       return { newlyUnlocked, coinsNow: p.wallet.coins };
     }
-    // 防止同一場北伐 run.id 重複領取結算銅錢
-    if (p.campaignClears.rewardedRunIds.includes(run.id)) {
+    // 防止同一場北伐 runId 重複領取結算銅錢
+    if (p.campaignClears.rewardedRunIds.includes(runKey)) {
       return { newlyUnlocked, coinsNow: p.wallet.coins };
     }
-    p.campaignClears.rewardedRunIds.push(run.id);
+    p.campaignClears.rewardedRunIds.push(runKey);
     if (p.campaignClears.rewardedRunIds.length > 30) {
       p.campaignClears.rewardedRunIds = p.campaignClears.rewardedRunIds.slice(-30);
     }
 
     if (settlement && settlement.totalCoins > 0) {
-      const safeCoins = Math.min(250, toSafeNonNegInt(settlement.totalCoins, 250));
+      const safeCoins = Math.min(270, toSafeNonNegInt(settlement.totalCoins, 270));
       p.wallet.coins = (p.wallet.coins || 0) + safeCoins;
       p.wallet.totalEarned = (p.wallet.totalEarned || 0) + safeCoins;
     }
@@ -614,7 +787,7 @@
 
   function applyCosmeticsToDOM() {
     if (typeof document === 'undefined' || !document.body) return;
-    const p = loadInternal();
+    const p = getActiveInternal();
     document.body.dataset.cardBack = p.cosmetics.equippedCardBack || 'default';
     document.body.dataset.unitFrame = p.cosmetics.equippedFrame || 'default';
     document.body.dataset.boardSkin = p.cosmetics.equippedBoardSkin || 'default';
@@ -659,13 +832,14 @@
     if (!inner || typeof inner !== 'object' || !inner.factionWins || !inner.cosmetics) {
       return { ok: false, error: '存檔內容缺少必要欄位。' };
     }
-    persistProfile(inner);
+    const cleaned = normalizeProfile(inner);
+    persistProfile(cleaned);
     applyCosmeticsToDOM();
     return { ok: true, profile: load() };
   }
 
   function getUnlockedCount() {
-    const p = loadInternal();
+    const p = getActiveInternal();
     return Object.keys(p.achievements || {}).length;
   }
 
@@ -673,11 +847,68 @@
     return tamperDetected;
   }
 
+  function getClawbackStatus() {
+    return clawbackApplied;
+  }
+
+  function canClaimDailyBonus() {
+    const p = getActiveInternal();
+    return ((p.wallet && p.wallet.dailyBonusDate) || '') !== getTodayStr();
+  }
+
+  function claimDailyBonus() {
+    if (serverProfile && Sanguo.Api && typeof Sanguo.Api.isAuthenticated === 'function' && Sanguo.Api.isAuthenticated()) {
+      return { ok: false, error: '雲端帳號模式請使用非同步領取' };
+    }
+    const p = loadInternal();
+    const today = getTodayStr();
+    if (p.wallet.dailyBonusDate === today) {
+      return { ok: false, error: '今日免費軍餉已領取，請明日再來！' };
+    }
+    p.wallet.dailyBonusDate = today;
+    p.wallet.dailyBonusClaims = toSafeNonNegInt((p.wallet.dailyBonusClaims || 0) + 1, 3650);
+    p.wallet.coins = toSafeNonNegInt((p.wallet.coins || 0) + DAILY_BONUS_COINS);
+    p.wallet.totalEarned = toSafeNonNegInt((p.wallet.totalEarned || 0) + DAILY_BONUS_COINS);
+    persistProfile(p);
+    return { ok: true, bonusCoins: DAILY_BONUS_COINS, coinsNow: p.wallet.coins };
+  }
+
+  async function claimDailyBonusAsync() {
+    const Api = Sanguo.Api;
+    if (Api && typeof Api.isAuthenticated === 'function' && Api.isAuthenticated()) {
+      return Api.claimDailyBonus();
+    }
+    return claimDailyBonus();
+  }
+
+  function devGrantCoins(amount) {
+    if (serverProfile) {
+      return { ok: false, error: '雲端帳號模式不支援本地調幣' };
+    }
+    if (!global.Sanguo || !global.Sanguo.DevMod || typeof global.Sanguo.DevMod.isAuthorized !== 'function' || !global.Sanguo.DevMod.isAuthorized()) {
+      return { ok: false, error: '未授權的開發者操作' };
+    }
+    const delta = Math.floor(Number(amount) || 0);
+    if (delta === 0) return { ok: false, error: '金額無效' };
+    const p = loadInternal();
+    p.wallet.coins = toSafeNonNegInt((p.wallet.coins || 0) + delta);
+    if (delta > 0) {
+      p.wallet.totalEarned = toSafeNonNegInt((p.wallet.totalEarned || 0) + delta);
+    }
+    persistProfile(p);
+    return { ok: true, coins: p.wallet.coins };
+  }
+
   Sanguo.Profile = Object.freeze({
     CARD_BACKS,
     UNIT_FRAMES,
     ACHIEVEMENTS,
+    DAILY_BONUS_COINS,
     load,
+    isCloudMode,
+    canClaimDailyBonus,
+    claimDailyBonus,
+    claimDailyBonusAsync,
     recordMatchResult,
     equipCardBack,
     equipFrame,
@@ -690,6 +921,8 @@
     exportSaveCode,
     importSaveCode,
     getUnlockedCount,
-    getTamperStatus
+    getTamperStatus,
+    getClawbackStatus,
+    devGrantCoins
   });
 })(typeof window !== 'undefined' ? window : globalThis);

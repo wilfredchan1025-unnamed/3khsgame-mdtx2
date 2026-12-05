@@ -1,0 +1,269 @@
+'use strict';
+
+const crypto = require('crypto');
+const { COOKIE_NAME, SESSION_TTL_MS } = require('./config');
+const { withTransaction } = require('./db');
+
+const USERNAME_RE = /^[\u4e00-\u9fff\u3400-\u4dbfA-Za-z0-9_-]{2,20}$/;
+
+function validateUsername(raw) {
+  if (typeof raw !== 'string') return { ok: false, error: '請輸入帳號名稱' };
+  const name = raw.trim();
+  if (name.length < 2 || name.length > 20) {
+    return { ok: false, error: '帳號名稱須為 2 至 20 個字元' };
+  }
+  if (!USERNAME_RE.test(name)) {
+    return { ok: false, error: '帳號名稱僅限中英文、數字、底線與減號' };
+  }
+  return { ok: true, value: name };
+}
+
+function validatePassword(raw) {
+  if (typeof raw !== 'string') return { ok: false, error: '請輸入密碼' };
+  if (raw.length < 6 || raw.length > 64) {
+    return { ok: false, error: '密碼長度須為 6 至 64 個字元' };
+  }
+  return { ok: true, value: raw };
+}
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return { salt, hash };
+}
+
+function verifyPassword(password, salt, expectedHash) {
+  if (!salt || !expectedHash) return false;
+  const actualBuf = crypto.scryptSync(password, salt, 64);
+  const expectedBuf = Buffer.from(expectedHash, 'hex');
+  if (actualBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(actualBuf, expectedBuf);
+}
+
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function createSessionRecord(db, userId) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashToken(token);
+  const now = Date.now();
+  const expiresAt = now + SESSION_TTL_MS;
+  db.prepare(
+    'INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)'
+  ).run(tokenHash, userId, expiresAt, now);
+  return { token, expiresAt };
+}
+
+function initUserRecords(db, userId) {
+  const now = Date.now();
+  db.prepare('INSERT INTO wallets (user_id) VALUES (?)').run(userId);
+  db.prepare('INSERT INTO user_stats (user_id) VALUES (?)').run(userId);
+  const insCos = db.prepare(
+    'INSERT OR IGNORE INTO user_cosmetics (user_id, category, cosmetic_id, unlocked_at) VALUES (?, ?, ?, ?)'
+  );
+  insCos.run(userId, 'CARD_BACK', 'default', now);
+  insCos.run(userId, 'UNIT_FRAME', 'default', now);
+  insCos.run(userId, 'BOARD_SKIN', 'default', now);
+}
+
+function registerUser(db, rawUsername, rawPassword) {
+  const uCheck = validateUsername(rawUsername);
+  if (!uCheck.ok) return { ok: false, status: 400, error: uCheck.error };
+  const pCheck = validatePassword(rawPassword);
+  if (!pCheck.ok) return { ok: false, status: 400, error: pCheck.error };
+
+  const username = uCheck.value;
+  const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+  if (existing) {
+    return { ok: false, status: 409, error: '此帳號名稱已被使用' };
+  }
+
+  const { salt, hash } = hashPassword(pCheck.value);
+  const now = Date.now();
+
+  try {
+    return withTransaction(db, () => {
+      const info = db.prepare(
+        'INSERT INTO users (username, password_hash, password_salt, is_guest, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?)'
+      ).run(username, hash, salt, now, now);
+      const userId = Number(info.lastInsertRowid);
+      initUserRecords(db, userId);
+      const { token } = createSessionRecord(db, userId);
+      return {
+        ok: true,
+        token,
+        user: { id: userId, username, isGuest: false }
+      };
+    });
+  } catch (err) {
+    if (err && String(err.message).includes('UNIQUE')) {
+      return { ok: false, status: 409, error: '此帳號名稱已被使用' };
+    }
+    throw err;
+  }
+}
+
+function loginUser(db, rawUsername, rawPassword) {
+  if (typeof rawUsername !== 'string' || typeof rawPassword !== 'string') {
+    return { ok: false, status: 400, error: '請輸入帳號與密碼' };
+  }
+  const username = rawUsername.trim();
+  if (!username || !rawPassword) {
+    return { ok: false, status: 400, error: '請輸入帳號與密碼' };
+  }
+
+  const row = db.prepare(
+    'SELECT id, username, password_hash, password_salt, is_guest FROM users WHERE username = ?'
+  ).get(username);
+
+  if (!row || !verifyPassword(rawPassword, row.password_salt, row.password_hash)) {
+    return { ok: false, status: 401, error: '帳號或密碼錯誤' };
+  }
+
+  const { token } = createSessionRecord(db, row.id);
+  return {
+    ok: true,
+    token,
+    user: { id: row.id, username: row.username, isGuest: Boolean(row.is_guest) }
+  };
+}
+
+function createGuestUser(db) {
+  const now = Date.now();
+  return withTransaction(db, () => {
+    let guestName = '';
+    for (let i = 0; i < 8; i++) {
+      const suffix = crypto.randomBytes(3).toString('hex').toUpperCase();
+      const candidate = `訪客_${suffix}`;
+      const dup = db.prepare('SELECT id FROM users WHERE username = ?').get(candidate);
+      if (!dup) {
+        guestName = candidate;
+        break;
+      }
+    }
+    if (!guestName) {
+      guestName = `訪客_${now.toString(36).slice(-6).toUpperCase()}`;
+    }
+    const info = db.prepare(
+      'INSERT INTO users (username, password_hash, password_salt, is_guest, created_at, updated_at) VALUES (?, NULL, NULL, 1, ?, ?)'
+    ).run(guestName, now, now);
+    const userId = Number(info.lastInsertRowid);
+    initUserRecords(db, userId);
+    const { token } = createSessionRecord(db, userId);
+    return {
+      ok: true,
+      token,
+      user: { id: userId, username: guestName, isGuest: true }
+    };
+  });
+}
+
+function upgradeGuestUser(db, userId, rawUsername, rawPassword) {
+  const uCheck = validateUsername(rawUsername);
+  if (!uCheck.ok) return { ok: false, status: 400, error: uCheck.error };
+  const pCheck = validatePassword(rawPassword);
+  if (!pCheck.ok) return { ok: false, status: 400, error: pCheck.error };
+
+  const current = db.prepare('SELECT id, username, is_guest FROM users WHERE id = ?').get(userId);
+  if (!current) return { ok: false, status: 404, error: '找不到使用者帳號' };
+  if (!current.is_guest) return { ok: false, status: 400, error: '此帳號已經是正式帳號' };
+
+  const username = uCheck.value;
+  const conflict = db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(username, userId);
+  if (conflict) return { ok: false, status: 409, error: '此帳號名稱已被使用' };
+
+  const { salt, hash } = hashPassword(pCheck.value);
+  const now = Date.now();
+  try {
+    db.prepare(
+      'UPDATE users SET username = ?, password_hash = ?, password_salt = ?, is_guest = 0, updated_at = ? WHERE id = ?'
+    ).run(username, hash, salt, now, userId);
+    return {
+      ok: true,
+      user: { id: userId, username, isGuest: false }
+    };
+  } catch (err) {
+    if (err && String(err.message).includes('UNIQUE')) {
+      return { ok: false, status: 409, error: '此帳號名稱已被使用' };
+    }
+    throw err;
+  }
+}
+
+function parseCookies(req) {
+  const out = Object.create(null);
+  const header = req && req.headers && req.headers.cookie;
+  if (!header || typeof header !== 'string') return out;
+  const parts = header.split(';');
+  for (const part of parts) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(val);
+    } catch (_) {
+      out[key] = val;
+    }
+  }
+  return out;
+}
+
+function getSessionUser(db, req) {
+  const cookies = parseCookies(req);
+  const token = cookies[COOKIE_NAME];
+  if (!token || typeof token !== 'string' || token.length < 16) return null;
+
+  const tokenHash = hashToken(token);
+  const now = Date.now();
+  const row = db.prepare(
+    `SELECT u.id, u.username, u.is_guest, s.expires_at
+     FROM sessions s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ?`
+  ).get(tokenHash);
+
+  if (!row) return null;
+  if (row.expires_at <= now) {
+    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+    return null;
+  }
+  return {
+    id: row.id,
+    username: row.username,
+    isGuest: Boolean(row.is_guest)
+  };
+}
+
+function destroySession(db, req) {
+  const cookies = parseCookies(req);
+  const token = cookies[COOKIE_NAME];
+  if (!token || typeof token !== 'string') return;
+  db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+}
+
+function buildSessionCookie(token, maxAgeSec) {
+  const maxAge = typeof maxAgeSec === 'number'
+    ? Math.max(0, Math.floor(maxAgeSec))
+    : Math.floor(SESSION_TTL_MS / 1000);
+  return `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}`;
+}
+
+function buildClearCookie() {
+  return `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`;
+}
+
+module.exports = {
+  initUserRecords,
+  registerUser,
+  loginUser,
+  createGuestUser,
+  upgradeGuestUser,
+  getSessionUser,
+  destroySession,
+  parseCookies,
+  buildSessionCookie,
+  buildClearCookie
+};

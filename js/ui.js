@@ -11,7 +11,7 @@
     CARD_DB, buildBasicDeckForFaction, STARTER_DECKS, RECOMMENDED_DECKS,
     buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots,
     saveDeckToSlot, deleteDeckSlot, validateDeck, getDeckForFaction,
-    Sound, Stats, VFX, Profile, Tutorial, Campaign, Shop,
+    Sound, Stats, VFX, Profile, Tutorial, Campaign, Shop, Api,
     isUnitSilenced, getUnitAtk, getUnitMaxAttacks, unitHasGuard, unitHasSnipe,
     isProtectedByAdjacentGuard, canUnitAttack, canUseActiveSkill, createGameState,
     getTotalFood, performMulligan, getValidAttackTargets, getValidTacticTargets,
@@ -221,6 +221,13 @@
     guideTab: 'TUTORIAL',
     profileTab: 'ACHIEVEMENTS',
     shopTab: 'ALL',
+    shopBusy: false,
+    bonusBusy: false,
+    accountTab: 'LOGIN',
+    accountBusy: false,
+    accountError: '',
+    accountLedger: null,
+    accountLedgerLoading: false,
     campaignRun: null,
     campaignSetupMode: 'EXPEDITION',
     campaignSetupFaction: 'SHU',
@@ -817,6 +824,16 @@
     });
     UI.G.localPlayerIdx = 0;
     UI.G._matchToken = genOnlineUid('m');
+    if (Api && typeof Api.isAuthenticated === 'function' && Api.isAuthenticated()) {
+      const matchRef = UI.G;
+      Api.startMatch({
+        mode: 'ONLINE',
+        p0Faction: matchRef.players[0].faction,
+        p1Faction: matchRef.players[1].faction
+      }).then(res => {
+        if (res && res.ok && res.matchId) matchRef._serverMatchId = res.matchId;
+      }).catch(() => {});
+    }
     UI.screen = 'GAME';
     resetMatchSelections(null);
     Sound.playTurn();
@@ -1153,6 +1170,7 @@
     clearAiTimer();
     const G = UI.G;
     if (!G) return;
+    if (UI.devAiPaused && G.mode !== 'ONLINE') return;
 
     if (G.phase === 'MULLIGAN' && G.players[G.mulliganActor] && G.players[G.mulliganActor].isAI) {
       UI.aiTimer = setTimeout(() => {
@@ -1247,6 +1265,16 @@
       p1Deck,
       aiDifficulty: UI.aiDifficulty
     });
+    if (Api && typeof Api.isAuthenticated === 'function' && Api.isAuthenticated()) {
+      const matchRef = UI.G;
+      Api.startMatch({
+        mode: UI.lobbyMode,
+        p0Faction: matchRef.players[0].faction,
+        p1Faction: matchRef.players[1].faction
+      }).then(res => {
+        if (res && res.ok && res.matchId) matchRef._serverMatchId = res.matchId;
+      }).catch(() => {});
+    }
     UI.screen = 'GAME';
     resetMatchSelections(UI.lobbyMode === 'HOTSEAT' ? first : null);
     Sound.playTurn();
@@ -1777,6 +1805,167 @@
     `;
   }
 
+  const LEDGER_REASON_LABELS = {
+    MATCH_WIN: '對戰勝利獎勵',
+    MATCH_PARTICIPATION: '對戰完賽獎勵',
+    CAMPAIGN_VICTORY: '北伐凱旋結算',
+    CAMPAIGN_SETTLEMENT: '北伐戰功結算',
+    SHOP_BUY: '藏寶閣購買',
+    DAILY_BONUS: '每日免費軍餉',
+    ADMIN_BONUS: '全服免費贈禮',
+    ADMIN_CLAWBACK: '系統異常回收',
+    ADMIN_ADJUST: '管理員餘額調整'
+  };
+
+  function loadAccountLedger() {
+    if (!Api || !Api.isAuthenticated() || UI.accountLedgerLoading) return;
+    UI.accountLedgerLoading = true;
+    Api.fetchLedger(20).then(res => {
+      UI.accountLedger = (res && res.ok && Array.isArray(res.ledger)) ? res.ledger : [];
+    }).catch(() => {
+      UI.accountLedger = [];
+    }).finally(() => {
+      UI.accountLedgerLoading = false;
+      const modalEl = document.getElementById('account-modal-box');
+      if (modalEl) openAccountModal(UI.accountTab, true);
+    });
+  }
+
+  function openAccountModal(tab, skipLedgerFetch = false) {
+    if (tab) UI.accountTab = tab;
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+
+    const apiAvail = Api && typeof Api.isBackendAvailable === 'function' && Api.isBackendAvailable();
+    const user = Api && typeof Api.getUser === 'function' ? Api.getUser() : null;
+    const prof = Profile ? Profile.load() : null;
+    const coins = prof && prof.wallet ? (prof.wallet.coins || 0) : 0;
+
+    if (user && !skipLedgerFetch && UI.accountLedger === null && !UI.accountLedgerLoading) {
+      loadAccountLedger();
+    }
+
+    let bodyHtml = '';
+    if (!apiAvail) {
+      bodyHtml = `
+        <div class="p-5 space-y-3 text-sm ui-text-secondary">
+          <div class="ui-panel p-4 space-y-2">
+            <div class="font-medium ui-text-primary">目前以「離線本地模式」運行</div>
+            <p class="text-xs leading-relaxed">尚未偵測到後端伺服器連線，銅錢與外觀目前儲存在本機瀏覽器並受前端數位簽章保護。</p>
+            <p class="text-xs leading-relaxed ui-text-muted">若要啟用伺服器權威錢包、帳號雲端同步與交易流水帳，請於專案目錄執行 <code class="px-1.5 py-0.5 rounded bg-black/30">npm start</code> 後開啟 <code class="px-1.5 py-0.5 rounded bg-black/30">http://localhost:3000</code>。</p>
+          </div>
+        </div>
+      `;
+    } else if (!user) {
+      const isReg = UI.accountTab === 'REGISTER';
+      bodyHtml = `
+        <div class="p-5 space-y-4">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-account-tab="LOGIN" class="ui-btn ui-btn-sm ${!isReg ? 'ui-btn-primary' : ''}">登入帳號</button>
+            <button type="button" data-account-tab="REGISTER" class="ui-btn ui-btn-sm ${isReg ? 'ui-btn-primary' : ''}">註冊新帳號</button>
+          </div>
+          <form id="account-auth-form" data-auth-mode="${isReg ? 'REGISTER' : 'LOGIN'}" class="space-y-3">
+            <div>
+              <label class="block text-xs ui-text-secondary mb-1">帳號名稱（2–20 字元，中英文／數字／底線）</label>
+              <input id="account-username-input" type="text" required minlength="2" maxlength="20" autocomplete="username" placeholder="請輸入帳號名稱" class="w-full px-3 py-2 rounded-lg bg-[var(--bg-deep)] border border-[var(--border-hairline)] text-sm ui-text-primary focus:outline-none focus:border-[var(--accent)]" />
+            </div>
+            <div>
+              <label class="block text-xs ui-text-secondary mb-1">密碼（至少 6 個字元）</label>
+              <input id="account-password-input" type="password" required minlength="6" maxlength="64" autocomplete="${isReg ? 'new-password' : 'current-password'}" placeholder="請輸入密碼" class="w-full px-3 py-2 rounded-lg bg-[var(--bg-deep)] border border-[var(--border-hairline)] text-sm ui-text-primary focus:outline-none focus:border-[var(--accent)]" />
+            </div>
+            ${UI.accountError ? `<div class="text-xs text-rose-400 bg-rose-950/30 border border-rose-500/30 rounded-lg px-3 py-2">${escapeHtml(UI.accountError)}</div>` : ''}
+            <button type="submit" ${UI.accountBusy ? 'disabled' : ''} class="w-full ui-btn ui-btn-primary py-2.5">
+              ${UI.accountBusy ? '處理中…' : (isReg ? '建立帳號並啟用雲端錢包' : '登入雲端帳號')}
+            </button>
+          </form>
+          <div class="pt-3 border-t ui-divider space-y-2">
+            <div class="text-xs ui-text-muted text-center">想先試玩？可立即建立伺服器端訪客帳號（之後隨時可綁定正式帳密）</div>
+            <button type="button" data-action="account-guest" ${UI.accountBusy ? 'disabled' : ''} class="w-full ui-btn ui-btn-sm">
+              訪客一鍵體驗（伺服器保管銅錢）
+            </button>
+          </div>
+        </div>
+      `;
+    } else {
+      const ledgerRows = Array.isArray(UI.accountLedger) ? UI.accountLedger : [];
+      bodyHtml = `
+        <div class="p-5 space-y-4 overflow-y-auto">
+          <div class="ui-panel p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-base ui-text-primary">${escapeHtml(user.username)}</span>
+                <span class="seal-stamp ${user.isGuest ? '' : 'seal-pos'}">${user.isGuest ? '訪客帳號' : '正式帳號'}</span>
+              </div>
+              <div class="text-xs ui-text-muted mt-1">伺服器權威錢包即時同步中・防竄改帳本已啟用</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="ui-chip num">${uiIcon('coins', 'ui-ico ui-ico-sm ui-text-accent')}<span>${coins} 銅錢</span></span>
+              <button type="button" data-action="account-logout" ${UI.accountBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm">登出</button>
+            </div>
+          </div>
+
+          ${user.isGuest ? `
+            <form id="account-upgrade-form" class="ui-panel-soft p-4 space-y-2.5 border border-[var(--accent-border)]">
+              <div class="text-xs font-medium ui-text-accent">綁定正式帳密（完整保留目前 ${coins} 銅錢與已解鎖外觀）</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="upgrade-username-input" type="text" required minlength="2" maxlength="20" placeholder="設定新帳號名稱" class="px-3 py-1.5 rounded-lg bg-[var(--bg-deep)] border border-[var(--border-hairline)] text-xs ui-text-primary focus:outline-none focus:border-[var(--accent)]" />
+                <input id="upgrade-password-input" type="password" required minlength="6" maxlength="64" placeholder="設定密碼（至少 6 碼）" class="px-3 py-1.5 rounded-lg bg-[var(--bg-deep)] border border-[var(--border-hairline)] text-xs ui-text-primary focus:outline-none focus:border-[var(--accent)]" />
+              </div>
+              ${UI.accountError ? `<div class="text-xs text-rose-400">${escapeHtml(UI.accountError)}</div>` : ''}
+              <button type="submit" ${UI.accountBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">升級為正式帳號</button>
+            </form>
+          ` : ''}
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium ui-text-secondary">近期銅錢收支流水帳</span>
+              <button type="button" data-action="refresh-ledger" class="ui-btn ui-btn-sm ui-btn-ghost text-xs">重新整理</button>
+            </div>
+            <div class="ui-panel divide-y divide-[var(--border-hairline)] max-h-56 overflow-y-auto">
+              ${UI.accountLedgerLoading ? '<div class="p-4 text-center text-xs ui-text-muted">載入流水帳中…</div>' : (
+                ledgerRows.length === 0
+                  ? '<div class="p-4 text-center text-xs ui-text-muted">尚無銅錢異動紀錄，完成對局或購買藏品後將顯示於此</div>'
+                  : ledgerRows.map(row => {
+                    const label = LEDGER_REASON_LABELS[row.reason] || row.reason;
+                    const itemName = row.meta && row.meta.name ? `（${escapeHtml(row.meta.name)}）` : '';
+                    const isPos = row.delta >= 0;
+                    const timeStr = new Date(row.createdAt).toLocaleString('zh-TW', { hour12: false });
+                    return `
+                      <div class="px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+                        <div>
+                          <div class="ui-text-primary font-medium">${escapeHtml(label)}${itemName}</div>
+                          <div class="text-[11px] ui-text-muted">${escapeHtml(timeStr)}</div>
+                        </div>
+                        <div class="text-right num">
+                          <div class="font-semibold ${isPos ? 'ui-text-pos' : 'ui-text-neg'}">${isPos ? `+${row.delta}` : row.delta}</div>
+                          <div class="text-[11px] ui-text-muted">餘額 ${row.balanceAfter}</div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')
+              )}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    root.innerHTML = `
+      <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
+        <div id="account-modal-box" class="ui-modal-box mobile-modal-box max-w-lg w-full max-h-[88dvh] flex flex-col overflow-hidden">
+          <div class="px-5 py-3.5 border-b ui-divider flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-serif-tc text-lg font-semibold ui-text-primary">雲端帳號與錢包安全中心</h2>
+              <p class="text-xs ui-text-muted mt-0.5">銅錢結算與藏寶閣購買皆由伺服器資料庫驗證執行</p>
+            </div>
+            <button type="button" data-close-modal="1" class="mobile-modal-close ui-btn ui-btn-sm ui-btn-ghost" aria-label="關閉">${uiIcon('x')}</button>
+          </div>
+          ${bodyHtml}
+        </div>
+      </div>
+    `;
+  }
+
   function openShopModal(tab) {
     if (tab) UI.shopTab = tab;
     const root = document.getElementById('modal-root');
@@ -1785,10 +1974,12 @@
     const coins = (prof.wallet && prof.wallet.coins) || 0;
     const deal = Shop.getDailyDeal(prof);
     const items = Shop.SHOP_CATALOG.filter(it => UI.shopTab === 'ALL' || it.category === UI.shopTab);
+    const canClaimBonus = Profile && typeof Profile.canClaimDailyBonus === 'function' && Profile.canClaimDailyBonus();
+    const bonusAmt = (Profile && Profile.DAILY_BONUS_COINS) || 50;
 
     root.innerHTML = `
       <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
-        <div class="ui-modal-box mobile-modal-box max-w-4xl w-full max-h-[90dvh] flex flex-col overflow-hidden">
+        <div id="shop-modal-box" class="ui-modal-box mobile-modal-box max-w-4xl w-full max-h-[90dvh] flex flex-col overflow-hidden">
           <div class="px-5 py-3.5 border-b ui-divider flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="font-serif-tc text-lg font-semibold ui-text-primary">軍需藏寶閣</h2>
@@ -1800,6 +1991,17 @@
             </div>
           </div>
 
+          <div class="px-5 py-2.5 bg-[var(--pos-soft)] border-b ui-divider flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="seal-stamp seal-pos">每日福利</span>
+              <span class="font-medium ui-text-primary">每日免費軍餉</span>
+              <span class="ui-text-secondary">全體玩家每日可免費領取 <span class="font-semibold ui-text-accent num">+${bonusAmt}</span> 銅錢</span>
+            </div>
+            ${canClaimBonus
+              ? `<button type="button" data-action="claim-daily-bonus" ${UI.bonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${UI.bonusBusy ? '領取中…' : `免費領取 +${bonusAmt} 銅錢`}</button>`
+              : '<span class="seal-stamp">今日已領取（明日重置）</span>'}
+          </div>
+
           ${deal ? `
             <div class="px-5 py-2.5 bg-[var(--accent-soft)] border-b ui-divider flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 text-xs">
@@ -1808,8 +2010,8 @@
                 <span class="ui-text-muted line-through num">${deal.item.price}</span>
                 <span class="font-semibold ui-text-accent num">${deal.salePrice} 銅錢</span>
               </div>
-              <button type="button" data-meta-shop-buy="${deal.item.id}" ${coins < deal.salePrice ? 'disabled' : ''} class="ui-btn ui-btn-sm ${coins >= deal.salePrice ? 'ui-btn-primary' : ''}">
-                ${coins >= deal.salePrice ? `購入 ${deal.salePrice}` : '銅錢不足'}
+              <button type="button" data-meta-shop-buy="${deal.item.id}" ${(UI.shopBusy || coins < deal.salePrice) ? 'disabled' : ''} class="ui-btn ui-btn-sm ${coins >= deal.salePrice ? 'ui-btn-primary' : ''}">
+                ${UI.shopBusy ? '處理中…' : (coins >= deal.salePrice ? `購入 ${deal.salePrice}` : '銅錢不足')}
               </button>
             </div>
           ` : ''}
@@ -1843,7 +2045,7 @@
                       ? '<div class="ui-btn ui-btn-sm w-full ui-btn-active cursor-default">裝備中</div>'
                       : owned
                         ? `<button type="button" data-meta-shop-equip="${it.id}" class="ui-btn ui-btn-sm ui-btn-primary w-full">裝備外觀</button>`
-                        : `<button type="button" data-meta-shop-buy="${it.id}" ${coins < price ? 'disabled' : ''} class="ui-btn ui-btn-sm w-full ${coins >= price ? 'ui-btn-primary' : ''}">${coins >= price ? `${price} 銅錢${isDeal ? '（八折）' : ''} 購買` : `${price} 銅錢（不足）`}</button>`}
+                        : `<button type="button" data-meta-shop-buy="${it.id}" ${(UI.shopBusy || coins < price) ? 'disabled' : ''} class="ui-btn ui-btn-sm w-full ${coins >= price ? 'ui-btn-primary' : ''}">${UI.shopBusy ? '購買中…' : (coins >= price ? `${price} 銅錢${isDeal ? '（八折）' : ''} 購買` : `${price} 銅錢（不足）`)}</button>`}
                   </div>
                 </div>
               `;
@@ -1882,6 +2084,8 @@
     const curDiff = AI_DIFFICULTIES[UI.aiDifficulty] || AI_DIFFICULTIES.normal;
     const prof = (Profile && typeof Profile.load === 'function') ? Profile.load() : null;
     const walletCoins = prof && prof.wallet ? (prof.wallet.coins || 0) : 0;
+    const apiAvail = Api && typeof Api.isBackendAvailable === 'function' && Api.isBackendAvailable();
+    const cloudUser = Api && typeof Api.getUser === 'function' ? Api.getUser() : null;
     const activeSlot = UI.selectedSavedSlot !== null ? savedDeckSlots[UI.selectedSavedSlot] : null;
     const activeRec = UI.selectedRecommendedFaction && RECOMMENDED_DECKS[UI.selectedRecommendedFaction];
 
@@ -1899,6 +2103,10 @@
               <button type="button" data-action="open-compendium" class="ui-btn ui-btn-sm">${uiIcon('book', 'ui-ico ui-ico-sm')}<span>圖鑑</span></button>
               <button type="button" data-action="open-profile" class="ui-btn ui-btn-sm">${uiIcon('trophy', 'ui-ico ui-ico-sm')}<span>成就</span>${Profile ? `<span class="num text-[11px] ui-text-muted">${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length}</span>` : ''}</button>
               <button type="button" data-action="open-shop" class="ui-btn ui-btn-sm">${uiIcon('store', 'ui-ico ui-ico-sm')}<span>藏寶閣</span><span class="num text-[11px] ui-text-accent">${walletCoins}</span></button>
+              ${(Profile && typeof Profile.canClaimDailyBonus === 'function' && Profile.canClaimDailyBonus()) ? `<button type="button" data-action="claim-daily-bonus" ${UI.bonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${uiIcon('coins', 'ui-ico ui-ico-sm')}<span>${UI.bonusBusy ? '領取中…' : `免費 +${Profile.DAILY_BONUS_COINS || 50} 銅錢`}</span></button>` : ''}
+              <button type="button" data-action="open-account" class="ui-btn ui-btn-sm ${cloudUser ? 'border-[var(--pos-border)]' : ''}">
+                ${cloudUser ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span><span>${escapeHtml(cloudUser.username)}</span>` : `${uiIcon('users', 'ui-ico ui-ico-sm')}<span>${apiAvail ? '登入 / 雲端' : '離線模式'}</span>`}
+              </button>
               <button type="button" data-action="open-guide" class="ui-btn ui-btn-sm">${uiIcon('help', 'ui-ico ui-ico-sm')}<span>規則</span></button>
               <button type="button" data-action="toggle-theme" class="ui-btn ui-btn-sm">${uiIcon(UI.theme === 'dark' ? 'moon' : 'sun', 'ui-ico ui-ico-sm')}<span>${UI.theme === 'dark' ? '深墨' : '宣紙'}</span></button>
               <button type="button" data-action="toggle-mute" class="ui-btn ui-btn-sm" aria-label="${Sound.muted ? '開啟音效' : '靜音'}">${uiIcon(Sound.muted ? 'mute' : 'volume', 'ui-ico ui-ico-sm')}</button>
@@ -2816,7 +3024,6 @@
         ${hasGuard ? `<div class="absolute -top-2.5 left-2 seal-stamp kw-guard">護衛</div>` : ''}
         ${isBurning ? `<svg class="flame-overlay absolute bottom-0 left-0 w-full h-7 opacity-75" viewBox="0 0 120 32" preserveAspectRatio="none"><defs><linearGradient id="fg-${u.uid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#b83b2a" stop-opacity="0.72"/><stop offset="100%" stop-color="#d97736" stop-opacity="0"/></linearGradient></defs><path d="M0,32 Q12,10 24,26 Q38,4 52,24 Q68,2 82,25 Q96,8 108,24 Q115,14 120,32 Z" fill="url(#fg-${u.uid})"/></svg>` : ''}
         ${isPoisoned ? `<div class="poison-overlay absolute bottom-1 right-2 seal-stamp kw-rush">毒</div>` : ''}
-        ${hitEvt ? `<svg class="slash-fx-overlay absolute inset-0 w-full h-full z-20" viewBox="0 0 100 100"><path d="${hitEvt.slashDir === 2 ? 'M85,15 Q50,48 15,85' : 'M15,15 Q50,48 85,85'}" stroke="${hitEvt.pierce ? '#c9a24b' : '#d15344'}" stroke-width="6" stroke-linecap="round" fill="none"/><path d="${hitEvt.slashDir === 2 ? 'M85,15 Q50,48 15,85' : 'M15,15 Q50,48 85,85'}" stroke="#efe9de" stroke-width="2" stroke-linecap="round" fill="none"/></svg>` : ''}
       </div>
     `;
   }
@@ -2881,7 +3088,7 @@
       return `
         <div class="comms-bubble ${tailCls} ${toneCls}">
           <div class="flex items-center gap-2">
-            <span class="seal-stamp seal-accent font-serif-tc text-sm">${escapeHtml(b.emoji)}</span>
+            <span class="text-2xl leading-none">${escapeHtml(b.emoji)}</span>
             <span class="text-xs font-medium">${escapeHtml(b.label || b.text)}</span>
           </div>
         </div>
@@ -2890,7 +3097,7 @@
     return `
       <div class="comms-bubble ${tailCls} ${toneCls}">
         <div class="flex items-start gap-2">
-          ${b.emoji ? `<span class="seal-stamp font-serif-tc shrink-0">${escapeHtml(b.emoji)}</span>` : ''}
+          ${b.emoji ? `<span class="text-base leading-snug shrink-0">${escapeHtml(b.emoji)}</span>` : ''}
           <span class="text-xs sm:text-[13px] font-medium leading-snug">${escapeHtml(b.text)}</span>
         </div>
       </div>
@@ -3108,7 +3315,7 @@
           ${items.map(it => `
             <button type="button" data-send-comms="${it.id}"
               class="comms-item-btn ui-pick-card p-2 flex flex-col items-center justify-center gap-1 text-center">
-              <span class="font-serif-tc text-base font-semibold ui-text-accent leading-none">${escapeHtml(it.emoji)}</span>
+              <span class="text-2xl leading-none">${escapeHtml(it.emoji)}</span>
               <span class="text-[10px] ui-text-secondary truncate max-w-full">${escapeHtml(it.label)}</span>
             </button>
           `).join('')}
@@ -3117,7 +3324,7 @@
           ${items.map(it => `
             <button type="button" data-send-comms="${it.id}"
               class="comms-item-btn ui-pick-card w-full px-3 py-2 flex items-center gap-2">
-              <span class="seal-stamp font-serif-tc shrink-0">${escapeHtml(it.emoji)}</span>
+              <span class="text-base leading-none shrink-0">${escapeHtml(it.emoji)}</span>
               <span class="text-xs font-medium ui-text-primary leading-snug">${escapeHtml(it.text)}</span>
             </button>
           `).join('')}
@@ -3730,6 +3937,12 @@
           <h2 class="font-serif-tc text-2xl sm:text-3xl font-semibold ui-text-primary">${title}</h2>
           <p class="text-sm ui-text-secondary leading-relaxed">${escapeHtml(G.winReason)}</p>
           ${highlightHtml}
+          ${(G._earnedCoins && G._earnedCoins > 0) ? `
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] text-xs font-medium ui-text-accent num">
+              ${uiIcon('coins', 'ui-ico ui-ico-sm')}
+              <span>本局獲得 +${G._earnedCoins} 銅錢${(Profile && Profile.isCloudMode && Profile.isCloudMode()) ? '（已存入雲端錢包）' : ''}</span>
+            </div>
+          ` : ''}
           ${(G._newAchievements && G._newAchievements.length > 0) ? `
             <div class="ui-panel-soft p-3 border-[var(--accent-border)] text-left">
               <div class="text-xs font-medium ui-text-accent mb-2">本局新解鎖成就（已自動存入外觀藏館）</div>
@@ -3941,25 +4154,67 @@
     const anims = G.animEvents || [];
     const vfxs = G.vfxEvents || [];
     const getUnitEl = (o, s) => document.querySelector(`[data-unit-click="${o}:${s}"]`);
+    const getSlotEl = (o, s) => document.querySelector(`[data-unit-click="${o}:${s}"], [data-empty-slot="${o}:${s}"]`);
     const getHeroEl = (o) => document.querySelector(`[data-hero-click="${o}"]`);
 
     if (vfxs.some(v => v.text && v.text.includes('觸發國力防線'))) {
-      VFX.triggerDefenseLine();
+      VFX.triggerDefenseLine(getHeroEl(0) || getHeroEl(1));
     }
+
     anims.filter(a => a.kind === 'deploy').forEach(a => {
       VFX.triggerDeploy(getUnitEl(a.owner, a.slot));
     });
+
     anims.filter(a => a.kind === 'attack').forEach(a => {
       const targetEl = a.targetType === 'HERO'
         ? getHeroEl(a.targetOwner)
-        : getUnitEl(a.targetOwner, a.targetSlot);
-      VFX.playSlashSpark(targetEl, { heavy: Boolean(a.pierce) || a.targetType === 'HERO' });
-      VFX.shakeBoard(a.targetType === 'HERO' ? 'heavy' : 'normal');
+        : getSlotEl(a.targetOwner, a.targetSlot);
+      VFX.playSlashSpark(targetEl, {
+        heavy: Boolean(a.pierce) || a.targetType === 'HERO',
+        pierce: Boolean(a.pierce),
+        isHero: a.targetType === 'HERO',
+        slashDir: a.slashDir
+      });
+      VFX.shakeBoard(a.targetType === 'HERO' || a.pierce ? 'heavy' : 'normal');
     });
+
+    anims.filter(a => a.kind === 'death').forEach(a => {
+      if (VFX.playDeath) VFX.playDeath(getSlotEl(a.owner, a.slot));
+    });
+
+    anims.filter(a => a.kind === 'kill_bonus').forEach(a => {
+      if (VFX.playKillBonus) VFX.playKillBonus(getUnitEl(a.owner, a.slot));
+    });
+
     const burnTargets = anims
       .filter(a => a.kind === 'fx' && a.fxType === 'burn')
-      .map(a => getUnitEl(a.owner, a.slot))
+      .map(a => getSlotEl(a.owner, a.slot))
       .filter(Boolean);
+
+    const hasFireSkill = anims.some(a =>
+      a.kind === 'skill' && (a.fxType === 'burn' || ['英姿', '火計', '連營', '度勢'].includes(a.skillName))
+    );
+
+    anims.filter(a => a.kind === 'fx').forEach(a => {
+      const targetEl = (a.slot === undefined || a.slot === null)
+        ? getHeroEl(a.owner)
+        : getSlotEl(a.owner, a.slot);
+      if (a.fxType === 'shield' && VFX.playShieldBlock) {
+        VFX.playShieldBlock(targetEl);
+      } else if (a.fxType === 'shield_break' && VFX.playShieldBreak) {
+        VFX.playShieldBreak(targetEl);
+      } else if (a.fxType === 'heal' && VFX.playHeal) {
+        VFX.playHeal(targetEl);
+      } else if (a.fxType === 'buff' && VFX.playBuff) {
+        VFX.playBuff(getUnitEl(a.owner, a.slot));
+      } else if (a.fxType === 'poison' && VFX.playPoison) {
+        VFX.playPoison(targetEl);
+      } else if (a.fxType === 'silence' && VFX.playSilence) {
+        VFX.playSilence(targetEl);
+      } else if (a.fxType === 'burn' && !hasFireSkill && VFX.playBurn) {
+        VFX.playBurn(targetEl);
+      }
+    });
 
     anims.filter(a => a.kind === 'skill').forEach(a => {
       const enemyIdx = 1 - a.owner;
@@ -4000,6 +4255,7 @@
 
     if (SCREEN_RENDERERS[UI.screen]) {
       app.innerHTML = SCREEN_RENDERERS[UI.screen]();
+      if (global.Sanguo.DevMod && typeof global.Sanguo.DevMod.syncUI === 'function') global.Sanguo.DevMod.syncUI();
       return;
     }
 
@@ -4015,7 +4271,7 @@
       if (UI.G.animEvents && UI.G.animEvents.length > 0) UI.G.animEvents = [];
 
       // Safety wakeup if AI owns current decision and no timer is scheduled
-      if (!UI.aiTimer) {
+      if (!UI.aiTimer && !(UI.devAiPaused && UI.G.mode !== 'ONLINE')) {
         const g = UI.G;
         const aiNeedsMulligan = g.phase === 'MULLIGAN' && g.players[g.mulliganActor] && g.players[g.mulliganActor].isAI;
         const aiNeedsMain = g.phase === 'MAIN' && g.players[g.activePlayer] && g.players[g.activePlayer].isAI && !(g.pendingPrompt && !g.players[g.pendingPrompt.owner].isAI);
@@ -4024,6 +4280,7 @@
         }
       }
     }
+    if (global.Sanguo.DevMod && typeof global.Sanguo.DevMod.syncUI === 'function') global.Sanguo.DevMod.syncUI();
   }
 
   // ==========================================================================
@@ -4065,6 +4322,66 @@
     'open-rules': () => openGuideFaqModal('TUTORIAL'),
     'open-compendium': () => openCompendiumModal(),
     'open-shop': () => openShopModal(),
+    'claim-daily-bonus': async () => {
+      if (!Profile || UI.bonusBusy || typeof Profile.claimDailyBonusAsync !== 'function') return;
+      UI.bonusBusy = true;
+      if (document.getElementById('shop-modal-box')) openShopModal();
+      try {
+        const res = await Profile.claimDailyBonusAsync();
+        if (res && res.ok) {
+          showToast(`已領取免費軍餉 +${res.bonusCoins || 50} 銅錢！`, 'success');
+        } else {
+          showToast((res && res.error) || '今日免費軍餉已領取', 'error');
+        }
+      } finally {
+        UI.bonusBusy = false;
+        if (document.getElementById('shop-modal-box')) openShopModal();
+        render();
+      }
+    },
+    'open-account': () => {
+      UI.accountError = '';
+      UI.accountLedger = null;
+      openAccountModal();
+    },
+    'account-guest': async () => {
+      if (!Api || UI.accountBusy) return;
+      UI.accountBusy = true;
+      UI.accountError = '';
+      openAccountModal(UI.accountTab, true);
+      try {
+        const res = await Api.loginAsGuest();
+        if (res && res.ok) {
+          UI.accountLedger = null;
+          showToast(`歡迎【${res.user.username}】，雲端錢包已啟用`, 'success');
+          openAccountModal();
+          render();
+        } else {
+          UI.accountError = (res && res.error) || '建立訪客帳號失敗';
+          openAccountModal(UI.accountTab, true);
+        }
+      } finally {
+        UI.accountBusy = false;
+      }
+    },
+    'account-logout': async () => {
+      if (!Api || UI.accountBusy) return;
+      UI.accountBusy = true;
+      UI.accountError = '';
+      try {
+        await Api.logout();
+        UI.accountLedger = null;
+        showToast('已登出雲端帳號，切換為本地模式', 'info');
+        openAccountModal('LOGIN', true);
+        render();
+      } finally {
+        UI.accountBusy = false;
+      }
+    },
+    'refresh-ledger': () => {
+      UI.accountLedger = null;
+      loadAccountLedger();
+    },
     'open-profile': () => {
       UI.screen = 'PROFILE';
       render();
@@ -4232,6 +4549,18 @@
         faction: UI.campaignSetupFaction,
         packId
       });
+      if (Api && typeof Api.isAuthenticated === 'function' && Api.isAuthenticated()) {
+        const runRef = UI.campaignRun;
+        Api.startCampaign({
+          mode: runRef.mode,
+          faction: runRef.faction
+        }).then(res => {
+          if (res && res.ok && res.runId) {
+            runRef._serverRunId = res.runId;
+            if (Campaign && typeof Campaign.save === 'function') Campaign.save(runRef);
+          }
+        }).catch(() => {});
+      }
       render();
     },
     'campaign-enter-battle': () => {
@@ -4396,13 +4725,25 @@
 
   // Ordered data-attribute delegation table (checked before [data-action] & board click)
   const DATA_ATTR_HANDLERS = [
+    ['data-account-tab', (_el, val) => {
+      UI.accountError = '';
+      openAccountModal(val, true);
+    }],
     ['data-shop-tab', (el, val) => openShopModal(val)],
-    ['data-meta-shop-buy', (_el, val) => {
-      if (!Shop) return;
-      const r = Shop.buyItem(val);
-      showToast(r.ok ? `已購入【${r.item.name}】` : r.msg, r.ok ? 'success' : 'error');
+    ['data-meta-shop-buy', async (_el, val) => {
+      if (!Shop || UI.shopBusy) return;
+      UI.shopBusy = true;
       openShopModal();
-      render();
+      try {
+        const r = typeof Shop.buyItemAsync === 'function'
+          ? await Shop.buyItemAsync(val)
+          : Shop.buyItem(val);
+        showToast(r.ok ? `已購入【${r.item.name}】` : r.msg, r.ok ? 'success' : 'error');
+      } finally {
+        UI.shopBusy = false;
+        openShopModal();
+        render();
+      }
     }],
     ['data-meta-shop-equip', (_el, val) => {
       if (!Shop) return;
@@ -4845,6 +5186,62 @@
     }
   });
 
+  document.addEventListener('submit', async (e) => {
+    const form = e.target;
+    if (!form || !form.id) return;
+    if (form.id === 'account-auth-form') {
+      e.preventDefault();
+      if (!Api || UI.accountBusy) return;
+      const uEl = document.getElementById('account-username-input');
+      const pEl = document.getElementById('account-password-input');
+      const username = uEl ? uEl.value : '';
+      const password = pEl ? pEl.value : '';
+      const mode = form.getAttribute('data-auth-mode') || 'LOGIN';
+      UI.accountBusy = true;
+      UI.accountError = '';
+      openAccountModal(UI.accountTab, true);
+      try {
+        const res = mode === 'REGISTER'
+          ? await Api.register(username, password)
+          : await Api.login(username, password);
+        if (res && res.ok) {
+          UI.accountLedger = null;
+          showToast(mode === 'REGISTER' ? '註冊成功！已啟用雲端錢包' : `歡迎回來，${res.user.username}`, 'success');
+          openAccountModal();
+          render();
+        } else {
+          UI.accountError = (res && res.error) || '驗證失敗';
+          openAccountModal(UI.accountTab, true);
+        }
+      } finally {
+        UI.accountBusy = false;
+      }
+    } else if (form.id === 'account-upgrade-form') {
+      e.preventDefault();
+      if (!Api || UI.accountBusy) return;
+      const uEl = document.getElementById('upgrade-username-input');
+      const pEl = document.getElementById('upgrade-password-input');
+      const username = uEl ? uEl.value : '';
+      const password = pEl ? pEl.value : '';
+      UI.accountBusy = true;
+      UI.accountError = '';
+      openAccountModal(UI.accountTab, true);
+      try {
+        const res = await Api.upgradeGuest(username, password);
+        if (res && res.ok) {
+          showToast(`已成功綁定正式帳號【${res.user.username}】`, 'success');
+          openAccountModal();
+          render();
+        } else {
+          UI.accountError = (res && res.error) || '帳號升級失敗';
+          openAccountModal(UI.accountTab, true);
+        }
+      } finally {
+        UI.accountBusy = false;
+      }
+    }
+  });
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeModal();
@@ -4895,7 +5292,75 @@
     });
   }
 
+  global.Sanguo.DevBridge = Object.freeze({
+    getState() {
+      return {
+        G: UI.G,
+        screen: UI.screen,
+        campaignRun: UI.campaignRun,
+        aiPaused: Boolean(UI.devAiPaused)
+      };
+    },
+    isOnlineMatch() {
+      return Boolean(UI.G && UI.G.mode === 'ONLINE');
+    },
+    rerender() {
+      render();
+    },
+    notify(msg, type = 'info') {
+      showToast(msg, type);
+    },
+    setAiPaused(paused) {
+      UI.devAiPaused = Boolean(paused);
+      if (UI.devAiPaused) {
+        clearAiTimer();
+      } else {
+        scheduleAITurnIfNeeded();
+      }
+      render();
+    },
+    stepAiOnce() {
+      const G = UI.G;
+      if (!G || G.mode === 'ONLINE') return { ok: false, error: '目前不在單機對戰中' };
+      if (G.phase === 'MULLIGAN' && G.players[G.mulliganActor] && G.players[G.mulliganActor].isAI) {
+        const swaps = aiChooseMulligan(G, G.mulliganActor);
+        performMulligan(G, G.mulliganActor, swaps);
+        render();
+        return { ok: true, action: 'mulligan' };
+      }
+      if (G.phase === 'MAIN' && G.players[G.activePlayer] && G.players[G.activePlayer].isAI) {
+        if (G.pendingPrompt && !G.players[G.pendingPrompt.owner].isAI) {
+          return { ok: false, error: '正等待我方回應彈窗' };
+        }
+        const acted = (G.isTutorial && Tutorial) ? Tutorial.runEnemyStep(G) : runAIStep(G);
+        if (!acted && G.phase === 'MAIN' && G.players[G.activePlayer].isAI) {
+          if (G.pendingPrompt && G.players[G.pendingPrompt.owner].isAI) G.pendingPrompt = null;
+          endTurn(G);
+        }
+        render();
+        return { ok: true, action: acted ? 'step' : 'endTurn' };
+      }
+      return { ok: false, error: '目前不是 AI 行動時機' };
+    },
+    refreshCampaign() {
+      if (Campaign) {
+        UI.campaignRun = Campaign.load();
+      }
+      render();
+    }
+  });
+
   render();
+  if (Api && typeof Api.init === 'function') {
+    Api.onUpdate(() => {
+      if (Profile) Profile.applyCosmeticsToDOM();
+      render();
+    });
+    Api.init().then(() => {
+      if (Profile) Profile.applyCosmeticsToDOM();
+      render();
+    }).catch(() => {});
+  }
   if (Tutorial && Tutorial.shouldAutoSpawn()) {
     openTutorialWelcomeModal();
   }

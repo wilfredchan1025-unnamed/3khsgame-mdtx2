@@ -31,6 +31,8 @@ body.theme-light {
   height: 100vh;
   pointer-events: none;
   z-index: 65;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 @keyframes vfxShakeNormal {

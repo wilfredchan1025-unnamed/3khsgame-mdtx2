@@ -4199,11 +4199,175 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
           G.winReason = `雙方皆無武將與可用謀略，國力相同（${p0.hp} vs ${p1.hp}），平局！`;
         }
         addLog(G, `🏆 ${G.winReason}`);
+        if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
+          const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
+          global.Sanguo.Profile.recordMatchResult(G, humanIdx);
+        }
         playSound(G, 'playVictory');
         return true;
       }
     }
     return false;
+  }
+
+  // ==========================================================================
+  // Developer Sandbox Actions (blocked in ONLINE matches)
+  // ==========================================================================
+  function guardDevState(G) {
+    if (!G || typeof G !== 'object') return false;
+    if (G.mode === 'ONLINE') return false;
+    return true;
+  }
+
+  function devAddCardToHand(G, pIdx, cardId, opts = {}) {
+    if (!guardDevState(G)) return { ok: false, error: '連線對戰或無效局勢中無法使用開發者功能' };
+    const p = G.players && G.players[pIdx];
+    if (!p) return { ok: false, error: '無效的玩家索引' };
+    if (!CARD_DB[cardId]) return { ok: false, error: `找不到卡牌：${cardId}` };
+    if (p.hand.length >= MAX_HAND_SIZE + 5) return { ok: false, error: '手牌已達測試上限（15張）' };
+    const card = createCardInstance(cardId);
+    if (opts.zeroCost) {
+      card.cost = 0;
+      card._devZeroCost = true;
+    }
+    p.hand.push(card);
+    addLog(G, `🛠️ [DEV] 將【${card.name}】${opts.zeroCost ? '（0費）' : ''}加入 ${p.name} 手牌。`);
+    return { ok: true, card };
+  }
+
+  function devSetFood(G, pIdx, { food, maxFood, reserveFood } = {}) {
+    if (!guardDevState(G)) return { ok: false, error: '連線對戰或無效局勢中無法使用開發者功能' };
+    const p = G.players && G.players[pIdx];
+    if (!p) return { ok: false, error: '無效的玩家索引' };
+    const cap = p.foodCap || MAX_FOOD_CAP;
+    if (typeof maxFood === 'number' && Number.isFinite(maxFood)) {
+      p.maxFood = Math.max(0, Math.min(Math.max(cap, MAX_EXPANDED_FOOD_CAP), Math.floor(maxFood)));
+      if (p.maxFood > cap) p.foodCap = p.maxFood;
+    }
+    if (typeof food === 'number' && Number.isFinite(food)) {
+      p.food = Math.max(0, Math.min(MAX_EXPANDED_FOOD_CAP, Math.floor(food)));
+    }
+    if (typeof reserveFood === 'number' && Number.isFinite(reserveFood)) {
+      const rCap = MAX_RESERVE_FOOD + (p.reserveFoodCapBonus || 0);
+      p.reserveFood = Math.max(0, Math.min(rCap, Math.floor(reserveFood)));
+    }
+    addLog(G, `🛠️ [DEV] 調整 ${p.name} 糧草：${p.food}/${p.maxFood}（儲備 ${p.reserveFood}）。`);
+    return { ok: true };
+  }
+
+  function devAdjustHp(G, pIdx, { delta, exact } = {}) {
+    if (!guardDevState(G)) return { ok: false, error: '連線對戰或無效局勢中無法使用開發者功能' };
+    const p = G.players && G.players[pIdx];
+    if (!p) return { ok: false, error: '無效的玩家索引' };
+    if (typeof exact === 'number' && Number.isFinite(exact)) {
+      p.hp = Math.max(0, Math.min(p.maxHp, Math.floor(exact)));
+    } else if (typeof delta === 'number' && Number.isFinite(delta)) {
+      p.hp = Math.max(0, Math.min(p.maxHp, p.hp + Math.floor(delta)));
+    }
+    addLog(G, `🛠️ [DEV] 調整 ${p.name} 國力為 ${p.hp}/${p.maxHp}。`);
+    if (p.hp <= 0) checkVictory(G);
+    return { ok: true, hp: p.hp };
+  }
+
+  function devReadyAllUnits(G, pIdx) {
+    if (!guardDevState(G)) return { ok: false, error: '連線對戰或無效局勢中無法使用開發者功能' };
+    const p = G.players && G.players[pIdx];
+    if (!p) return { ok: false, error: '無效的玩家索引' };
+    let count = 0;
+    for (let s = 0; s < BOARD_SIZE; s++) {
+      const u = p.board[s];
+      if (!u) continue;
+      u.playedOnTurn = -1;
+      u.attacksUsed = 0;
+      u.activeSkillUsed = false;
+      if (Array.isArray(u.effects)) {
+        u.effects = u.effects.filter(ef => ef.type !== 'freeze' && ef.type !== 'stun' && ef.type !== 'cantAttack');
+      }
+      count++;
+    }
+    addLog(G, `🛠️ [DEV] 已重置 ${p.name} 場上 ${count} 名武將行動狀態（可立即攻擊與施放主動技）。`);
+    return { ok: true, count };
+  }
+
+  function devHealBoard(G, pIdx) {
+    if (!guardDevState(G)) return { ok: false, error: '連線對戰或無效局勢中無法使用開發者功能' };
+    const p = G.players && G.players[pIdx];
+    if (!p) return { ok: false, error: '無效的玩家索引' };
+    let count = 0;
+    for (let s = 0; s < BOARD_SIZE; s++) {
+      const u = p.board[s];
+      if (!u) continue;
+      if (u.hp < u.maxHp) {
+        healUnit(G, pIdx, s, u.maxHp - u.hp, '【DEV】');
+        count++;
+      }
+    }
+    addLog(G, `🛠️ [DEV] 已將 ${p.name} 場上武將回復至滿血（${count} 名受治療）。`);
+    return { ok: true, count };
+  }
+
+  function devSilenceBoard(G, pIdx) {
+    if (!guardDevState(G)) return { ok: false, error: '連線對戰或無效局勢中無法使用開發者功能' };
+    const p = G.players && G.players[pIdx];
+    if (!p) return { ok: false, error: '無效的玩家索引' };
+    let count = 0;
+    for (let s = 0; s < BOARD_SIZE; s++) {
+      if (p.board[s]) {
+        silenceUnit(G, pIdx, s, '【DEV】');
+        count++;
+      }
+    }
+    addLog(G, `🛠️ [DEV] 已沉默 ${p.name} 場上 ${count} 名武將。`);
+    return { ok: true, count };
+  }
+
+  function devClearBoard(G, pIdx, triggerDeathrattles = true) {
+    if (!guardDevState(G)) return { ok: false, error: '連線對戰或無效局勢中無法使用開發者功能' };
+    const p = G.players && G.players[pIdx];
+    if (!p) return { ok: false, error: '無效的玩家索引' };
+    let count = 0;
+    for (let s = 0; s < BOARD_SIZE; s++) {
+      const u = p.board[s];
+      if (!u) continue;
+      count++;
+      if (triggerDeathrattles) {
+        u.hp = 0;
+      } else {
+        p.graveyard.push({ id: u.id, name: u.name, type: 'GENERAL' });
+        p.board[s] = null;
+      }
+    }
+    if (triggerDeathrattles && count > 0) {
+      cleanupDeadUnits(G);
+    }
+    checkVictory(G);
+    addLog(G, `🛠️ [DEV] 已清除 ${p.name} 場上 ${count} 名武將（${triggerDeathrattles ? '觸發遺計' : '靜默移除'}）。`);
+    return { ok: true, count };
+  }
+
+  function devSkipMulligan(G) {
+    if (!guardDevState(G)) return { ok: false, error: '連線對戰或無效局勢中無法使用開發者功能' };
+    if (G.phase !== 'MULLIGAN') return { ok: false, error: '目前不在換牌階段' };
+    let safety = 0;
+    while (G.phase === 'MULLIGAN' && safety < 4) {
+      performMulligan(G, G.mulliganActor, []);
+      safety++;
+    }
+    addLog(G, '🛠️ [DEV] 已快速跳過雙方換牌階段。');
+    return { ok: true };
+  }
+
+  function devForceVictory(G, winnerIdx) {
+    if (!guardDevState(G)) return { ok: false, error: '連線對戰或無效局勢中無法使用開發者功能' };
+    if (G.phase === 'GAMEOVER') return { ok: false, error: '對局已經結束' };
+    G.pendingPrompt = null;
+    G.phase = 'GAMEOVER';
+    G.winner = winnerIdx;
+    const wName = (G.players[winnerIdx] && G.players[winnerIdx].name) || `玩家${winnerIdx + 1}`;
+    G.winReason = `🛠️ [DEV] 開發者測試直接判定 ${wName} 獲勝`;
+    addLog(G, `🏆 ${G.winReason}`);
+    playSound(G, 'playVictory');
+    return { ok: true };
   }
 
   Object.assign(global.Sanguo, {
@@ -4230,7 +4394,18 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     activateUnitSkill,
     resolvePendingPrompt,
     executeAttack,
-    endTurn
+    endTurn,
+    DevActions: Object.freeze({
+      addCardToHand: devAddCardToHand,
+      setFood: devSetFood,
+      adjustHp: devAdjustHp,
+      readyAllUnits: devReadyAllUnits,
+      healBoard: devHealBoard,
+      silenceBoard: devSilenceBoard,
+      clearBoard: devClearBoard,
+      skipMulligan: devSkipMulligan,
+      forceVictory: devForceVictory
+    })
   });
 
   global.__SANGUO_ENGINE__ = global.Sanguo;
