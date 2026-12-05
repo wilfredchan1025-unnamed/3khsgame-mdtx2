@@ -1,35 +1,47 @@
-/* 《三國·謀定天下》— 暖炭玄墨 / 素箋宣紙 Unslop 統一設計系統 */
+/* 《三國·謀定天下》— 案几謀局・金石宣紙 雙主題設計系統 */
 
 :root {
-  --bg-deep: #12110f;
-  --bg-page: #161513;
-  --bg-panel: rgba(24, 22, 20, 0.92);
-  --bg-card: #1c1a18;
-  --bg-raised: #262421;
-  --bg-overlay: rgba(14, 13, 11, 0.80);
+  --bg-deep: #0f0e0c;
+  --bg-page: #151310;
+  --bg-panel: rgba(21, 19, 16, 0.86);
+  --bg-card: #1b1815;
+  --bg-card-top: #231f1b;
+  --bg-raised: #26221d;
+  --bg-tray: rgba(14, 12, 10, 0.72);
+  --bg-overlay: rgba(12, 11, 9, 0.82);
 
-  --border-hairline: rgba(239, 233, 222, 0.09);
-  --border-strong: rgba(239, 233, 222, 0.16);
+  --border-hairline: rgba(242, 236, 225, 0.10);
+  --border-strong: rgba(242, 236, 225, 0.18);
 
-  --text-primary: #efe9de;
-  --text-secondary: #aaa398;
-  --text-muted: #8a847a;
+  --text-primary: #f2ece1;
+  --text-secondary: #bbb3a5;
+  --text-muted: #938b7f;
 
-  --accent: #c9a24b;
-  --accent-hover: #d8b35e;
-  --accent-soft: rgba(201, 162, 75, 0.14);
-  --accent-border: rgba(201, 162, 75, 0.48);
-  --accent-fg: #161513;
+  --accent: #d2a952;
+  --accent-hover: #e2bc68;
+  --accent-soft: rgba(210, 169, 82, 0.14);
+  --accent-border: rgba(210, 169, 82, 0.50);
+  --accent-fg: #151310;
+  --cinnabar: #c84b3c;
 
-  --sem-pos: #4cc38a;
-  --sem-pos-soft: rgba(76, 195, 138, 0.14);
-  --sem-pos-border: rgba(76, 195, 138, 0.42);
-  --sem-neg: #d15344;
-  --sem-neg-soft: rgba(209, 83, 68, 0.16);
-  --sem-neg-border: rgba(209, 83, 68, 0.48);
-  --sem-armor: #7fa6bf;
-  --sem-armor-soft: rgba(127, 166, 191, 0.14);
-  --sem-armor-border: rgba(127, 166, 191, 0.40);
+  --sem-pos: #4fc68d;
+  --sem-pos-soft: rgba(79, 198, 141, 0.14);
+  --sem-pos-border: rgba(79, 198, 141, 0.44);
+  --sem-neg: #d85a4a;
+  --sem-neg-soft: rgba(216, 90, 74, 0.16);
+  --sem-neg-border: rgba(216, 90, 74, 0.48);
+  --sem-armor: #7fa8c4;
+  --sem-armor-soft: rgba(127, 168, 196, 0.14);
+  --sem-armor-border: rgba(127, 168, 196, 0.42);
+
+  --f-shu: #d06054;
+  --f-wei: #729cd4;
+  --f-wu: #5eb28a;
+  --f-qun: #b088bc;
+  --f-neu: #aaa398;
+
+  --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), 0 8px 18px rgba(0, 0, 0, 0.32);
+  --shell-shadow: inset 0 0 0 1px rgba(210, 169, 82, 0.13), 0 18px 44px rgba(0, 0, 0, 0.46);
 
   --r-xs: 4px;
   --r-sm: 6px;
@@ -41,35 +53,47 @@
 }
 
 body.theme-light {
-  --bg-deep: #ece4d6;
-  --bg-page: #f7f4ee;
-  --bg-panel: rgba(252, 249, 242, 0.94);
-  --bg-card: #fdfbf7;
-  --bg-raised: #efe9df;
-  --bg-overlay: rgba(31, 27, 22, 0.56);
+  --bg-deep: #e8dfd0;
+  --bg-page: #f5efe4;
+  --bg-panel: rgba(250, 245, 236, 0.90);
+  --bg-card: #fcf9f2;
+  --bg-card-top: #ffffff;
+  --bg-raised: #eee6d8;
+  --bg-tray: rgba(235, 226, 210, 0.74);
+  --bg-overlay: rgba(29, 25, 20, 0.54);
 
-  --border-hairline: rgba(31, 27, 22, 0.10);
-  --border-strong: rgba(31, 27, 22, 0.18);
+  --border-hairline: rgba(31, 26, 20, 0.11);
+  --border-strong: rgba(31, 26, 20, 0.20);
 
-  --text-primary: #1f1b16;
-  --text-secondary: #5e554a;
-  --text-muted: #7b7266;
+  --text-primary: #1d1914;
+  --text-secondary: #52493f;
+  --text-muted: #665d52;
 
-  --accent: #8a6116;
-  --accent-hover: #734f0f;
-  --accent-soft: rgba(138, 97, 22, 0.10);
-  --accent-border: rgba(138, 97, 22, 0.42);
-  --accent-fg: #fdfbf7;
+  --accent: #8b5f14;
+  --accent-hover: #714c0d;
+  --accent-soft: rgba(139, 95, 20, 0.11);
+  --accent-border: rgba(139, 95, 20, 0.44);
+  --accent-fg: #fcf9f2;
+  --cinnabar: #a62c21;
 
-  --sem-pos: #1c7c4e;
-  --sem-pos-soft: rgba(28, 124, 78, 0.11);
-  --sem-pos-border: rgba(28, 124, 78, 0.38);
-  --sem-neg: #a32e22;
-  --sem-neg-soft: rgba(163, 46, 34, 0.11);
-  --sem-neg-border: rgba(163, 46, 34, 0.40);
-  --sem-armor: #2d5c75;
-  --sem-armor-soft: rgba(45, 92, 117, 0.11);
-  --sem-armor-border: rgba(45, 92, 117, 0.36);
+  --sem-pos: #1a784b;
+  --sem-pos-soft: rgba(26, 120, 75, 0.11);
+  --sem-pos-border: rgba(26, 120, 75, 0.40);
+  --sem-neg: #a62c21;
+  --sem-neg-soft: rgba(166, 44, 33, 0.11);
+  --sem-neg-border: rgba(166, 44, 33, 0.42);
+  --sem-armor: #2b5a75;
+  --sem-armor-soft: rgba(43, 90, 117, 0.11);
+  --sem-armor-border: rgba(43, 90, 117, 0.38);
+
+  --f-shu: #a3382c;
+  --f-wei: #355a8c;
+  --f-wu: #27694b;
+  --f-qun: #6b4778;
+  --f-neu: #665d52;
+
+  --card-shadow: 0 1px 3px rgba(48, 36, 20, 0.14), 0 6px 14px rgba(48, 36, 20, 0.10);
+  --shell-shadow: inset 0 0 0 1px rgba(139, 95, 20, 0.14), 0 16px 38px rgba(48, 36, 20, 0.18);
 }
 
 * { box-sizing: border-box; }
@@ -77,6 +101,8 @@ body.theme-light {
 html {
   -webkit-text-size-adjust: 100%;
   touch-action: manipulation;
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
 }
 
 html, body {
@@ -89,6 +115,18 @@ html, body {
   min-height: 100vh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+body.theme-dark { color-scheme: dark; }
+body.theme-light { color-scheme: light; }
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+input, textarea {
+  caret-color: var(--accent);
 }
 
 .font-serif-tc {
@@ -133,8 +171,10 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible {
 
 /* ===== 底圖與主題切換 ===== */
 body.theme-dark {
-  background-color: #12110f;
-  background-image: linear-gradient(rgba(18, 17, 15, 0.42), rgba(18, 17, 15, 0.56)), url('../assets/lobby_dark.jpg');
+  background-color: #0f0e0c;
+  background-image:
+    radial-gradient(ellipse at 50% 44%, rgba(15, 14, 12, 0.56) 0%, rgba(15, 14, 12, 0.28) 65%, rgba(15, 14, 12, 0.58) 100%),
+    url('../assets/lobby_dark.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
@@ -142,8 +182,10 @@ body.theme-dark {
 }
 
 body.theme-light {
-  background-color: #ece4d6;
-  background-image: linear-gradient(rgba(247, 244, 238, 0.36), rgba(236, 228, 214, 0.48)), url('../assets/lobby_light.jpg');
+  background-color: #e8dfd0;
+  background-image:
+    radial-gradient(ellipse at 50% 44%, rgba(245, 239, 228, 0.42) 0%, rgba(232, 223, 208, 0.24) 65%, rgba(232, 223, 208, 0.52) 100%),
+    url('../assets/lobby_light.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
@@ -155,12 +197,15 @@ body.theme-light #app {
   background: transparent;
 }
 
-/* ===== 統一表面階層（Surface Hierarchy） ===== */
+/* ===== 統一表面階層（Surface Hierarchy & Brass Inlay） ===== */
 .ui-shell {
+  position: relative;
   background-color: var(--bg-panel);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-xl);
   color: var(--text-primary);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shell-shadow);
 }
 
 .ui-panel {
@@ -177,11 +222,15 @@ body.theme-light #app {
   color: var(--text-primary);
 }
 
+.ui-section-band {
+  border-top: 1px solid var(--border-hairline);
+}
+
 .ui-header {
   background-color: var(--bg-panel);
-  border-bottom: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-strong);
   color: var(--text-primary);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
 }
 
 .ui-divider {
@@ -194,11 +243,47 @@ body.theme-light #app {
 }
 
 .ui-modal-box {
+  position: relative;
   background-color: var(--bg-card);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-xl);
   color: var(--text-primary);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+  box-shadow: var(--shell-shadow);
+}
+
+/* 古典四角青銅/金石 L 形角紋 */
+.war-corners {
+  position: relative;
+}
+
+.war-corners::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  pointer-events: none;
+  z-index: 3;
+  border-radius: calc(var(--r-xl) - 5px);
+  background-image:
+    linear-gradient(var(--accent-border), var(--accent-border)),
+    linear-gradient(var(--accent-border), var(--accent-border)),
+    linear-gradient(var(--accent-border), var(--accent-border)),
+    linear-gradient(var(--accent-border), var(--accent-border)),
+    linear-gradient(var(--accent-border), var(--accent-border)),
+    linear-gradient(var(--accent-border), var(--accent-border)),
+    linear-gradient(var(--accent-border), var(--accent-border)),
+    linear-gradient(var(--accent-border), var(--accent-border));
+  background-repeat: no-repeat;
+  background-size:
+    14px 1.5px, 1.5px 14px,
+    14px 1.5px, 1.5px 14px,
+    14px 1.5px, 1.5px 14px,
+    14px 1.5px, 1.5px 14px;
+  background-position:
+    top left, top left,
+    top right, top right,
+    bottom left, bottom left,
+    bottom right, bottom right;
+  opacity: 0.72;
 }
 
 .ui-text-primary { color: var(--text-primary); }
@@ -225,12 +310,12 @@ body.theme-light #app {
   color: var(--text-primary);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui), color 140ms var(--ease-ui), transform 140ms var(--ease-ui);
+  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui), color 140ms var(--ease-ui), transform 140ms var(--ease-ui), box-shadow 140ms var(--ease-ui);
 }
 
 .ui-btn:hover:not(:disabled) {
   border-color: var(--accent-border);
-  background-color: var(--bg-card);
+  background-color: var(--bg-card-top);
 }
 
 .ui-btn:active:not(:disabled) {
@@ -250,30 +335,32 @@ body.theme-light #app {
 
 .ui-btn-lg {
   min-height: 44px;
-  padding: 0 20px;
+  padding: 0 22px;
   font-size: 14px;
   font-weight: 600;
 }
 
 .ui-btn-primary {
-  background-color: var(--accent);
+  background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
   border-color: var(--accent);
   color: var(--accent-fg);
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
 .ui-btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+  background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent-hover) 100%);
   border-color: var(--accent-hover);
   color: var(--accent-fg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.34);
 }
 
 .ui-btn-active {
   background-color: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--text-primary);
-  font-weight: 500;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--accent-soft);
 }
 
 .ui-btn-ghost {
@@ -319,24 +406,49 @@ body.theme-light #app {
   text-align: left;
   padding: 12px;
   border-radius: var(--r-lg);
-  background-color: var(--bg-card);
+  background: linear-gradient(180deg, var(--bg-card-top) 0%, var(--bg-card) 100%);
   border: 1px solid var(--border-hairline);
   color: var(--text-primary);
-  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui), transform 140ms var(--ease-ui);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui), transform 140ms var(--ease-ui), box-shadow 140ms var(--ease-ui);
 }
 
 .ui-pick-card:hover {
-  border-color: var(--border-strong);
-  background-color: var(--bg-raised);
+  border-color: var(--accent-border);
+  background: var(--bg-raised);
+  transform: translateY(-1px);
 }
 
 .ui-pick-card.is-selected {
-  background-color: var(--bg-raised);
+  background: var(--bg-raised);
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-border), 0 4px 14px rgba(0, 0, 0, 0.22);
 }
 
-/* ===== Signature：古典細框方印與勢力礦物色 ===== */
+.ui-pick-card[data-faction-card="SHU"].is-selected { border-color: var(--f-shu); box-shadow: inset 0 0 0 1px var(--f-shu), 0 4px 14px rgba(0, 0, 0, 0.28); }
+.ui-pick-card[data-faction-card="WEI"].is-selected { border-color: var(--f-wei); box-shadow: inset 0 0 0 1px var(--f-wei), 0 4px 14px rgba(0, 0, 0, 0.28); }
+.ui-pick-card[data-faction-card="WU"].is-selected  { border-color: var(--f-wu);  box-shadow: inset 0 0 0 1px var(--f-wu),  0 4px 14px rgba(0, 0, 0, 0.28); }
+.ui-pick-card[data-faction-card="QUN"].is-selected { border-color: var(--f-qun); box-shadow: inset 0 0 0 1px var(--f-qun), 0 4px 14px rgba(0, 0, 0, 0.28); }
+
+/* ===== Signature：古典金石方印與勢力礦物色 ===== */
+.lobby-brand-seal {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: 'Noto Serif TC', 'Songti TC', serif;
+  font-weight: 900;
+  font-size: 18px;
+  line-height: 1;
+  background-color: var(--cinnabar);
+  color: #fcf9f2;
+  border: 1px solid rgba(255, 232, 210, 0.35);
+  box-shadow: inset 0 0 0 1.5px rgba(20, 10, 8, 0.24), 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
 .seal-stamp {
   display: inline-flex;
   align-items: center;
@@ -370,6 +482,44 @@ body.theme-light #app {
   color: var(--sem-pos);
 }
 
+/* 費用圓章 / 鑄幣徽記 */
+.cost-medallion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 38px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 9999px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(180deg, rgba(210, 169, 82, 0.24) 0%, rgba(210, 169, 82, 0.10) 100%);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cost-medallion.is-discount {
+  background: var(--sem-pos-soft);
+  border-color: var(--sem-pos-border);
+  color: var(--sem-pos);
+}
+
+.cost-medallion.is-unaffordable {
+  background: var(--sem-neg-soft);
+  border-color: var(--sem-neg-border);
+  color: var(--sem-neg);
+}
+
+body.theme-light .cost-medallion {
+  background: linear-gradient(180deg, rgba(139, 95, 20, 0.18) 0%, rgba(139, 95, 20, 0.08) 100%);
+}
+
 .card-seal {
   width: 24px;
   height: 24px;
@@ -379,44 +529,49 @@ body.theme-light #app {
   justify-content: center;
   font-family: 'Noto Serif TC', 'Songti TC', serif;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   flex-shrink: 0;
   border: 1px solid var(--border-strong);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+body.theme-light .card-seal {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
 }
 
 .card-seal-lg {
-  width: 36px;
-  height: 36px;
-  font-size: 17px;
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
   border-radius: var(--r-sm);
 }
 
 /* 勢力礦物色（深墨 / 宣紙雙主題皆具清晰對比） */
 .faction-seal-SHU {
-  background-color: rgba(168, 56, 46, 0.22);
-  border-color: rgba(208, 96, 84, 0.45);
-  color: #f0b2a8;
+  background-color: rgba(168, 56, 46, 0.24);
+  border-color: rgba(208, 96, 84, 0.48);
+  color: #f3b8ae;
 }
 .faction-seal-WEI {
-  background-color: rgba(58, 96, 148, 0.22);
-  border-color: rgba(114, 156, 212, 0.45);
-  color: #b8d2f2;
+  background-color: rgba(58, 96, 148, 0.24);
+  border-color: rgba(114, 156, 212, 0.48);
+  color: #bdd6f5;
 }
 .faction-seal-WU {
-  background-color: rgba(46, 118, 86, 0.22);
-  border-color: rgba(94, 178, 138, 0.45);
-  color: #a8dfc4;
+  background-color: rgba(46, 118, 86, 0.24);
+  border-color: rgba(94, 178, 138, 0.48);
+  color: #aee3ca;
 }
 .faction-seal-QUN {
-  background-color: rgba(126, 86, 138, 0.22);
-  border-color: rgba(176, 136, 188, 0.45);
-  color: #dcc2e6;
+  background-color: rgba(126, 86, 138, 0.24);
+  border-color: rgba(176, 136, 188, 0.48);
+  color: #e0c7ea;
 }
 .faction-seal-NEU {
-  background-color: rgba(138, 132, 122, 0.18);
-  border-color: rgba(170, 163, 152, 0.35);
-  color: #d6d0c6;
+  background-color: rgba(138, 132, 122, 0.20);
+  border-color: rgba(170, 163, 152, 0.38);
+  color: #dcd6cc;
 }
 
 body.theme-light .faction-seal-SHU {
@@ -501,21 +656,22 @@ body.theme-light .faction-seal-NEU {
 
 /* ===== 戰場桌面與空位（透出實景圍棋羽扇桌布） ===== */
 .battle-ink-bg {
+  position: relative;
   background-size: cover;
   background-position: center;
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   border: 1px solid var(--border-strong);
-  box-shadow: inset 0 0 48px rgba(0, 0, 0, 0.36);
+  box-shadow: inset 0 0 0 1px rgba(210, 169, 82, 0.14), inset 0 0 56px rgba(0, 0, 0, 0.42), 0 14px 36px rgba(0, 0, 0, 0.38);
 }
 
 body.theme-dark:not([data-board-skin]) .battle-ink-bg,
 body.theme-dark[data-board-skin="default"] .battle-ink-bg {
-  background-image: url('../assets/board_dark.jpg');
+  background-image: linear-gradient(rgba(15, 14, 12, 0.18), rgba(15, 14, 12, 0.24)), url('../assets/board_dark.jpg');
 }
 body.theme-light:not([data-board-skin]) .battle-ink-bg,
 body.theme-light[data-board-skin="default"] .battle-ink-bg {
-  background-image: url('../assets/board_light.jpg');
-  box-shadow: inset 0 0 36px rgba(60, 42, 18, 0.14);
+  background-image: linear-gradient(rgba(245, 239, 228, 0.10), rgba(232, 223, 208, 0.16)), url('../assets/board_light.jpg');
+  box-shadow: inset 0 0 0 1px rgba(139, 95, 20, 0.18), inset 0 0 42px rgba(60, 42, 18, 0.16), 0 12px 30px rgba(48, 36, 20, 0.14);
 }
 
 body[data-board-skin="bamboo_desk"] .battle-ink-bg,
@@ -538,24 +694,26 @@ body[data-board-skin="luoyang_palace"] .battle-ink-bg,
 }
 
 .empty-slot-cell {
-  min-height: 120px;
+  min-height: 118px;
   border-radius: var(--r-lg);
-  border: 1px dashed rgba(239, 233, 222, 0.22);
-  background-color: rgba(18, 17, 15, 0.22);
-  color: rgba(239, 233, 222, 0.48);
+  border: 1px dashed rgba(242, 236, 225, 0.22);
+  background-color: rgba(15, 14, 12, 0.28);
+  color: rgba(242, 236, 225, 0.56);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 8px;
   text-align: center;
-  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui);
+  box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.24);
+  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui), transform 140ms var(--ease-ui);
 }
 
 body.theme-light .empty-slot-cell {
-  border-color: rgba(31, 27, 22, 0.22);
-  background-color: rgba(253, 251, 247, 0.28);
-  color: rgba(31, 27, 22, 0.56);
+  border-color: rgba(31, 26, 20, 0.24);
+  background-color: rgba(252, 249, 242, 0.38);
+  color: rgba(31, 26, 20, 0.62);
+  box-shadow: inset 0 1px 4px rgba(48, 36, 20, 0.08);
 }
 
 .slot-deployable {
@@ -563,54 +721,88 @@ body.theme-light .empty-slot-cell {
   border-color: var(--accent) !important;
   background-color: var(--accent-soft) !important;
   color: var(--text-primary) !important;
+  box-shadow: inset 0 0 0 1px var(--accent-border), 0 4px 12px rgba(0, 0, 0, 0.22) !important;
   cursor: pointer;
 }
 
-/* ===== 玩家狀態列 ===== */
+.slot-deployable:hover {
+  transform: translateY(-2px);
+}
+
+/* ===== 玩家狀態列、中央令條、底部手牌案台 ===== */
 .player-bar-surface {
   background-color: var(--bg-panel);
   border: 1px solid var(--border-hairline);
   border-radius: var(--r-lg);
   color: var(--text-primary);
-  transition: border-color 140ms var(--ease-ui), background-color 140ms var(--ease-ui);
+  backdrop-filter: blur(8px);
+  transition: border-color 140ms var(--ease-ui), background-color 140ms var(--ease-ui), box-shadow 140ms var(--ease-ui);
 }
 
 .player-bar-surface.is-active {
   border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-soft);
+}
+
+.battle-command-bar {
+  background-color: var(--bg-tray);
+  border-top: 1px solid var(--accent-border);
+  border-bottom: 1px solid var(--accent-border);
+  border-left: 1px solid var(--border-hairline);
+  border-right: 1px solid var(--border-hairline);
+  border-radius: var(--r-md);
+  color: var(--text-primary);
+  backdrop-filter: blur(8px);
+}
+
+.battle-hand-tray {
+  background-color: var(--bg-tray);
+  border: 1px solid var(--border-hairline);
+  border-top-color: var(--border-strong);
+  border-radius: var(--r-lg);
+  color: var(--text-primary);
+  backdrop-filter: blur(8px);
 }
 
 .hp-track {
-  width: 136px;
-  height: 8px;
+  position: relative;
+  width: 144px;
+  height: 10px;
   border-radius: var(--r-xs);
   background-color: var(--bg-deep);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-strong);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   overflow: hidden;
+}
+
+.hp-defense-notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--accent);
+  opacity: 0.85;
+  z-index: 2;
+  pointer-events: none;
 }
 
 .hp-fill-pos { background-color: var(--sem-pos); }
 .hp-fill-neg { background-color: var(--sem-neg); }
 
-/* ===== 戰場武將與手牌（實體紙牌質感，無霓虹光暈） ===== */
+/* ===== 戰場武將與手牌（實體紙牌質感） ===== */
 .ink-card-unit,
 .hand-card.ink-card-hand {
-  background-color: var(--bg-card);
+  background: linear-gradient(180deg, var(--bg-card-top) 0%, var(--bg-card) 100%);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.48),
-    0 4px 10px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transition: transform 160ms var(--ease-ui), border-color 140ms var(--ease-ui), box-shadow 160ms var(--ease-ui);
+  box-shadow: var(--card-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 160ms var(--ease-ui), border-color 140ms var(--ease-ui), box-shadow 160ms var(--ease-ui), opacity 140ms var(--ease-ui);
 }
 
 body.theme-light .ink-card-unit,
 body.theme-light .hand-card.ink-card-hand {
-  box-shadow:
-    0 1px 2px rgba(31, 27, 22, 0.14),
-    0 4px 10px rgba(31, 27, 22, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.70);
+  box-shadow: var(--card-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 .ink-card-unit:hover {
@@ -628,44 +820,108 @@ body.theme-light .hand-card.ink-card-hand {
   border-color: var(--accent);
   box-shadow:
     0 0 0 1.5px var(--accent),
-    0 10px 20px rgba(0, 0, 0, 0.36);
+    0 12px 24px rgba(0, 0, 0, 0.40);
   z-index: 25;
 }
 
+/* 全框區分武將與謀略（無單邊飾條） */
 .card-type-general {
-  border-top: 2px solid var(--accent);
+  border-color: var(--accent-border);
+  box-shadow: var(--card-shadow), inset 0 0 0 1px rgba(210, 169, 82, 0.14);
 }
 
 .card-type-tactic {
-  border-top: 2px solid var(--sem-armor);
+  border-color: var(--sem-armor-border);
+  box-shadow: var(--card-shadow), inset 0 0 0 1px rgba(127, 168, 196, 0.18);
 }
 
-/* 戰鬥標記（清晰框線，無無限脈衝） */
+/* 實戰數值徽章（攻 / 甲 / 血） */
+.unit-stat-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-top: 6px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: var(--r-xs);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-raised);
+}
+
+.stat-pill-atk {
+  color: var(--accent);
+  background-color: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.stat-pill-armor {
+  color: var(--sem-armor);
+  background-color: var(--sem-armor-soft);
+  border-color: var(--sem-armor-border);
+}
+
+.stat-pill-hp {
+  color: var(--sem-pos);
+  background-color: var(--sem-pos-soft);
+  border-color: var(--sem-pos-border);
+}
+
+.stat-pill-hp.is-damaged {
+  color: var(--sem-neg);
+  background-color: var(--sem-neg-soft);
+  border-color: var(--sem-neg-border);
+}
+
+/* 戰鬥標記（清晰框線與層次） */
 .attack-ready {
   border-color: var(--sem-pos) !important;
-  box-shadow: 0 0 0 1px var(--sem-pos) !important;
+  box-shadow: 0 0 0 1px var(--sem-pos), 0 6px 16px rgba(0, 0, 0, 0.34) !important;
 }
 
 .unit-selected-attacker {
+  transform: translateY(-4px);
   border-color: var(--accent) !important;
-  box-shadow: 0 0 0 1.5px var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent), 0 10px 22px rgba(0, 0, 0, 0.42) !important;
+  z-index: 12;
 }
 
 .target-valid {
   border-color: var(--sem-neg) !important;
-  box-shadow: 0 0 0 2px var(--sem-neg) !important;
+  box-shadow: 0 0 0 2px var(--sem-neg), inset 0 0 0 1px var(--sem-neg-soft), 0 6px 18px rgba(0, 0, 0, 0.36) !important;
   cursor: pointer;
 }
 
 .unit-has-guard {
   border-color: var(--sem-armor-border) !important;
+  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--sem-armor-soft);
+}
+
+.unit-prep {
+  opacity: 0.88;
+}
+
+.unit-spent {
+  opacity: 0.90;
 }
 
 .tutorial-spotlight {
   position: relative;
   z-index: 35 !important;
   border-color: var(--accent) !important;
-  box-shadow: 0 0 0 2px var(--accent), 0 0 0 4px var(--accent-soft) !important;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px var(--accent-soft) !important;
 }
 
 .tutorial-coach-bar {
@@ -673,6 +929,7 @@ body.theme-light .hand-card.ink-card-hand {
   border: 1px solid var(--accent-border);
   border-radius: var(--r-lg);
   color: var(--text-primary);
+  backdrop-filter: blur(8px);
 }
 
 /* 浮動傷害數字 */
@@ -687,9 +944,67 @@ body.theme-light .hand-card.ink-card-hand {
   top: 28%;
   pointer-events: none;
   z-index: 40;
-  font-weight: 600;
+  font-weight: 700;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
   animation: floatUp 0.9s var(--ease-ui) forwards;
+}
+
+/* ===== 北伐行軍進度條與組牌費用曲線 ===== */
+.campaign-trail {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.campaign-node {
+  position: relative;
+  min-width: 98px;
+  flex: 1 0 0;
+  padding: 10px 8px;
+  border-radius: var(--r-md);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  text-align: center;
+  transition: border-color 140ms var(--ease-ui);
+}
+
+.campaign-node.is-cleared {
+  border-color: var(--sem-pos-border);
+  background-color: var(--sem-pos-soft);
+}
+
+.campaign-node.is-current {
+  border-color: var(--accent);
+  background-color: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.deck-curve-bars {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  height: 54px;
+}
+
+.deck-curve-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 3px;
+}
+
+.deck-curve-bar {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 3px 3px 1px 1px;
+  background-color: var(--accent);
+  opacity: 0.88;
+  transition: height 180ms var(--ease-ui);
 }
 
 /* ===== 卡背、牌庫疊與棄牌疊（對應 assets） ===== */
@@ -1011,25 +1326,38 @@ body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
 @media (hover: none) {
   .hand-card.ink-card-hand:hover { transform: none; }
   .hand-card.ink-card-hand.selected:hover { transform: translateY(-6px); }
+  .ui-pick-card:hover { transform: none; }
+  .ink-card-unit:hover { transform: none; }
 }
 
 @media (max-width: 640px) {
   body {
     min-height: 100dvh;
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 48px);
+  }
+
+  .war-corners::before {
+    inset: 5px;
+    background-size:
+      10px 1.5px, 1.5px 10px,
+      10px 1.5px, 1.5px 10px,
+      10px 1.5px, 1.5px 10px,
+      10px 1.5px, 1.5px 10px;
   }
 
   .mobile-header-tools {
     width: 100%;
-    flex-wrap: nowrap !important;
-    overflow-x: auto;
-    padding-bottom: 2px;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    overflow-x: visible;
+    padding-bottom: 0;
   }
 
   .mobile-header-tools button {
     flex-shrink: 0;
-    min-height: 36px;
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 11px;
   }
 
   .board-row-scroll {
@@ -1039,17 +1367,45 @@ body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
   }
 
   .board-grid-5 {
-    min-width: 344px;
-    gap: 4px !important;
+    min-width: 520px;
+    gap: 6px !important;
   }
 
   .ink-card-unit {
     padding: 6px !important;
-    min-height: 104px !important;
+    min-height: 108px !important;
+  }
+
+  .ink-card-unit .unit-faction-pill {
+    display: none;
+  }
+
+  .ink-card-unit .card-seal {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+
+  .ink-card-unit .unit-stat-bar {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+
+  .hp-track {
+    width: 108px;
+  }
+
+  .mobile-hp-text {
+    white-space: nowrap;
+  }
+
+  .stat-pill {
+    padding: 1px 4px;
+    font-size: 11px;
   }
 
   .empty-slot-cell {
-    min-height: 104px !important;
+    min-height: 108px !important;
     padding: 4px !important;
   }
 
@@ -1057,12 +1413,12 @@ body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
     gap: 8px !important;
-    padding: 12px 4px 8px !important;
+    padding: 10px 4px 8px !important;
   }
 
   .mobile-hand-strip > .hand-card {
     scroll-snap-align: start;
-    width: 128px !important;
+    width: 134px !important;
     padding: 8px !important;
   }
 
@@ -1073,5 +1429,13 @@ body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
   .mobile-modal-box {
     max-height: 92dvh !important;
     margin-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

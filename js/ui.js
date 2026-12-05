@@ -403,108 +403,7 @@
   }
 
   function ensureFxStyles() {
-    if (!document.getElementById('sanguo-v21-fx')) {
-      const style = document.createElement('style');
-      style.id = 'sanguo-v21-fx';
-      style.textContent = `
-        @keyframes sgLungeUp {
-          0% { transform: translateY(0); }
-          38% { transform: translateY(-20px); }
-          100% { transform: translateY(0); }
-        }
-        @keyframes sgLungeDown {
-          0% { transform: translateY(0); }
-          38% { transform: translateY(20px); }
-          100% { transform: translateY(0); }
-        }
-        @keyframes sgHitShake {
-          0%, 100% { transform: translateX(0); }
-          20% { transform: translateX(-6px); }
-          45% { transform: translateX(6px); }
-          70% { transform: translateX(-4px); }
-          88% { transform: translateX(3px); }
-        }
-        @keyframes sgDeathBurst {
-          0% { opacity: 0.96; transform: scale(1); }
-          40% { opacity: 0.85; filter: grayscale(0.7); }
-          100% { opacity: 0; transform: scale(0.84) translateY(8px); filter: grayscale(1); }
-        }
-        @keyframes sgKillPulse {
-          0% { box-shadow: 0 0 0 0 rgba(201, 162, 75, 0.7); }
-          50% { box-shadow: 0 0 0 4px rgba(201, 162, 75, 0.35); }
-          100% { box-shadow: 0 0 0 0 rgba(201, 162, 75, 0); }
-        }
-        @keyframes sgTacticBanner {
-          0% { opacity: 0; transform: translate(-50%, -46%); }
-          16% { opacity: 1; transform: translate(-50%, -50%); }
-          82% { opacity: 1; transform: translate(-50%, -50%); }
-          100% { opacity: 0; transform: translate(-50%, -54%); }
-        }
-        @keyframes sgTacticTargetFlash {
-          0% { box-shadow: 0 0 0 0 rgba(127, 166, 191, 0.85); }
-          50% { box-shadow: 0 0 0 4px rgba(127, 166, 191, 0.35); }
-          100% { box-shadow: 0 0 0 0 rgba(127, 166, 191, 0); }
-        }
-        .anim-lunge-up { animation: sgLungeUp 380ms cubic-bezier(0.22, 1, 0.36, 1); z-index: 20; }
-        .anim-lunge-down { animation: sgLungeDown 380ms cubic-bezier(0.22, 1, 0.36, 1); z-index: 20; }
-        .anim-hit-shake { animation: sgHitShake 360ms ease-out; }
-        .anim-death-ghost { animation: sgDeathBurst 540ms ease-out forwards; pointer-events: none; }
-        .anim-kill-pulse { animation: sgKillPulse 520ms ease-out; }
-        .anim-tactic-target { animation: sgTacticTargetFlash 560ms ease-out; }
-
-        @keyframes sgFlameFlicker {
-          0%, 100% { opacity: 0.72; }
-          50% { opacity: 0.92; }
-        }
-        @keyframes sgSlashDraw {
-          0% { opacity: 0; transform: scale(0.6); }
-          25% { opacity: 1; transform: scale(1.06); }
-          100% { opacity: 0; transform: scale(1.12); }
-        }
-        @keyframes sgBurnBurst {
-          0% { box-shadow: 0 0 0 2px rgba(217, 119, 54, 0.85); }
-          100% { box-shadow: 0 0 0 0 rgba(217, 119, 54, 0); }
-        }
-        @keyframes sgShieldBreak {
-          0% { box-shadow: 0 0 0 2px rgba(127, 166, 191, 0.85); }
-          100% { box-shadow: 0 0 0 0 rgba(127, 166, 191, 0); }
-        }
-        @keyframes sgHealGlow {
-          0% { box-shadow: 0 0 0 2px rgba(76, 195, 138, 0.85); }
-          100% { box-shadow: 0 0 0 0 rgba(76, 195, 138, 0); }
-        }
-        @keyframes sgSkillPop {
-          0% { opacity: 0; transform: translate(-50%, -10px); }
-          16% { opacity: 1; transform: translate(-50%, 0); }
-          84% { opacity: 1; transform: translate(-50%, 0); }
-          100% { opacity: 0; transform: translate(-50%, -8px); }
-        }
-        .burn-aura-card { border-color: var(--vfx-fire) !important; box-shadow: inset 0 -10px 16px -8px rgba(217, 119, 54, 0.45) !important; }
-        .poison-aura-card { border-color: var(--sem-pos-border) !important; box-shadow: inset 0 -10px 16px -8px rgba(76, 195, 138, 0.35) !important; }
-        .flame-overlay { animation: sgFlameFlicker 1.2s ease-in-out infinite; pointer-events: none; }
-        .slash-fx-overlay { animation: sgSlashDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards; pointer-events: none; }
-        .anim-burn-burst { animation: sgBurnBurst 520ms ease-out; }
-        .anim-shield-break { animation: sgShieldBreak 460ms ease-out; }
-        .anim-heal-glow { animation: sgHealGlow 520ms ease-out; }
-        .skill-showcase-banner {
-          position: fixed;
-          top: 64px;
-          left: 50%;
-          z-index: 65;
-          pointer-events: none;
-          animation: sgSkillPop 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-        .tactic-showcase-card {
-          position: fixed;
-          top: 48%;
-          left: 50%;
-          z-index: 70;
-          pointer-events: none;
-          animation: sgTacticBanner 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-      `;
-      document.head.appendChild(style);
-    }
+    // Combat VFX & banner styles are consolidated in css/vfx.css
   }
 
   function mountShowcaseBanner(rootId, className, innerHtml, durationMs) {
@@ -527,23 +426,23 @@
     const isMine = evt.owner === getViewingPlayerIdx();
     const c = evt.card;
     const f = FACTIONS[c.faction] || FACTIONS.NEU;
-    const cls = `tactic-showcase-card w-[290px] sm:w-[340px] ui-modal-box p-4 ${isMine ? 'border-[var(--accent)]' : 'border-[var(--sem-neg)]'}`;
+    const cls = `tactic-showcase-card w-[290px] sm:w-[340px] ui-modal-box war-corners p-4 ${isMine ? 'border-[var(--accent)]' : 'border-[var(--sem-neg)]'}`;
     const html = `
-      <div class="flex items-center justify-between gap-2 mb-2">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
         <span class="seal-stamp ${isMine ? 'seal-accent' : 'seal-danger'}">
           ${isMine ? '我方施放謀略' : '敵軍施放謀略'}・${escapeHtml(evt.ownerName)}
         </span>
-        <span class="seal-stamp num">${c.cost} 糧</span>
+        <span class="cost-medallion">${c.cost} 糧</span>
       </div>
       <div class="flex items-start gap-3">
         ${renderCardSeal(c, 'lg')}
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <span class="font-serif-tc text-base font-semibold ui-text-primary truncate">${escapeHtml(c.name)}</span>
+            <span class="font-serif-tc text-base font-bold ui-text-primary truncate">${escapeHtml(c.name)}</span>
             <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
           </div>
           <p class="text-xs ui-text-secondary mt-1 leading-relaxed">${escapeHtml(c.text)}</p>
-          ${c.flavor ? `<p class="text-[11px] ui-text-muted mt-1">${escapeHtml(c.flavor)}</p>` : ''}
+          ${c.flavor ? `<p class="text-[11px] ui-text-muted mt-1 font-serif-tc">${escapeHtml(c.flavor)}</p>` : ''}
         </div>
       </div>
     `;
@@ -553,13 +452,13 @@
   function showSkillShowcase(evt) {
     const isMine = evt.owner === getViewingPlayerIdx();
     const f = FACTIONS[evt.faction] || FACTIONS.NEU;
-    const cls = `skill-showcase-banner flex items-center gap-3 px-4 py-2.5 ui-modal-box max-w-[92vw] ${isMine ? 'border-[var(--accent-border)]' : 'border-[var(--sem-neg-border)]'}`;
+    const cls = `skill-showcase-banner war-corners flex items-center gap-3 px-4 py-2.5 ui-modal-box max-w-[92vw] ${isMine ? 'border-[var(--accent-border)]' : 'border-[var(--sem-neg-border)]'}`;
     const glyph = (evt.unitName || '技').charAt(0);
     const html = `
       <span class="card-seal ${f.badgeBg}">${escapeHtml(glyph)}</span>
       <div class="min-w-0">
         <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="font-serif-tc font-semibold text-sm ui-text-primary">${escapeHtml(evt.unitName)}・${escapeHtml(evt.skillName)}</span>
+          <span class="font-serif-tc font-bold text-sm ui-text-primary">${escapeHtml(evt.unitName)}・${escapeHtml(evt.skillName)}</span>
           <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
         </div>
         <div class="text-xs ui-text-secondary mt-0.5">${escapeHtml(evt.desc)}</div>
@@ -1334,11 +1233,14 @@
     if (!root) return;
     root.innerHTML = `
       <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
-        <div class="ui-modal-box max-w-lg w-full overflow-hidden">
+        <div class="ui-modal-box war-corners max-w-lg w-full overflow-hidden">
           <div class="px-6 py-5 border-b ui-divider text-center">
-            <span class="seal-stamp seal-accent mb-2">新手演武場</span>
-            <h2 class="font-serif-tc text-2xl font-semibold ui-text-primary">三國・謀定天下</h2>
-            <p class="text-xs sm:text-sm ui-text-secondary mt-1.5 leading-relaxed">
+            <div class="inline-flex items-center justify-center gap-2.5">
+              <span class="lobby-brand-seal">謀</span>
+              <h2 class="font-serif-tc text-2xl font-bold ui-text-primary">三國・謀定天下</h2>
+              <span class="seal-stamp seal-accent">新手演武</span>
+            </div>
+            <p class="text-xs sm:text-sm ui-text-secondary mt-2 leading-relaxed">
               初次踏入三國戰場，可用兩分鐘互動實戰學會部署排陣、相鄰護衛、糧倉施計與斬殺取勝。
             </p>
           </div>
@@ -1694,14 +1596,14 @@
             ${allCards.map(c => {
               const f = FACTIONS[c.faction] || FACTIONS.NEU;
               return `
-                <div class="ui-panel p-3.5 flex flex-col justify-between gap-2">
+                <div class="ui-panel ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} p-3.5 flex flex-col justify-between gap-2">
                   <div>
                     <div class="flex items-center justify-between gap-2">
                       <div class="flex items-center gap-2 min-w-0">
                         ${renderCardSeal(c)}
                         <div class="min-w-0">
                           <div class="flex items-center gap-1.5">
-                            <span class="hand-card-name font-serif-tc font-semibold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
+                            <span class="hand-card-name font-serif-tc font-bold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
                             ${c.token ? `<span class="seal-stamp">衍生</span>` : ''}
                           </div>
                           <div class="flex items-center gap-1.5 mt-0.5">
@@ -1710,19 +1612,19 @@
                           </div>
                         </div>
                       </div>
-                      <span class="seal-stamp seal-accent num shrink-0">${c.cost} 糧</span>
+                      <span class="cost-medallion shrink-0">${c.cost} 糧</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5 mt-2">
                       ${c.type === 'GENERAL' ? `
-                        <span class="seal-stamp num">${uiIcon('swords', 'ui-ico ui-ico-sm mr-1')} ${c.atk}</span>
-                        <span class="seal-stamp num">${uiIcon('heart', 'ui-ico ui-ico-sm mr-1')} ${c.hp}</span>
-                        ${c.armor ? `<span class="seal-stamp num">${uiIcon('shield', 'ui-ico ui-ico-sm mr-1')} ${c.armor}</span>` : ''}
+                        <span class="stat-pill stat-pill-atk">${uiIcon('swords', 'w-3 h-3')}${c.atk}</span>
+                        <span class="stat-pill stat-pill-hp">${uiIcon('heart', 'w-3 h-3')}${c.hp}</span>
+                        ${c.armor ? `<span class="stat-pill stat-pill-armor">${uiIcon('shield', 'w-3 h-3')}${c.armor}</span>` : ''}
                       ` : ''}
                       ${c.campaignModLabel ? `<span class="seal-stamp seal-accent">${escapeHtml(c.campaignModLabel)}</span>` : ''}
                       ${(c.keywords || []).map(keywordBadgeHtml).join('')}
                     </div>
                     <p class="text-xs ui-text-secondary mt-2 leading-relaxed">${escapeHtml(c.text)}</p>
-                    ${c.type === 'TACTIC' && c.flavor ? `<p class="text-[11px] ui-text-muted mt-1">${escapeHtml(c.flavor)}</p>` : ''}
+                    ${c.type === 'TACTIC' && c.flavor ? `<p class="font-serif-tc text-[11px] ui-text-muted mt-1.5 pt-1 border-t ui-divider">${escapeHtml(c.flavor)}</p>` : ''}
                   </div>
                 </div>
               `;
@@ -1767,15 +1669,15 @@
     if (!root) return;
     root.innerHTML = `
       <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4" data-close-backdrop="1">
-        <div class="ui-modal-box max-w-md w-full p-5 space-y-4">
+        <div class="ui-modal-box war-corners max-w-md w-full p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               ${renderCardSeal({ ...def, ...cardOrUnit }, 'lg')}
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="font-serif-tc text-xl font-semibold ui-text-primary">${escapeHtml(def.name || cardOrUnit.name)}</h3>
+                  <h3 class="font-serif-tc text-xl font-bold ui-text-primary">${escapeHtml(def.name || cardOrUnit.name)}</h3>
                   <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
-                  <span class="seal-stamp seal-accent num">${costVal} 糧</span>
+                  <span class="cost-medallion">${costVal} 糧</span>
                 </div>
                 <div class="text-xs ui-text-muted mt-0.5">${def.type === 'GENERAL' ? '武將牌' : '謀略牌'}${def.skillName ? `・【${escapeHtml(def.skillName)}】` : ''}${ownerLabel ? `・${escapeHtml(ownerLabel)}` : ''}</div>
               </div>
@@ -1785,9 +1687,9 @@
 
           ${def.type === 'GENERAL' ? `
             <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="ui-panel-soft p-2.5"><div class="text-[11px] ui-text-muted">攻擊力</div><div class="text-base font-semibold ui-text-accent num mt-0.5">${atkVal}</div></div>
-              <div class="ui-panel-soft p-2.5"><div class="text-[11px] ui-text-muted">生命值</div><div class="text-base font-semibold ui-text-pos num mt-0.5">${hpText}</div></div>
-              <div class="ui-panel-soft p-2.5"><div class="text-[11px] ui-text-muted">護甲</div><div class="text-base font-semibold text-[var(--sem-armor)] num mt-0.5">${armorVal}</div></div>
+              <div class="ui-panel-soft p-2.5 flex flex-col items-center gap-1"><div class="text-[11px] ui-text-muted">攻擊力</div><div class="stat-pill stat-pill-atk text-sm">${uiIcon('swords', 'w-3.5 h-3.5')}${atkVal}</div></div>
+              <div class="ui-panel-soft p-2.5 flex flex-col items-center gap-1"><div class="text-[11px] ui-text-muted">生命值</div><div class="stat-pill stat-pill-hp text-sm">${uiIcon('heart', 'w-3.5 h-3.5')}${hpText}</div></div>
+              <div class="ui-panel-soft p-2.5 flex flex-col items-center gap-1"><div class="text-[11px] ui-text-muted">護甲</div><div class="stat-pill stat-pill-armor text-sm">${uiIcon('shield', 'w-3.5 h-3.5')}${armorVal}</div></div>
             </div>
           ` : ''}
 
@@ -1796,9 +1698,9 @@
           <div class="ui-panel-soft p-3.5 text-sm ui-text-primary leading-relaxed">
             ${escapeHtml(displayText)}
           </div>
-          ${def.flavor ? `<p class="text-xs ui-text-muted px-1">${escapeHtml(def.flavor)}</p>` : ''}
+          ${def.flavor ? `<p class="font-serif-tc text-xs ui-text-muted px-2 py-1.5 border-y ui-divider">${escapeHtml(def.flavor)}</p>` : ''}
           ${effectsHtml}
-          <div class="pt-2 border-t ui-divider flex justify-end">
+          <div class="pt-1 flex justify-end">
             <button type="button" data-close-modal="1" class="ui-btn ui-btn-sm">關閉</button>
           </div>
         </div>
@@ -1854,7 +1756,7 @@
           <div class="ui-panel p-4 space-y-2">
             <div class="font-medium ui-text-primary">目前以「離線本地模式」運行</div>
             <p class="text-xs leading-relaxed">尚未偵測到後端伺服器連線，銅錢與外觀目前儲存在本機瀏覽器並受前端數位簽章保護。</p>
-            <p class="text-xs leading-relaxed ui-text-muted">若要啟用伺服器權威錢包、帳號雲端同步與交易流水帳，請於專案目錄執行 <code class="px-1.5 py-0.5 rounded bg-black/30">npm start</code> 後開啟 <code class="px-1.5 py-0.5 rounded bg-black/30">http://localhost:3000</code>。</p>
+            <p class="text-xs leading-relaxed ui-text-muted">若要啟用伺服器權威錢包、帳號雲端同步與交易流水帳，請於專案目錄執行 <code class="px-1.5 py-0.5 rounded bg-[var(--bg-raised)] border border-[var(--border-hairline)] ui-text-primary num">npm start</code> 後開啟 <code class="px-1.5 py-0.5 rounded bg-[var(--bg-raised)] border border-[var(--border-hairline)] ui-text-primary num">http://localhost:3000</code>。</p>
           </div>
         </div>
       `;
@@ -1868,14 +1770,14 @@
           </div>
           <form id="account-auth-form" data-auth-mode="${isReg ? 'REGISTER' : 'LOGIN'}" class="space-y-3">
             <div>
-              <label class="block text-xs ui-text-secondary mb-1">帳號名稱（2–20 字元，中英文／數字／底線）</label>
-              <input id="account-username-input" type="text" required minlength="2" maxlength="20" autocomplete="username" placeholder="請輸入帳號名稱" class="w-full px-3 py-2 rounded-lg bg-[var(--bg-deep)] border border-[var(--border-hairline)] text-sm ui-text-primary focus:outline-none focus:border-[var(--accent)]" />
+              <label for="account-username-input" class="block text-xs ui-text-secondary mb-1">帳號名稱（2–20 字元，中英文／數字／底線）</label>
+              <input id="account-username-input" type="text" required minlength="2" maxlength="20" autocomplete="username" placeholder="請輸入帳號名稱" class="ui-input w-full" />
             </div>
             <div>
-              <label class="block text-xs ui-text-secondary mb-1">密碼（至少 6 個字元）</label>
-              <input id="account-password-input" type="password" required minlength="6" maxlength="64" autocomplete="${isReg ? 'new-password' : 'current-password'}" placeholder="請輸入密碼" class="w-full px-3 py-2 rounded-lg bg-[var(--bg-deep)] border border-[var(--border-hairline)] text-sm ui-text-primary focus:outline-none focus:border-[var(--accent)]" />
+              <label for="account-password-input" class="block text-xs ui-text-secondary mb-1">密碼（至少 6 個字元）</label>
+              <input id="account-password-input" type="password" required minlength="6" maxlength="64" autocomplete="${isReg ? 'new-password' : 'current-password'}" placeholder="請輸入密碼" class="ui-input w-full" />
             </div>
-            ${UI.accountError ? `<div class="text-xs text-rose-400 bg-rose-950/30 border border-rose-500/30 rounded-lg px-3 py-2">${escapeHtml(UI.accountError)}</div>` : ''}
+            ${UI.accountError ? `<div class="text-xs ui-text-neg bg-[var(--sem-neg-soft)] border border-[var(--sem-neg-border)] rounded-lg px-3 py-2">${escapeHtml(UI.accountError)}</div>` : ''}
             <button type="submit" ${UI.accountBusy ? 'disabled' : ''} class="w-full ui-btn ui-btn-primary py-2.5">
               ${UI.accountBusy ? '處理中…' : (isReg ? '建立帳號並啟用雲端錢包' : '登入雲端帳號')}
             </button>
@@ -1910,10 +1812,10 @@
             <form id="account-upgrade-form" class="ui-panel-soft p-4 space-y-2.5 border border-[var(--accent-border)]">
               <div class="text-xs font-medium ui-text-accent">綁定正式帳密（完整保留目前 ${coins} 銅錢與已解鎖外觀）</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input id="upgrade-username-input" type="text" required minlength="2" maxlength="20" placeholder="設定新帳號名稱" class="px-3 py-1.5 rounded-lg bg-[var(--bg-deep)] border border-[var(--border-hairline)] text-xs ui-text-primary focus:outline-none focus:border-[var(--accent)]" />
-                <input id="upgrade-password-input" type="password" required minlength="6" maxlength="64" placeholder="設定密碼（至少 6 碼）" class="px-3 py-1.5 rounded-lg bg-[var(--bg-deep)] border border-[var(--border-hairline)] text-xs ui-text-primary focus:outline-none focus:border-[var(--accent)]" />
+                <input id="upgrade-username-input" type="text" required minlength="2" maxlength="20" placeholder="設定新帳號名稱" class="ui-input w-full text-xs" />
+                <input id="upgrade-password-input" type="password" required minlength="6" maxlength="64" placeholder="設定密碼（至少 6 碼）" class="ui-input w-full text-xs" />
               </div>
-              ${UI.accountError ? `<div class="text-xs text-rose-400">${escapeHtml(UI.accountError)}</div>` : ''}
+              ${UI.accountError ? `<div class="text-xs ui-text-neg">${escapeHtml(UI.accountError)}</div>` : ''}
               <button type="submit" ${UI.accountBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">升級為正式帳號</button>
             </form>
           ` : ''}
@@ -1996,35 +1898,42 @@
           </div>
 
           <div class="flex-1 min-h-0 overflow-y-auto">
-            <div class="px-4 py-2 sm:px-5 sm:py-2.5 bg-[var(--accent-soft)] border-b ui-divider flex items-center justify-between gap-2.5">
-              <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 text-xs">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="seal-stamp seal-accent">限定贈禮</span>
-                  <span class="font-medium ui-text-primary">全服一次性軍餉福利</span>
+            ${(!canClaimOneTimeBonus && !canClaimBonus) ? `
+              <div class="px-4 py-2 sm:px-5 bg-[var(--bg-raised)] border-b ui-divider flex flex-wrap items-center justify-between gap-2 text-xs ui-text-secondary">
+                <span>軍餉福利：全服一次性贈禮與今日軍餉皆已領取</span>
+                <span class="seal-stamp seal-pos">明日重置每日軍餉</span>
+              </div>
+            ` : `
+              ${canClaimOneTimeBonus ? `
+                <div class="px-4 py-2 sm:px-5 sm:py-2.5 bg-[var(--accent-soft)] border-b ui-divider flex items-center justify-between gap-2.5">
+                  <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 text-xs">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="seal-stamp seal-accent">限定贈禮</span>
+                      <span class="font-medium ui-text-primary">全服一次性軍餉福利</span>
+                    </div>
+                    <span class="ui-text-secondary">每位玩家可免費領取一次 <span class="font-semibold ui-text-accent num">+${oneTimeBonusAmt}</span> 銅錢</span>
+                  </div>
+                  <div class="shrink-0">
+                    <button type="button" data-action="claim-one-time-bonus" ${UI.oneTimeBonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${UI.oneTimeBonusBusy ? '領取中…' : `免費領取 +${oneTimeBonusAmt}<span class="hidden sm:inline"> 銅錢</span>`}</button>
+                  </div>
                 </div>
-                <span class="ui-text-secondary">每位玩家可免費領取一次 <span class="font-semibold ui-text-accent num">+${oneTimeBonusAmt}</span> 銅錢</span>
-              </div>
-              <div class="shrink-0">
-                ${canClaimOneTimeBonus
-                  ? `<button type="button" data-action="claim-one-time-bonus" ${UI.oneTimeBonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${UI.oneTimeBonusBusy ? '領取中…' : `免費領取 +${oneTimeBonusAmt}<span class="hidden sm:inline"> 銅錢</span>`}</button>`
-                  : '<span class="seal-stamp">已領取<span class="hidden sm:inline">（限領一次）</span></span>'}
-              </div>
-            </div>
+              ` : ''}
 
-            <div class="px-4 py-2 sm:px-5 sm:py-2.5 bg-[var(--sem-pos-soft)] border-b ui-divider flex items-center justify-between gap-2.5">
-              <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 text-xs">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="seal-stamp seal-pos">每日福利</span>
-                  <span class="font-medium ui-text-primary">每日免費軍餉</span>
+              ${canClaimBonus ? `
+                <div class="px-4 py-2 sm:px-5 sm:py-2.5 bg-[var(--sem-pos-soft)] border-b ui-divider flex items-center justify-between gap-2.5">
+                  <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 text-xs">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="seal-stamp seal-pos">每日福利</span>
+                      <span class="font-medium ui-text-primary">每日免費軍餉</span>
+                    </div>
+                    <span class="ui-text-secondary">全體玩家每日可免費領取 <span class="font-semibold ui-text-accent num">+${bonusAmt}</span> 銅錢</span>
+                  </div>
+                  <div class="shrink-0">
+                    <button type="button" data-action="claim-daily-bonus" ${UI.bonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${UI.bonusBusy ? '領取中…' : `免費領取 +${bonusAmt}<span class="hidden sm:inline"> 銅錢</span>`}</button>
+                  </div>
                 </div>
-                <span class="ui-text-secondary">全體玩家每日可免費領取 <span class="font-semibold ui-text-accent num">+${bonusAmt}</span> 銅錢</span>
-              </div>
-              <div class="shrink-0">
-                ${canClaimBonus
-                  ? `<button type="button" data-action="claim-daily-bonus" ${UI.bonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${UI.bonusBusy ? '領取中…' : `免費領取 +${bonusAmt}<span class="hidden sm:inline"> 銅錢</span>`}</button>`
-                  : '<span class="seal-stamp">今日已領取<span class="hidden sm:inline">（明日重置）</span></span>'}
-              </div>
-            </div>
+              ` : ''}
+            `}
 
             ${deal ? `
               <div class="px-4 py-2 sm:px-5 sm:py-2.5 bg-[var(--accent-soft)] border-b ui-divider flex items-center justify-between gap-2.5">
@@ -2056,14 +1965,16 @@
                 const equipped = Shop.isEquipped(prof, it);
                 const price = Shop.getItemPrice(prof, it);
                 const isDeal = deal && deal.item.id === it.id;
+                const rarityCls = it.rarity === 'LEGENDARY' ? 'seal-accent' : it.rarity === 'EPIC' ? 'seal-danger' : it.rarity === 'RARE' ? 'seal-pos' : '';
+                const previewGlyph = it.category === 'TITLE' ? '印' : it.category === 'UNIT_FRAME' ? '將' : '';
                 return `
-                  <div class="ui-panel p-3.5 flex flex-col justify-between gap-3">
+                  <div class="ui-panel p-3.5 flex flex-col justify-between gap-3 transition-transform duration-150 hover:-translate-y-0.5 ${equipped ? 'border-[var(--accent-border)]' : ''}">
                     <div class="flex gap-3 items-start">
-                      <div class="w-12 h-16 rounded-md border shrink-0 flex items-center justify-center text-base font-serif-tc ${it.previewClass}">印</div>
+                      <div class="w-14 h-20 rounded-md border border-[var(--border-strong)] shrink-0 flex items-center justify-center text-lg font-serif-tc font-bold shadow-sm ${it.previewClass}">${previewGlyph}</div>
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5 flex-wrap">
                           <span class="font-medium text-sm ui-text-primary truncate">${escapeHtml(it.name)}</span>
-                          <span class="seal-stamp">${SHOP_RARITY_LABELS[it.rarity] || it.rarity}</span>
+                          <span class="seal-stamp ${rarityCls}">${SHOP_RARITY_LABELS[it.rarity] || it.rarity}</span>
                         </div>
                         <p class="text-xs ui-text-muted mt-1 leading-snug">${escapeHtml(it.desc)}</p>
                       </div>
@@ -2095,16 +2006,16 @@
       const deckCount = getDeckForFaction(fid).length;
       const isCustom = Boolean(customDecks[fid]);
       return `
-        <button type="button" data-pick-faction="${targetKey}:${fid}"
+        <button type="button" data-pick-faction="${targetKey}:${fid}" data-faction-card="${fid}"
           class="ui-pick-card ${isSel ? 'is-selected' : ''}">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-serif-tc font-semibold text-sm ui-text-primary">${f.title}</span>
-            <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="card-seal ${f.badgeBg}">${f.name}</span>
+            <span class="font-serif-tc font-bold text-sm ui-text-primary truncate">${f.title}</span>
           </div>
-          <p class="text-xs ui-text-secondary mt-1.5 leading-snug line-clamp-2">${f.desc}</p>
-          <div class="mt-2 flex items-center justify-between text-[11px] ui-text-muted">
+          <p class="text-xs ui-text-secondary mt-2 leading-snug line-clamp-2">${f.desc}</p>
+          <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] ui-text-muted">
             <span>${isCustom ? '自訂卡組' : '標準預組'}（<span class="num">${deckCount}</span> 張）</span>
-            ${isSel ? `<span class="ui-text-accent font-medium flex items-center gap-1">${uiIcon('check', 'ui-ico ui-ico-sm')}已選</span>` : ''}
+            ${isSel ? `<span class="seal-stamp seal-accent flex items-center gap-1">${uiIcon('check', 'ui-ico ui-ico-sm')}已選</span>` : ''}
           </div>
         </button>
       `;
@@ -2120,180 +2031,184 @@
 
     return `
       <div class="flex-1 flex flex-col items-center justify-center p-3 sm:p-5">
-        <div class="w-full max-w-[1160px] ui-shell overflow-hidden shadow-2xl">
-          <!-- 頂部靜謐工具列 -->
+        <div class="w-full max-w-[1160px] ui-shell war-corners overflow-hidden">
+          <!-- 頂部軍機處工具列 -->
           <div class="px-5 py-3.5 border-b ui-divider flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-baseline gap-3 min-w-0">
-              <h1 class="font-serif-tc text-2xl sm:text-[28px] font-semibold ui-text-primary tracking-tight">三國・謀定天下</h1>
-              <span class="hidden md:inline text-xs ui-text-secondary">五格排陣護衛，糧倉調度定乾坤的 1v1 策略卡牌對戰</span>
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="lobby-brand-seal" aria-hidden="true">謀</span>
+              <div class="flex flex-col sm:flex-row sm:items-baseline sm:gap-3 min-w-0">
+                <h1 class="font-serif-tc text-2xl sm:text-[26px] font-bold ui-text-primary tracking-tight">三國・謀定天下</h1>
+                <span class="hidden md:inline text-xs ui-text-secondary">五格排陣護衛，糧倉調度定乾坤的 1v1 策略卡牌對戰</span>
+              </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" data-action="open-deckbuilder" class="ui-btn ui-btn-sm">${uiIcon('cards', 'ui-ico ui-ico-sm')}<span>組牌工坊</span></button>
-              <button type="button" data-action="open-compendium" class="ui-btn ui-btn-sm">${uiIcon('book', 'ui-ico ui-ico-sm')}<span>圖鑑</span></button>
-              <button type="button" data-action="open-profile" class="ui-btn ui-btn-sm">${uiIcon('trophy', 'ui-ico ui-ico-sm')}<span>成就</span>${Profile ? `<span class="num text-[11px] ui-text-muted">${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length}</span>` : ''}</button>
-              <button type="button" data-action="open-shop" class="ui-btn ui-btn-sm">${uiIcon('store', 'ui-ico ui-ico-sm')}<span>藏寶閣</span><span class="num text-[11px] ui-text-accent">${walletCoins}</span></button>
-              ${(Profile && typeof Profile.canClaimOneTimeBonus === 'function' && Profile.canClaimOneTimeBonus()) ? `<button type="button" data-action="claim-one-time-bonus" ${UI.oneTimeBonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${uiIcon('coins', 'ui-ico ui-ico-sm')}<span>${UI.oneTimeBonusBusy ? '領取中…' : `贈禮 +${Profile.ONE_TIME_BONUS_COINS || 500} 銅錢`}</span></button>` : ''}
-              ${(Profile && typeof Profile.canClaimDailyBonus === 'function' && Profile.canClaimDailyBonus()) ? `<button type="button" data-action="claim-daily-bonus" ${UI.bonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${uiIcon('coins', 'ui-ico ui-ico-sm')}<span>${UI.bonusBusy ? '領取中…' : `免費 +${Profile.DAILY_BONUS_COINS || 50} 銅錢`}</span></button>` : ''}
-              <button type="button" data-action="open-account" class="ui-btn ui-btn-sm ${cloudUser ? 'border-[var(--pos-border)]' : ''}">
-                ${cloudUser ? `<span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span><span>${escapeHtml(cloudUser.username)}</span>` : `${uiIcon('users', 'ui-ico ui-ico-sm')}<span>${apiAvail ? '登入 / 雲端' : '離線模式'}</span>`}
-              </button>
-              <button type="button" data-action="open-guide" class="ui-btn ui-btn-sm">${uiIcon('help', 'ui-ico ui-ico-sm')}<span>規則</span></button>
-              <button type="button" data-action="toggle-theme" class="ui-btn ui-btn-sm">${uiIcon(UI.theme === 'dark' ? 'moon' : 'sun', 'ui-ico ui-ico-sm')}<span>${UI.theme === 'dark' ? '深墨' : '宣紙'}</span></button>
-              <button type="button" data-action="toggle-mute" class="ui-btn ui-btn-sm" aria-label="${Sound.muted ? '開啟音效' : '靜音'}">${uiIcon(Sound.muted ? 'mute' : 'volume', 'ui-ico ui-ico-sm')}</button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-action="open-deckbuilder" class="ui-btn ui-btn-sm">${uiIcon('cards', 'ui-ico ui-ico-sm')}<span>組牌工坊</span></button>
+                <button type="button" data-action="open-compendium" class="ui-btn ui-btn-sm">${uiIcon('book', 'ui-ico ui-ico-sm')}<span>圖鑑</span></button>
+                <button type="button" data-action="open-profile" class="ui-btn ui-btn-sm">${uiIcon('trophy', 'ui-ico ui-ico-sm')}<span>成就</span>${Profile ? `<span class="num text-[11px] ui-text-muted">${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length}</span>` : ''}</button>
+                <button type="button" data-action="open-shop" class="ui-btn ui-btn-sm">${uiIcon('store', 'ui-ico ui-ico-sm')}<span>藏寶閣</span><span class="num text-[11px] ui-text-accent font-semibold">${walletCoins}</span></button>
+                ${(Profile && typeof Profile.canClaimOneTimeBonus === 'function' && Profile.canClaimOneTimeBonus()) ? `<button type="button" data-action="claim-one-time-bonus" ${UI.oneTimeBonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${uiIcon('coins', 'ui-ico ui-ico-sm')}<span>${UI.oneTimeBonusBusy ? '領取中…' : `贈禮 +${Profile.ONE_TIME_BONUS_COINS || 500} 銅錢`}</span></button>` : ''}
+                ${(Profile && typeof Profile.canClaimDailyBonus === 'function' && Profile.canClaimDailyBonus()) ? `<button type="button" data-action="claim-daily-bonus" ${UI.bonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${uiIcon('coins', 'ui-ico ui-ico-sm')}<span>${UI.bonusBusy ? '領取中…' : `免費 +${Profile.DAILY_BONUS_COINS || 50} 銅錢`}</span></button>` : ''}
+              </div>
+              <span class="hidden sm:inline-block h-5 w-px bg-[var(--border-hairline)]" aria-hidden="true"></span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="open-account" class="ui-btn ui-btn-sm ${cloudUser ? 'border-[var(--sem-pos-border)]' : ''}">
+                  ${cloudUser ? `<span class="inline-block w-2 h-2 rounded-full bg-[var(--sem-pos)]"></span><span>${escapeHtml(cloudUser.username)}</span>` : `${uiIcon('users', 'ui-ico ui-ico-sm')}<span>${apiAvail ? '登入 / 雲端' : '離線模式'}</span>`}
+                </button>
+                <button type="button" data-action="open-guide" class="ui-btn ui-btn-sm">${uiIcon('help', 'ui-ico ui-ico-sm')}<span>規則</span></button>
+                <button type="button" data-action="toggle-theme" class="ui-btn ui-btn-sm" title="切換深墨 / 宣紙主題">${uiIcon(UI.theme === 'dark' ? 'moon' : 'sun', 'ui-ico ui-ico-sm')}<span>${UI.theme === 'dark' ? '深墨' : '宣紙'}</span></button>
+                <button type="button" data-action="toggle-mute" class="ui-btn ui-btn-sm" aria-label="${Sound.muted ? '開啟音效' : '靜音'}">${uiIcon(Sound.muted ? 'mute' : 'volume', 'ui-ico ui-ico-sm')}</button>
+              </div>
             </div>
           </div>
 
-          <div class="p-4 sm:p-5 space-y-4">
-            <!-- 對戰參數列 -->
-            <div class="ui-panel p-3.5 space-y-3">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <div class="text-xs font-medium ui-text-secondary mb-2">對戰模式</div>
-                  <div class="grid grid-cols-3 gap-2">
-                    <button type="button" data-set-mode="AI" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'AI' ? 'ui-btn-active' : ''}">${uiIcon('cpu', 'ui-ico ui-ico-sm')}<span>單人 AI</span></button>
-                    <button type="button" data-set-mode="HOTSEAT" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'HOTSEAT' ? 'ui-btn-active' : ''}">${uiIcon('users', 'ui-ico ui-ico-sm')}<span>同屏 1v1</span></button>
-                    <button type="button" data-set-mode="ONLINE" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'ONLINE' ? 'ui-btn-active' : ''}">${uiIcon('globe', 'ui-ico ui-ico-sm')}<span>線上好友</span></button>
-                  </div>
-                </div>
-                <div>
-                  <div class="text-xs font-medium ui-text-secondary mb-2">先後手順序${UI.lobbyMode === 'ONLINE' ? '（由房主決定）' : ''}</div>
-                  <div class="grid grid-cols-3 gap-2">
-                    <button type="button" data-set-first="RANDOM" class="ui-btn ui-btn-sm ${UI.firstChoice === 'RANDOM' ? 'ui-btn-active' : ''}">${uiIcon('shuffle', 'ui-ico ui-ico-sm')}<span>隨機</span></button>
-                    <button type="button" data-set-first="P0" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P0' ? 'ui-btn-active' : ''}">${UI.lobbyMode === 'AI' ? '我方先手' : UI.lobbyMode === 'ONLINE' ? '房主先手' : '玩家一先'}</button>
-                    <button type="button" data-set-first="P1" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P1' ? 'ui-btn-active' : ''}">${UI.lobbyMode === 'AI' ? 'AI 先手' : UI.lobbyMode === 'ONLINE' ? '客軍先手' : '玩家二先'}</button>
-                  </div>
+          <!-- 對戰參數帶（扁平分隔，減少巢狀） -->
+          <div class="px-5 py-3.5 bg-[var(--bg-tray)] border-b ui-divider space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <div class="text-xs font-medium ui-text-secondary mb-2">對戰模式</div>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" data-set-mode="AI" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'AI' ? 'ui-btn-active' : ''}">${uiIcon('cpu', 'ui-ico ui-ico-sm')}<span>單人 AI</span></button>
+                  <button type="button" data-set-mode="HOTSEAT" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'HOTSEAT' ? 'ui-btn-active' : ''}">${uiIcon('users', 'ui-ico ui-ico-sm')}<span>同屏 1v1</span></button>
+                  <button type="button" data-set-mode="ONLINE" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'ONLINE' ? 'ui-btn-active' : ''}">${uiIcon('globe', 'ui-ico ui-ico-sm')}<span>線上好友</span></button>
                 </div>
               </div>
-
-              ${UI.lobbyMode === 'AI' ? `
-                <div class="pt-3 border-t ui-divider flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-medium ui-text-secondary mr-1">AI 難度</span>
-                    ${Object.values(AI_DIFFICULTIES).map(d => `
-                      <button type="button" data-set-ai-diff="${d.id}" class="ui-btn ui-btn-sm ${UI.aiDifficulty === d.id ? 'ui-btn-active' : ''}">${d.name}</button>
-                    `).join('')}
-                    <span class="text-xs ui-text-muted ml-1 hidden xl:inline">${curDiff.desc}</span>
-                  </div>
-                  <button type="button" data-toggle-ai-basic="1" class="ui-btn ui-btn-sm ${UI.aiBasicOnly ? 'ui-btn-active' : ''}">
-                    ${uiIcon(UI.aiBasicOnly ? 'check' : 'layers', 'ui-ico ui-ico-sm')}
-                    <span>僅用基本版卡牌對戰</span>
-                  </button>
+              <div>
+                <div class="text-xs font-medium ui-text-secondary mb-2">先後手順序${UI.lobbyMode === 'ONLINE' ? '（由房主決定）' : ''}</div>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" data-set-first="RANDOM" class="ui-btn ui-btn-sm ${UI.firstChoice === 'RANDOM' ? 'ui-btn-active' : ''}">${uiIcon('shuffle', 'ui-ico ui-ico-sm')}<span>隨機</span></button>
+                  <button type="button" data-set-first="P0" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P0' ? 'ui-btn-active' : ''}">${UI.lobbyMode === 'AI' ? '我方先手' : UI.lobbyMode === 'ONLINE' ? '房主先手' : '玩家一先'}</button>
+                  <button type="button" data-set-first="P1" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P1' ? 'ui-btn-active' : ''}">${UI.lobbyMode === 'AI' ? 'AI 先手' : UI.lobbyMode === 'ONLINE' ? '客軍先手' : '玩家二先'}</button>
                 </div>
-              ` : ''}
+              </div>
             </div>
 
-            <!-- 雙欄主體：左欄我方陣營＋牌組 / 右欄敵軍陣營＋出戰動線 -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-              <!-- 左欄 -->
-              <div class="space-y-3 flex flex-col">
-                <div class="flex items-center justify-between">
-                  <span class="text-sm font-medium ui-text-primary">${UI.lobbyMode === 'HOTSEAT' ? '玩家一主陣營' : '我方出戰陣營'}</span>
-                  ${activeSlot ? `<span class="seal-stamp seal-pos">已套用：${escapeHtml(activeSlot.name)}</span>` : activeRec ? `<span class="seal-stamp seal-accent">推薦：${escapeHtml(activeRec.name)}</span>` : ''}
+            ${UI.lobbyMode === 'AI' ? `
+              <div class="pt-3 border-t ui-divider flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-medium ui-text-secondary mr-1">AI 難度</span>
+                  ${Object.values(AI_DIFFICULTIES).map(d => `
+                    <button type="button" data-set-ai-diff="${d.id}" class="ui-btn ui-btn-sm ${UI.aiDifficulty === d.id ? 'ui-btn-active' : ''}">${d.name}</button>
+                  `).join('')}
+                  <span class="text-xs ui-text-muted ml-1 hidden xl:inline">${curDiff.desc}</span>
                 </div>
-                <div class="grid grid-cols-2 gap-2.5">${renderFactionCards(UI.p0Faction, 'p0')}</div>
+                <button type="button" data-toggle-ai-basic="1" class="ui-btn ui-btn-sm ${UI.aiBasicOnly ? 'ui-btn-active' : ''}">
+                  ${uiIcon(UI.aiBasicOnly ? 'check' : 'layers', 'ui-ico ui-ico-sm')}
+                  <span>僅用基本版卡牌對戰</span>
+                </button>
+              </div>
+            ` : ''}
+          </div>
 
-                <div class="ui-panel p-3 space-y-2.5">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium ui-text-secondary">推薦牌組與自訂存檔</span>
-                    <span class="text-[11px] ui-text-muted">一鍵套用出戰</span>
-                  </div>
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    ${FACTION_LIST.map(fid => {
-                      const rec = RECOMMENDED_DECKS[fid];
-                      const rf = FACTIONS[fid];
-                      const active = UI.selectedRecommendedFaction === fid && UI.selectedSavedSlot === null;
-                      return `
-                        <button type="button" data-lobby-select-rec="${fid}" class="ui-pick-card p-2 ${active ? 'is-selected' : ''}">
-                          <div class="flex items-center justify-between gap-1">
-                            <span class="seal-stamp ${rf.badgeBg}">${rf.name}+${FACTIONS[rec.subFaction].name}</span>
-                            ${active ? uiIcon('check', 'ui-ico ui-ico-sm ui-text-accent') : ''}
-                          </div>
-                          <div class="text-xs font-medium ui-text-primary truncate mt-1.5">${escapeHtml(rec.name)}</div>
-                        </button>
-                      `;
-                    }).join('')}
-                  </div>
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t ui-divider">
-                    ${savedDeckSlots.map((slot, idx) => {
-                      const active = UI.selectedSavedSlot === idx && slot;
-                      if (!slot) {
-                        return `<button type="button" data-action="open-deckbuilder-slot" data-slot-idx="${idx}" class="p-2 rounded-lg border border-dashed ui-divider hover:border-[var(--accent-border)] text-left transition"><div class="text-[11px] ui-text-muted num">槽位 ${idx + 1}</div><div class="text-xs ui-text-secondary mt-0.5">+ 組牌</div></button>`;
-                      }
-                      const sf = FACTIONS[slot.faction];
-                      return `<button type="button" data-lobby-select-slot="${idx}" class="ui-pick-card p-2 ${active ? 'is-selected' : ''}"><div class="flex items-center justify-between gap-1"><span class="seal-stamp ${sf.badgeBg}">${sf.name}</span><span class="text-[10px] ui-text-muted num">${idx + 1}</span></div><div class="text-xs font-medium ui-text-primary truncate mt-1">${escapeHtml(slot.name)}</div></button>`;
-                    }).join('')}
-                  </div>
+          <!-- 雙欄主體：左欄我方陣營＋牌組 / 右欄敵軍陣營＋出戰動線 -->
+          <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+            <!-- 左欄 -->
+            <div class="space-y-3 flex flex-col">
+              <div class="flex items-center justify-between">
+                <span class="font-serif-tc text-sm font-bold ui-text-primary">${UI.lobbyMode === 'HOTSEAT' ? '玩家一主陣營' : '我方出戰陣營'}</span>
+                ${activeSlot ? `<span class="seal-stamp seal-pos">已套用：${escapeHtml(activeSlot.name)}</span>` : activeRec ? `<span class="seal-stamp seal-accent">推薦：${escapeHtml(activeRec.name)}</span>` : ''}
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">${renderFactionCards(UI.p0Faction, 'p0')}</div>
+
+              <div class="pt-3 ui-section-band space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium ui-text-secondary">推薦牌組與自訂存檔</span>
+                  <span class="text-[11px] ui-text-muted">一鍵套用出戰</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  ${FACTION_LIST.map(fid => {
+                    const rec = RECOMMENDED_DECKS[fid];
+                    const rf = FACTIONS[fid];
+                    const active = UI.selectedRecommendedFaction === fid && UI.selectedSavedSlot === null;
+                    return `
+                      <button type="button" data-lobby-select-rec="${fid}" class="ui-pick-card p-2 ${active ? 'is-selected' : ''}">
+                        <div class="flex items-center justify-between gap-1">
+                          <span class="seal-stamp ${rf.badgeBg}">${rf.name}+${FACTIONS[rec.subFaction].name}</span>
+                          ${active ? uiIcon('check', 'ui-ico ui-ico-sm ui-text-accent') : ''}
+                        </div>
+                        <div class="text-xs font-medium ui-text-primary truncate mt-1.5">${escapeHtml(rec.name)}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t ui-divider">
+                  ${savedDeckSlots.map((slot, idx) => {
+                    const active = UI.selectedSavedSlot === idx && slot;
+                    if (!slot) {
+                      return `<button type="button" data-action="open-deckbuilder-slot" data-slot-idx="${idx}" class="p-2 rounded-lg border border-dashed ui-divider hover:border-[var(--accent-border)] text-left transition"><div class="text-[11px] ui-text-muted num">槽位 ${idx + 1}</div><div class="text-xs ui-text-secondary mt-0.5">+ 組牌</div></button>`;
+                    }
+                    const sf = FACTIONS[slot.faction];
+                    return `<button type="button" data-lobby-select-slot="${idx}" class="ui-pick-card p-2 ${active ? 'is-selected' : ''}"><div class="flex items-center justify-between gap-1"><span class="seal-stamp ${sf.badgeBg}">${sf.name}</span><span class="text-[10px] ui-text-muted num">${idx + 1}</span></div><div class="text-xs font-medium ui-text-primary truncate mt-1">${escapeHtml(slot.name)}</div></button>`;
+                  }).join('')}
                 </div>
               </div>
+            </div>
 
-              <!-- 右欄 -->
-              <div class="flex flex-col justify-between gap-3">
-                ${UI.lobbyMode === 'ONLINE' ? `
-                  <div class="ui-panel p-4 space-y-4 flex-1 flex flex-col justify-between">
-                    <div class="space-y-3">
-                      <div class="flex items-center gap-2">
-                        ${uiIcon('globe', 'ui-ico ui-text-accent')}
-                        <span class="text-sm font-medium ui-text-primary">好友房號連線（免伺服器）</span>
-                      </div>
-                      <p class="text-xs ui-text-secondary leading-relaxed">先在左側選好出戰陣營，再選擇「建立房間」將房號或邀請連結傳給好友，或輸入好友房號直接加入。</p>
-                      <button type="button" data-action="online-host" class="ui-btn ui-btn-lg ui-btn-primary w-full">
-                        ${uiIcon('flag')}
-                        <span>建立房間（我是房主）</span>
-                      </button>
-                      ${UI.onlineRole === 'HOST' && UI.onlineStatus === 'WAITING' ? `
-                        <div class="ui-panel-soft p-3 space-y-2 border-[var(--accent-border)]">
-                          <div class="flex items-center justify-between">
-                            <span class="text-xs ui-text-secondary">等待好友加入${UI.onlineBrokerName ? `（${escapeHtml(UI.onlineBrokerName)}）` : ''}</span>
-                            <span class="num text-lg font-semibold tracking-wider ui-text-accent">${escapeHtml(UI.onlineRoomCode)}</span>
-                          </div>
-                          <div class="flex gap-2">
-                            <button type="button" data-action="copy-room-code" class="ui-btn ui-btn-sm flex-1">${uiIcon('copy', 'ui-ico ui-ico-sm')}<span>複製房號</span></button>
-                            <button type="button" data-action="copy-invite-link" class="ui-btn ui-btn-sm flex-1">${uiIcon('link', 'ui-ico ui-ico-sm')}<span>複製邀請連結</span></button>
-                          </div>
-                        </div>
-                      ` : ''}
-                    </div>
-                    <div class="pt-3 border-t ui-divider space-y-2">
-                      <label for="online-room-input" class="block text-xs font-medium ui-text-secondary">輸入好友房號加入</label>
-                      <div class="flex gap-2">
-                        <input id="online-room-input" type="text" maxlength="6" inputmode="numeric" placeholder="4 位房號" value="${escapeHtml(UI.onlineInputCode)}" class="ui-input num flex-1" />
-                        <button type="button" data-action="online-join" class="ui-btn ui-btn-primary">加入</button>
-                      </div>
-                      ${UI.onlineStatus === 'LOADING' || UI.onlineStatus === 'CONNECTING' ? `<div class="text-xs ui-text-accent">${escapeHtml(UI.onlineHint || (UI.onlineStatus === 'LOADING' ? '正在載入連線模組并建立房間…' : `正在連線至房號 ${UI.onlineRoomCode}…`))}</div>` : ''}
-                      ${UI.onlineError ? `<div class="text-xs ui-text-neg">${escapeHtml(UI.onlineError)}</div>` : ''}
-                    </div>
-                  </div>
-                ` : `
+            <!-- 右欄 -->
+            <div class="flex flex-col justify-between gap-3">
+              ${UI.lobbyMode === 'ONLINE' ? `
+                <div class="ui-panel p-4 space-y-4 flex-1 flex flex-col justify-between">
                   <div class="space-y-3">
-                    <div class="flex items-center justify-between">
-                      <span class="text-sm font-medium ui-text-primary">${UI.lobbyMode === 'AI' ? `敵軍 AI 主陣營（${curDiff.name}）` : '玩家二主陣營'}</span>
-                      ${UI.lobbyMode === 'AI' ? `<span class="seal-stamp">每次隨機合法牌組</span>` : ''}
+                    <div class="flex items-center gap-2">
+                      ${uiIcon('globe', 'ui-ico ui-text-accent')}
+                      <span class="font-serif-tc text-sm font-bold ui-text-primary">好友房號連線（免伺服器）</span>
                     </div>
-                    <div class="grid grid-cols-2 gap-2.5">${renderFactionCards(UI.p1Faction, 'p1')}</div>
-                  </div>
-                `}
-
-                <!-- 主要開戰操作區 -->
-                <div class="ui-panel p-4 flex flex-col gap-3">
-                  <div class="flex flex-wrap items-center gap-2.5">
-                    ${UI.lobbyMode === 'ONLINE' ? `
-                      <span class="text-xs ui-text-secondary flex-1">於上方建立或加入房間即可開始 1v1 連線對戰</span>
-                    ` : `
-                      <button type="button" data-action="start-match" class="ui-btn ui-btn-lg ui-btn-primary flex-1 sm:flex-none sm:min-w-[168px]">
-                        ${uiIcon('swords')}
-                        <span>鳴鼓開戰</span>
-                      </button>
-                    `}
-                    <button type="button" data-action="open-campaign" class="ui-btn ui-btn-lg flex-1 sm:flex-none">
+                    <p class="text-xs ui-text-secondary leading-relaxed">先在左側選好出戰陣營，再選擇「建立房間」將房號或邀請連結傳給好友，或輸入好友房號直接加入。</p>
+                    <button type="button" data-action="online-host" class="ui-btn ui-btn-lg ui-btn-primary w-full">
                       ${uiIcon('flag')}
-                      <span>北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ''}</span>
+                      <span>建立房間（我是房主）</span>
                     </button>
-                    <button type="button" data-action="start-tutorial" class="ui-btn ui-btn-ghost ml-auto">
-                      ${uiIcon('compass', 'ui-ico ui-ico-sm')}
-                      <span>互動新手教學</span>
-                    </button>
+                    ${UI.onlineRole === 'HOST' && UI.onlineStatus === 'WAITING' ? `
+                      <div class="ui-panel-soft p-3 space-y-2 border-[var(--accent-border)]">
+                        <div class="flex items-center justify-between">
+                          <span class="text-xs ui-text-secondary">等待好友加入${UI.onlineBrokerName ? `（${escapeHtml(UI.onlineBrokerName)}）` : ''}</span>
+                          <span class="num text-lg font-semibold tracking-wider ui-text-accent">${escapeHtml(UI.onlineRoomCode)}</span>
+                        </div>
+                        <div class="flex gap-2">
+                          <button type="button" data-action="copy-room-code" class="ui-btn ui-btn-sm flex-1">${uiIcon('copy', 'ui-ico ui-ico-sm')}<span>複製房號</span></button>
+                          <button type="button" data-action="copy-invite-link" class="ui-btn ui-btn-sm flex-1">${uiIcon('link', 'ui-ico ui-ico-sm')}<span>複製邀請連結</span></button>
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+                  <div class="pt-3 border-t ui-divider space-y-2">
+                    <label for="online-room-input" class="block text-xs font-medium ui-text-secondary">輸入好友房號加入</label>
+                    <div class="flex gap-2">
+                      <input id="online-room-input" type="text" maxlength="6" inputmode="numeric" placeholder="4 位房號" value="${escapeHtml(UI.onlineInputCode)}" class="ui-input num flex-1" />
+                      <button type="button" data-action="online-join" class="ui-btn ui-btn-primary">加入</button>
+                    </div>
+                    ${UI.onlineStatus === 'LOADING' || UI.onlineStatus === 'CONNECTING' ? `<div class="text-xs ui-text-accent">${escapeHtml(UI.onlineHint || (UI.onlineStatus === 'LOADING' ? '正在載入連線模組并建立房間…' : `正在連線至房號 ${UI.onlineRoomCode}…`))}</div>` : ''}
+                    ${UI.onlineError ? `<div class="text-xs ui-text-neg">${escapeHtml(UI.onlineError)}</div>` : ''}
                   </div>
                 </div>
+              ` : `
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="font-serif-tc text-sm font-bold ui-text-primary">${UI.lobbyMode === 'AI' ? `敵軍 AI 主陣營（${curDiff.name}）` : '玩家二主陣營'}</span>
+                    ${UI.lobbyMode === 'AI' ? `<span class="seal-stamp">每次隨機合法牌組</span>` : ''}
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">${renderFactionCards(UI.p1Faction, 'p1')}</div>
+                </div>
+              `}
+
+              <!-- 主要開戰操作區 -->
+              <div class="pt-4 ui-section-band flex flex-wrap items-center gap-2.5">
+                ${UI.lobbyMode === 'ONLINE' ? `
+                  <span class="text-xs ui-text-secondary flex-1">於上方建立或加入房間即可開始 1v1 連線對戰</span>
+                ` : `
+                  <button type="button" data-action="start-match" class="ui-btn ui-btn-lg ui-btn-primary flex-1 sm:flex-none sm:min-w-[188px] text-[15px] tracking-wide">
+                    ${uiIcon('swords')}
+                    <span>鳴鼓開戰</span>
+                  </button>
+                `}
+                <button type="button" data-action="open-campaign" class="ui-btn ui-btn-lg flex-1 sm:flex-none">
+                  ${uiIcon('flag')}
+                  <span>北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ''}</span>
+                </button>
+                <button type="button" data-action="start-tutorial" class="ui-btn ui-btn-ghost ml-auto">
+                  ${uiIcon('compass', 'ui-ico ui-ico-sm')}
+                  <span>互動新手教學</span>
+                </button>
               </div>
             </div>
           </div>
@@ -2326,13 +2241,19 @@
       .sort((a, b) => a.card.cost - b.card.cost || a.card.name.localeCompare(b.card.name, 'zh-Hant'));
     const curSlotObj = savedDeckSlots[UI.dbSlotIdx];
     const displayDeckName = UI.dbDeckName || (curSlotObj ? curSlotObj.name : `${FACTIONS[fid].name}自訂 ${UI.dbSlotIdx + 1}`);
+    const curveBins = Array(9).fill(0);
+    for (const id of UI.dbCards) {
+      const card = CARD_DB[id];
+      if (card) curveBins[Math.min(8, Math.max(0, Number(card.cost) || 0))]++;
+    }
+    const maxCurveBin = Math.max(1, ...curveBins);
 
     return `
       <div class="flex-1 flex flex-col p-4 max-w-[1360px] w-full mx-auto gap-4">
-        <div class="ui-shell px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="ui-shell war-corners px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 flex-wrap">
             <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm">${uiIcon('back', 'ui-ico ui-ico-sm')}<span>返回大廳</span></button>
-            <h2 class="font-serif-tc text-lg font-semibold ui-text-primary">組牌工坊</h2>
+            <h2 class="font-serif-tc text-lg font-bold ui-text-primary">組牌工坊</h2>
             <div class="flex gap-1.5">
               ${FACTION_LIST.map(f => `
                 <button type="button" data-db-faction="${f}" class="ui-btn ui-btn-sm ${fid === f ? 'ui-btn-primary' : ''}">${FACTIONS[f].name}</button>
@@ -2364,22 +2285,24 @@
               const cnt = counts[c.id] || 0;
               const f = FACTIONS[c.faction];
               return `
-                <div class="ui-panel p-3.5 flex flex-col justify-between gap-2.5 ${cnt > 0 ? 'border-[var(--accent-border)]' : ''}">
+                <div class="ui-panel ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} p-3.5 flex flex-col justify-between gap-2.5 ${cnt > 0 ? 'border-[var(--accent)]' : ''}">
                   <div>
                     <div class="flex items-center justify-between gap-2">
                       <div class="flex items-center gap-2 min-w-0">
                         ${renderCardSeal(c)}
-                        <span class="font-serif-tc font-semibold ui-text-primary truncate">${escapeHtml(c.name)}</span>
+                        <span class="font-serif-tc font-bold ui-text-primary truncate">${escapeHtml(c.name)}</span>
                         <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
                       </div>
-                      <span class="seal-stamp seal-accent num shrink-0">${c.cost} 糧</span>
+                      <span class="cost-medallion shrink-0">${c.cost} 糧</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
-                      <span class="ui-text-secondary num">${c.type === 'GENERAL' ? `攻 ${c.atk} ・ 血 ${c.hp}${c.armor ? ` ・ 甲 ${c.armor}` : ''}` : '謀略牌'}</span>
+                      ${c.type === 'GENERAL'
+                        ? `<span class="stat-pill stat-pill-atk">${uiIcon('swords', 'w-3 h-3')}${c.atk}</span><span class="stat-pill stat-pill-hp">${uiIcon('heart', 'w-3 h-3')}${c.hp}</span>${c.armor ? `<span class="stat-pill stat-pill-armor">${uiIcon('shield', 'w-3 h-3')}${c.armor}</span>` : ''}`
+                        : `<span class="seal-stamp">謀略牌</span>`}
                       ${c.campaignModLabel ? `<span class="seal-stamp seal-accent">${escapeHtml(c.campaignModLabel)}</span>` : ''}
                       ${(c.keywords || []).map(keywordBadgeHtml).join('')}
                     </div>
-                    <p class="text-xs ui-text-secondary mt-1.5 leading-snug">${escapeHtml(c.text)}</p>
+                    <p class="text-xs ui-text-secondary mt-2 leading-snug">${escapeHtml(c.text)}</p>
                   </div>
                   <div class="flex items-center justify-between pt-2 border-t ui-divider">
                     <span class="text-xs num ${cnt === MAX_COPIES ? 'ui-text-accent font-medium' : 'ui-text-muted'}">已攜帶 ${cnt}/${MAX_COPIES}</span>
@@ -2426,7 +2349,28 @@
               </div>
             </div>
 
-            <div class="ui-shell p-4 flex flex-col max-h-[56vh]">
+            <div class="ui-shell p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <h3 class="font-serif-tc text-sm font-semibold ui-text-primary">糧草費用曲線</h3>
+                <span class="text-[11px] ui-text-muted num">0–8+ 糧</span>
+              </div>
+              <div class="deck-curve-bars pt-1">
+                ${curveBins.map((count, costIdx) => {
+                  const pct = count === 0 ? 4 : Math.max(14, Math.round((count / maxCurveBin) * 100));
+                  return `
+                    <div class="deck-curve-col" title="${costIdx === 8 ? '8+' : costIdx} 糧：${count} 張">
+                      <span class="text-[10px] ui-text-muted num leading-none">${count > 0 ? count : ''}</span>
+                      <div class="w-full flex-1 flex items-end">
+                        <div class="deck-curve-bar ${count === 0 ? 'opacity-20' : ''}" style="height:${pct}%"></div>
+                      </div>
+                      <span class="text-[10px] ui-text-secondary num leading-none">${costIdx === 8 ? '8+' : costIdx}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="ui-shell p-4 flex flex-col max-h-[52vh]">
               <div class="flex items-center justify-between pb-2 border-b ui-divider">
                 <h3 class="font-serif-tc text-sm font-semibold ui-text-primary">目前卡組清單</h3>
                 <span class="text-xs num font-medium ${UI.dbCards.length === DECK_SIZE ? 'ui-text-pos' : 'ui-text-accent'}">${UI.dbCards.length}/${DECK_SIZE}</span>
@@ -2440,7 +2384,7 @@
                         <button type="button" data-db-remove="${card.id}" title="點擊移出 1 張"
                           class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--bg-raised)] hover:border-[var(--sem-neg-border)] border border-[var(--border-hairline)] flex items-center justify-between gap-2 text-xs transition">
                           <div class="flex items-center gap-2 min-w-0">
-                            <span class="seal-stamp seal-accent num shrink-0">${card.cost}</span>
+                            <span class="cost-medallion shrink-0">${card.cost}</span>
                             <span class="ui-text-primary font-medium truncate">${escapeHtml(card.name)}</span>
                           </div>
                           <div class="flex items-center gap-1.5 shrink-0">
@@ -2529,7 +2473,7 @@
               unlocked: prof.cosmetics.unlockedCardBacks.includes(cb.id),
               equipped: prof.cosmetics.equippedCardBack === cb.id,
               equipAttr: 'data-equip-cardback',
-              previewHtml: `<div class="w-12 h-16 rounded-md border border-[var(--border-strong)] shrink-0 ${cb.previewClass}"></div>`,
+              previewHtml: `<div class="w-14 h-20 rounded-md border border-[var(--border-strong)] shrink-0 shadow-sm ${cb.previewClass}"></div>`,
               lockText: cb.unlockText
             })).join('')}
           </div>
@@ -2543,7 +2487,7 @@
               unlocked: prof.cosmetics.unlockedFrames.includes(uf.id),
               equipped: prof.cosmetics.equippedFrame === uf.id,
               equipAttr: 'data-equip-frame',
-              previewHtml: `<div class="w-12 h-16 rounded-md border-2 bg-[var(--bg-raised)] shrink-0 flex items-center justify-center font-serif-tc text-base ${uf.previewClass}">將</div>`,
+              previewHtml: `<div class="w-14 h-20 rounded-md border-2 bg-[var(--bg-raised)] shrink-0 flex items-center justify-center font-serif-tc font-bold text-lg ${uf.previewClass}">將</div>`,
               lockText: uf.unlockText
             })).join('')}
           </div>
@@ -2557,7 +2501,7 @@
               unlocked: (prof.cosmetics.unlockedBoardSkins || ['default']).includes(bs.id),
               equipped: (prof.cosmetics.equippedBoardSkin || 'default') === bs.id,
               equipAttr: 'data-equip-boardskin',
-              previewHtml: `<div class="w-12 h-16 rounded-md border border-[var(--border-strong)] shrink-0 ${bs.previewClass}"></div>`,
+              previewHtml: `<div class="w-14 h-20 rounded-md border border-[var(--border-strong)] shrink-0 shadow-sm ${bs.previewClass}"></div>`,
               lockText: '於藏寶閣以銅錢解鎖'
             })).join('')}
           </div>
@@ -2567,7 +2511,7 @@
 
     return `
       <div class="profile-gallery-root min-h-screen p-4 sm:p-6 flex justify-center">
-        <div class="w-full max-w-5xl ui-shell overflow-hidden">
+        <div class="w-full max-w-5xl ui-shell war-corners overflow-hidden">
           <div class="px-5 py-4 border-b ui-divider flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="font-serif-tc text-xl font-semibold ui-text-primary">成就圖鑑與外觀藏館</h2>
@@ -2624,11 +2568,11 @@
 
     return `
       <div class="min-h-screen p-4 sm:p-6 flex justify-center items-start">
-        <div class="w-full max-w-4xl ui-shell overflow-hidden">
+        <div class="w-full max-w-4xl ui-shell war-corners overflow-hidden">
           <div class="px-5 py-4 border-b ui-divider flex items-center justify-between gap-3">
             <div>
               <div class="flex items-center gap-2">
-                <h2 class="font-serif-tc text-xl font-semibold ui-text-primary">北伐／討伐・出征點將台</h2>
+                <h2 class="font-serif-tc text-xl font-bold ui-text-primary">北伐／討伐・出征點將台</h2>
                 <span class="seal-stamp seal-danger">單騎闖關</span>
               </div>
               <p class="text-xs ui-text-muted mt-0.5">雙岔行軍抉擇・12+6 主題軍包開局・軍印加成與行腳商補給</p>
@@ -2657,9 +2601,10 @@
                 ${FACTION_LIST.map(fid => {
                   const f = FACTIONS[fid];
                   return `
-                    <button type="button" data-campaign-faction="${fid}" class="ui-pick-card text-center ${UI.campaignSetupFaction === fid ? 'is-selected' : ''}">
-                      <div class="text-lg font-serif-tc font-semibold ui-text-primary">${f ? f.name : fid}</div>
-                      <div class="text-xs ui-text-muted mt-0.5">18 張初始軍容</div>
+                    <button type="button" data-campaign-faction="${fid}" data-faction-card="${fid}" class="ui-pick-card flex flex-col items-center text-center gap-1.5 ${UI.campaignSetupFaction === fid ? 'is-selected' : ''}">
+                      <span class="card-seal card-seal-lg ${f.badgeBg}">${f ? f.name : fid}</span>
+                      <div class="font-serif-tc text-sm font-bold ui-text-primary">${f ? f.title : fid}</div>
+                      <div class="text-[11px] ui-text-muted">18 張初始軍容</div>
                     </button>
                   `;
                 }).join('')}
@@ -2864,9 +2809,9 @@
         ${nextBoss ? `
           <div class="ui-panel p-4 border-[var(--accent-border)] space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h3 class="font-serif-tc text-xl font-bold ui-text-primary">${escapeHtml(nextBoss.name)}</h3>
                 <span class="seal-stamp seal-accent">第 ${run.stageIdx + 1}/${route.length} 層軍情</span>
-                <h3 class="font-serif-tc text-xl font-semibold ui-text-primary mt-1.5">${escapeHtml(nextBoss.name)}</h3>
               </div>
               <div class="text-right text-xs ui-text-secondary space-y-0.5">
                 <div>主題：<span class="ui-text-primary font-medium">${escapeHtml(nextBoss.theme)}</span></div>
@@ -2882,14 +2827,18 @@
           </div>
         ` : ''}
 
-        <div class="flex overflow-x-auto no-scrollbar pb-1 sm:grid sm:grid-cols-7 gap-2">
+        <div class="campaign-trail no-scrollbar">
           ${route.map((st, idx) => {
-            const status = idx < run.stageIdx ? '已破' : idx === run.stageIdx ? '當前' : '待戰';
-            const cls = idx === run.stageIdx ? 'border-[var(--accent)] bg-[var(--bg-raised)]' : 'opacity-75';
+            const isCleared = idx < run.stageIdx;
+            const isCurrent = idx === run.stageIdx;
+            const status = isCleared ? '已破' : isCurrent ? '當前' : '待戰';
+            const cls = isCleared ? 'is-cleared' : isCurrent ? 'is-current' : 'opacity-75';
             return `
-              <div class="ui-panel min-w-[92px] sm:min-w-0 shrink-0 p-2 text-center ${cls}">
-                <div class="text-[11px] ui-text-muted num">第 ${idx + 1} 層・${status}</div>
-                <div class="text-xs font-medium ui-text-primary truncate mt-0.5">${escapeHtml(st.name.split('・').pop())}</div>
+              <div class="campaign-node ${cls}">
+                <div class="text-[11px] ${isCurrent ? 'ui-text-accent font-semibold' : isCleared ? 'ui-text-pos' : 'ui-text-muted'} num flex items-center justify-center gap-1">
+                  ${isCleared ? uiIcon('check', 'w-3 h-3') : ''}<span>第 ${idx + 1} 層・${status}</span>
+                </div>
+                <div class="text-xs font-medium ui-text-primary truncate mt-1">${escapeHtml(st.name.split('・').pop())}</div>
               </div>
             `;
           }).join('')}
@@ -2998,15 +2947,18 @@
     ].filter(Boolean).join(' ');
 
     const canActive = isMyTurn && !isOpponentSide && canUseActiveSkill(G, ownerIdx, slotIdx);
-    const stateClasses = isSelectedAttacker
-      ? 'unit-selected-attacker'
-      : isValidTarget
-      ? 'target-valid'
-      : ready
-      ? 'attack-ready cursor-pointer'
-      : hasGuard
-      ? 'unit-has-guard'
-      : '';
+    const stateClasses = [
+      isSelectedAttacker
+        ? 'unit-selected-attacker'
+        : isValidTarget
+        ? 'target-valid'
+        : ready
+        ? 'attack-ready cursor-pointer'
+        : hasGuard
+        ? 'unit-has-guard'
+        : '',
+      u.isPrep ? 'unit-prep' : (u.attacksUsed >= maxAtks ? 'unit-spent' : '')
+    ].filter(Boolean).join(' ');
 
     const effectsHtml = u.effects.map(e => {
       const cls = e.type === 'burn'
@@ -3019,11 +2971,11 @@
 
     return `
       <div data-unit-click="${ownerIdx}:${slotIdx}"
-        class="ink-card-unit relative w-full h-full min-h-[116px] sm:min-h-[124px] unit-card-frame p-2.5 flex flex-col justify-between select-none ${stateClasses} ${animClasses} ${u.isPrep ? 'opacity-90' : ''}">
+        class="ink-card-unit card-type-general relative w-full h-full min-h-[114px] sm:min-h-[120px] unit-card-frame p-2 sm:p-2.5 flex flex-col justify-between select-none ${stateClasses} ${animClasses}">
         <div class="flex items-start justify-between gap-1">
           <div class="flex items-center gap-1.5 min-w-0">
             ${renderCardSeal(u)}
-            <span class="unit-name-text font-serif-tc font-semibold text-xs sm:text-sm ui-text-primary truncate">${escapeHtml(u.name)}</span>
+            <span class="unit-name-text font-serif-tc font-bold text-xs sm:text-sm ui-text-primary truncate">${escapeHtml(u.name)}</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button type="button" data-inspect-unit="${ownerIdx}:${slotIdx}" title="查看完整說明" class="unit-info-btn w-5 h-5 rounded flex items-center justify-center bg-[var(--bg-raised)] hover:border-[var(--accent-border)] border border-[var(--border-hairline)] ui-text-muted">${uiIcon('info', 'w-3 h-3')}</button>
@@ -3043,15 +2995,15 @@
           ${effectsHtml}
         </div>
 
-        <div class="unit-stats-row flex items-center justify-between pt-1.5 mt-1 border-t ui-divider text-xs font-medium num">
-          <span class="inline-flex items-center gap-1 ui-text-accent">${uiIcon('swords', 'w-3.5 h-3.5')}${atkVal}</span>
-          <div class="flex items-center gap-2">
-            ${u.armor > 0 ? `<span class="inline-flex items-center gap-0.5 text-[var(--sem-armor)]">${uiIcon('shield', 'w-3.5 h-3.5')}${u.armor}</span>` : ''}
-            <span class="inline-flex items-center gap-0.5 ${u.hp < u.maxHp ? 'ui-text-neg' : 'ui-text-pos'}">${uiIcon('heart', 'w-3.5 h-3.5')}${u.hp}/${u.maxHp}</span>
+        <div class="unit-stats-row unit-stat-bar">
+          <span class="stat-pill stat-pill-atk">${uiIcon('swords', 'w-3 h-3')}${atkVal}</span>
+          <div class="flex items-center gap-1">
+            ${u.armor > 0 ? `<span class="stat-pill stat-pill-armor">${uiIcon('shield', 'w-3 h-3')}${u.armor}</span>` : ''}
+            <span class="stat-pill stat-pill-hp ${u.hp < u.maxHp ? 'is-damaged' : ''}">${uiIcon('heart', 'w-3 h-3')}${u.hp}/${u.maxHp}</span>
           </div>
         </div>
 
-        ${hasGuard ? `<div class="absolute -top-2.5 left-2 seal-stamp kw-guard">護衛</div>` : ''}
+        ${hasGuard ? `<div class="absolute -top-2.5 left-2 seal-stamp kw-guard shadow-sm">護衛</div>` : ''}
         ${isBurning ? `<svg class="flame-overlay absolute bottom-0 left-0 w-full h-7 opacity-75" viewBox="0 0 120 32" preserveAspectRatio="none"><defs><linearGradient id="fg-${u.uid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#b83b2a" stop-opacity="0.72"/><stop offset="100%" stop-color="#d97736" stop-opacity="0"/></linearGradient></defs><path d="M0,32 Q12,10 24,26 Q38,4 52,24 Q68,2 82,25 Q96,8 108,24 Q115,14 120,32 Z" fill="url(#fg-${u.uid})"/></svg>` : ''}
         ${isPoisoned ? `<div class="poison-overlay absolute bottom-1 right-2 seal-stamp kw-rush">毒</div>` : ''}
       </div>
@@ -3394,6 +3346,7 @@
     }
 
     const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
+    const defenseLineLeftPct = p.maxHp > 20 ? Math.min(95, (20 / p.maxHp) * 100) : null;
     const hpBarCls = hpPct > 40 ? 'hp-fill-pos' : 'hp-fill-neg';
     const vfx = G.vfxEvents.filter(v => v.targetKey === `hero-${pIdx}`);
     const vfxHtml = vfx.map(v => `<div class="float-dmg text-base ${v.colorClass}">${escapeHtml(v.text)}</div>`).join('');
@@ -3416,24 +3369,25 @@
 
     return `
       <div data-hero-click="${pIdx}"
-        class="mobile-player-bar player-bar-surface relative flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 ${canHitThisHero ? 'target-valid' : G.activePlayer === pIdx ? 'is-active' : ''}">
+        class="mobile-player-bar player-bar-surface relative flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 ${canHitThisHero ? 'target-valid' : G.activePlayer === pIdx ? 'is-active' : ''}">
         ${vfxHtml}
         <div id="comms-bubble-slot-${pIdx}" class="comms-bubble-anchor ${isOpponent ? 'comms-anchor-opp' : 'comms-anchor-me'}">${renderCommsBubbleHtml(pIdx)}</div>
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-md flex items-center justify-center font-serif-tc font-semibold text-base border ${f.badgeBg}">${f.name}</div>
+        <div class="flex items-center gap-2.5">
+          <div class="card-seal card-seal-lg ${f.badgeBg}">${f.name}</div>
           <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-medium text-sm ui-text-primary">${escapeHtml(p.name)}</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-serif-tc font-bold text-sm ui-text-primary">${escapeHtml(p.name)}</span>
               <span class="seal-stamp">${pIdx === G.firstPlayer ? '先手' : '後手'}</span>
               ${isOpponent ? `<button type="button" data-action="toggle-mute-opp" class="ui-btn ui-btn-sm min-h-0 h-6 px-2 text-[11px] ${UI.comms && UI.comms.mutedOpponent ? 'ui-btn-danger' : ''}" title="${UI.comms && UI.comms.mutedOpponent ? '已靜音對手互動（點擊解除）' : '靜音對手互動'}">${uiIcon(UI.comms && UI.comms.mutedOpponent ? 'mute' : 'message', 'w-3 h-3')}${UI.comms && UI.comms.mutedOpponent ? '<span>已靜音</span>' : ''}</button>` : ''}
               ${G.activePlayer === pIdx && G.phase === 'MAIN' ? `<span class="seal-stamp seal-accent">行動中</span>` : ''}
               ${canHitThisHero ? `<span class="seal-stamp seal-danger">可直擊國力</span>` : ''}
             </div>
-            <div class="flex items-center gap-2 mt-1.5">
-              <div class="hp-track">
+            <div class="flex items-center gap-2 mt-1">
+              <div class="hp-track" title="國力進度（金色刻度線為 20 國力防線觸發線）">
+                ${defenseLineLeftPct !== null ? `<span class="hp-defense-notch" style="left:${defenseLineLeftPct.toFixed(1)}%"></span>` : ''}
                 <div class="h-full transition-[width] duration-300 ${hpBarCls}" style="width:${hpPct}%"></div>
               </div>
-              <span class="mobile-hp-text text-xs font-medium num ${p.hp <= 10 ? 'ui-text-neg' : 'ui-text-pos'}">國力 ${p.hp}/${p.maxHp}</span>
+              <span class="mobile-hp-text text-xs font-semibold num ${p.hp <= 10 ? 'ui-text-neg' : 'ui-text-pos'}">國力 ${p.hp}/${p.maxHp}</span>
               ${p.defenseLinePending
                 ? `<span class="seal-stamp seal-accent">下回防線 +1牌/+1糧</span>`
                 : p.defenseLineTriggered
@@ -3443,14 +3397,14 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap text-xs">
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs">
           <div class="mobile-resource-pill ui-chip num">
             ${uiIcon('wheat', 'ui-ico ui-ico-sm ui-text-accent')}
-            <span>糧草 ${p.food}/${p.maxFood}${(p.foodCap && p.foodCap > MAX_FOOD_CAP) ? ` (上限${p.foodCap})` : ''}${p.tempFood > 0 ? ` +${p.tempFood}臨` : ''}</span>
+            <span>糧草 <strong class="ui-text-accent">${p.food}</strong>/${p.maxFood}${(p.foodCap && p.foodCap > MAX_FOOD_CAP) ? ` (上限${p.foodCap})` : ''}${p.tempFood > 0 ? ` <span class="ui-text-pos">+${p.tempFood}臨</span>` : ''}</span>
           </div>
           <div class="ui-chip num" title="糧倉：回合結束自動儲存未用完的普通糧草（上限 3），僅可用於謀略牌與主動技">
             ${uiIcon('warehouse', 'ui-ico ui-ico-sm ui-text-secondary')}
-            <span>糧倉 ${p.reserveFood || 0}/${reserveCap}</span>
+            <span>糧倉 <strong>${p.reserveFood || 0}</strong>/${reserveCap}</span>
           </div>
           <div class="ui-chip num" title="${isOpponent ? '敵方牌庫與剩餘張數' : '我方已裝備卡背與剩餘牌庫張數'}">
             <span class="${isOpponent ? 'enemy-card-back' : `ink-card-back ${equippedCardBackCls}`} battle-deck-stack"></span>
@@ -3470,7 +3424,7 @@
             <span>手牌 ${p.hand.length}/${handLimit}</span>
           </div>
           <button type="button" data-open-graveyard="${pIdx}"
-            class="ui-btn h-auto py-1 px-2.5 text-left"
+            class="ui-btn h-auto py-1 px-2 text-left"
             title="${topDiscard ? `點擊檢視${p.name}的棄牌堆（最新：${topDiscard.name}・${topDiscard.discardReason || topDiscardMeta.defaultLabel}）` : `點擊檢視${p.name}的棄牌堆（目前為空）`}">
             <span class="battle-discard-stack ${stackLayerCls}">
               ${topDiscard ? `
@@ -3478,7 +3432,7 @@
                 <span class="discard-dot ${topDiscardMeta.dotCls}"></span>
               ` : uiIcon('archive', 'w-3.5 h-3.5 ui-text-muted')}
             </span>
-            <div class="leading-tight max-w-[80px]">
+            <div class="leading-tight max-w-[78px]">
               <div class="text-[10px] ui-text-muted num">棄牌 ${p.graveyard.length}</div>
               <div class="text-[11px] font-medium truncate ${topDiscard ? 'ui-text-primary' : 'ui-text-muted'}">${topDiscard ? escapeHtml(topDiscard.name) : '尚無棄牌'}</div>
             </div>
@@ -3507,37 +3461,36 @@
           const affordable = getTotalFood(p, c.type) >= effCost;
           const discounted = effCost < c.cost;
           const costCls = !affordable
-            ? 'seal-danger'
+            ? 'is-unaffordable'
             : discounted
-              ? 'seal-pos'
-              : 'seal-accent';
+              ? 'is-discount'
+              : '';
 
           return `
             <div data-hand-card="${c.uid}" role="button" tabindex="0"
               class="hand-card ink-card-hand ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} text-left w-[144px] sm:w-[152px] shrink-0 p-2.5 flex flex-col justify-between ${selected
                 ? 'selected'
                 : playable
-                ? 'cursor-pointer border-[var(--accent-border)]'
+                ? 'cursor-pointer border-[var(--accent)]'
                 : 'opacity-80 cursor-pointer'}">
               <div>
                 <div class="flex items-center justify-between gap-1">
-                  <span class="seal-stamp ${costCls} num font-semibold" ${discounted ? `title="原費用 ${c.cost}，已減免至 ${effCost}"` : ''}>${effCost} 糧</span>
+                  <span class="cost-medallion ${costCls}" ${discounted ? `title="原費用 ${c.cost}，已減免至 ${effCost}"` : ''}>${effCost} 糧</span>
                   <div class="flex items-center gap-1 shrink-0">
-                    <span class="seal-stamp">${c.type === 'GENERAL' ? '武將' : '謀略'}</span>
                     <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
                     <button type="button" data-inspect-hand="${c.uid}" title="點擊查看完整說明" class="hand-info-btn w-5 h-5 rounded flex items-center justify-center bg-[var(--bg-raised)] border border-[var(--border-hairline)] ui-text-muted hover:border-[var(--accent-border)]">${uiIcon('info', 'w-3 h-3')}</button>
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 mt-2">
                   ${renderCardSeal(c)}
-                  <span class="hand-card-name font-serif-tc font-semibold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
+                  <span class="hand-card-name font-serif-tc font-bold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
                 </div>
                 ${c.keywords.length > 0 ? `<div class="flex flex-wrap gap-1 mt-1.5">${c.keywords.map(keywordBadgeHtml).join('')}</div>` : ''}
               </div>
-              <div class="hand-stats-row mt-2.5 pt-1.5 border-t ui-divider flex items-center justify-between text-xs font-medium num">
+              <div class="hand-stats-row unit-stat-bar mt-2">
                 ${c.type === 'GENERAL'
-                  ? `<span class="inline-flex items-center gap-1 ui-text-accent">${uiIcon('swords', 'w-3.5 h-3.5')}${c.baseAtk}</span>${c.baseArmor ? `<span class="inline-flex items-center gap-0.5 text-[var(--sem-armor)]">${uiIcon('shield', 'w-3.5 h-3.5')}${c.baseArmor}</span>` : '<span></span>'}<span class="inline-flex items-center gap-0.5 ui-text-pos">${uiIcon('heart', 'w-3.5 h-3.5')}${c.baseHp}</span>`
-                  : `<span class="ui-text-secondary text-[11px] font-normal">${TACTIC_TARGET_LABELS[c.target] || '指定友將'}</span>`}
+                  ? `<span class="stat-pill stat-pill-atk">${uiIcon('swords', 'w-3 h-3')}${c.baseAtk}</span><div class="flex items-center gap-1">${c.baseArmor ? `<span class="stat-pill stat-pill-armor">${uiIcon('shield', 'w-3 h-3')}${c.baseArmor}</span>` : ''}<span class="stat-pill stat-pill-hp">${uiIcon('heart', 'w-3 h-3')}${c.baseHp}</span></div>`
+                  : `<span class="seal-stamp">謀略</span><span class="ui-text-secondary text-[11px] font-medium">${TACTIC_TARGET_LABELS[c.target] || '指定友將'}</span>`}
               </div>
             </div>
           `;
@@ -3575,10 +3528,10 @@
 
     return `
       <div class="fixed inset-0 z-40 ui-modal-backdrop flex items-center justify-center p-4">
-        <div class="ui-modal-box max-w-3xl w-full p-5 sm:p-6">
+        <div class="ui-modal-box war-corners max-w-3xl w-full p-5 sm:p-6">
           <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
             <div>
-              <h2 class="font-serif-tc text-xl font-semibold ui-text-primary">起手調度（${escapeHtml(p.name)}）</h2>
+              <h2 class="font-serif-tc text-xl font-bold ui-text-primary">起手調度（${escapeHtml(p.name)}）</h2>
               <p class="text-xs sm:text-sm ui-text-secondary mt-1">
                 你是${actor === G.firstPlayer ? '先手（3 張手牌，第 1 回合不抽牌）' : '後手（4 張手牌，第 1 回合獲得《急行軍》）'}。點擊任意手牌標記換牌，確認後洗回牌庫並重抽相同張數。
               </p>
@@ -3591,22 +3544,24 @@
               const f = FACTIONS[c.faction] || FACTIONS.NEU;
               return `
                 <button type="button" data-mulligan-toggle="${c.uid}"
-                  class="relative ui-pick-card flex flex-col justify-between min-h-[152px] ${isSel ? 'border-[var(--sem-neg)] bg-[var(--sem-neg-soft)]' : ''}">
+                  class="relative ui-pick-card ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} flex flex-col justify-between min-h-[158px] ${isSel ? 'border-[var(--sem-neg)] bg-[var(--sem-neg-soft)]' : ''}">
                   <div>
-                    <div class="flex items-center justify-between">
-                      <span class="seal-stamp seal-accent num">${c.cost} 糧</span>
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="cost-medallion">${c.cost} 糧</span>
                       <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
                     </div>
                     <div class="flex items-center gap-1.5 mt-2">
                       ${renderCardSeal(c)}
-                      <span class="font-serif-tc font-semibold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
+                      <span class="font-serif-tc font-bold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
                     </div>
                     <p class="text-xs ui-text-secondary mt-1.5 leading-snug">${escapeHtml(c.text)}</p>
                   </div>
-                  <div class="mt-2 pt-1.5 border-t ui-divider flex justify-between text-xs font-medium num">
-                    ${c.type === 'GENERAL' ? `<span class="inline-flex items-center gap-1 ui-text-accent">${uiIcon('swords', 'w-3.5 h-3.5')}${c.baseAtk}</span><span class="inline-flex items-center gap-1 ui-text-pos">${uiIcon('heart', 'w-3.5 h-3.5')}${c.baseHp}${c.baseArmor ? ` / 甲${c.baseArmor}` : ''}</span>` : `<span class="ui-text-muted font-normal">謀略牌</span>`}
+                  <div class="unit-stat-bar mt-2">
+                    ${c.type === 'GENERAL'
+                      ? `<span class="stat-pill stat-pill-atk">${uiIcon('swords', 'w-3 h-3')}${c.baseAtk}</span><span class="stat-pill stat-pill-hp">${uiIcon('heart', 'w-3 h-3')}${c.baseHp}${c.baseArmor ? ` / 甲${c.baseArmor}` : ''}</span>`
+                      : `<span class="seal-stamp">謀略牌</span>`}
                   </div>
-                  ${isSel ? `<div class="absolute inset-x-3 bottom-3 text-center"><span class="seal-stamp seal-danger">更換此牌</span></div>` : ''}
+                  ${isSel ? `<div class="mt-2 text-center"><span class="seal-stamp seal-danger">已標記更換</span></div>` : ''}
                 </button>
               `;
             }).join('')}
@@ -3936,7 +3891,10 @@
       `;
     }
 
-    const title = G.winner === 'DRAW' ? '雙方平局' : `${escapeHtml(G.players[G.winner].name)} 獲勝`;
+    const viewIdx = getViewingPlayerIdx();
+    const isPlayerVictory = G.winner === viewIdx;
+    const isDraw = G.winner === 'DRAW';
+    const title = isDraw ? '雙方平局' : `${escapeHtml(G.players[G.winner].name)} 獲勝`;
     const hl = (Stats && typeof Stats.computeHighlights === 'function') ? Stats.computeHighlights(G) : null;
     const highlightHtml = hl ? `
       <div class="recap-grid">
@@ -3962,9 +3920,9 @@
 
     return `
       <div class="fixed inset-0 z-40 ui-modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
-        <div class="ui-modal-box p-6 sm:p-7 text-center max-w-2xl w-full space-y-4">
-          <div class="mx-auto w-12 h-12 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center ui-text-accent">${uiIcon('trophy')}</div>
-          <h2 class="font-serif-tc text-2xl sm:text-3xl font-semibold ui-text-primary">${title}</h2>
+        <div class="ui-modal-box war-corners p-6 sm:p-7 text-center max-w-2xl w-full space-y-4">
+          <div class="mx-auto w-12 h-12 rounded-lg flex items-center justify-center border ${isPlayerVictory ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] ui-text-accent' : isDraw ? 'bg-[var(--bg-raised)] border-[var(--border-strong)] ui-text-secondary' : 'bg-[var(--sem-neg-soft)] border-[var(--sem-neg-border)] ui-text-neg'}">${uiIcon(isPlayerVictory ? 'trophy' : isDraw ? 'shield' : 'flag')}</div>
+          <h2 class="font-serif-tc text-2xl sm:text-3xl font-bold ui-text-primary">${title}</h2>
           <p class="text-sm ui-text-secondary leading-relaxed">${escapeHtml(G.winReason)}</p>
           ${highlightHtml}
           ${(G._earnedCoins && G._earnedCoins > 0) ? `
@@ -4113,14 +4071,14 @@
           </div>
         </header>
 
-        <div class="flex-1 flex flex-col lg:flex-row gap-3 p-3 sm:p-4">
-          <div class="flex-1 flex flex-col gap-3 min-w-0 battle-ink-bg p-3">
+        <div class="flex-1 flex flex-col lg:flex-row gap-3 p-2.5 sm:p-3">
+          <div class="flex-1 flex flex-col gap-2.5 min-w-0 battle-ink-bg war-corners p-2.5 sm:p-3">
             ${(G.isTutorial && Tutorial) ? Tutorial.renderCoachBanner(Tutorial.getCurrentStep(G, UI)) : ''}
             ${renderPlayerBar(oppIdx, true)}
             ${renderBoardRow(oppIdx, true)}
 
-            <div class="mobile-action-bar player-bar-surface px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-              <span class="action-hint-text text-xs sm:text-sm ui-text-primary">${escapeHtml(getActionHintText())}</span>
+            <div class="mobile-action-bar battle-command-bar px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+              <span class="action-hint-text text-xs sm:text-sm font-medium ui-text-primary">${escapeHtml(getActionHintText())}</span>
               <div class="flex items-center gap-2 ml-auto flex-wrap">
                 ${selectedCard && selectedCard.type === 'TACTIC' && selectedCard.target === 'none' ? `
                   <button type="button" data-action="cast-selected-tactic" class="ui-btn ui-btn-sm ui-btn-primary">確認施放【${escapeHtml(selectedCard.name)}】</button>
@@ -4150,7 +4108,7 @@
             ${renderBoardRow(viewIdx, false)}
             ${renderPlayerBar(viewIdx, false)}
 
-            <div class="player-bar-surface px-3 py-1.5">
+            <div class="battle-hand-tray px-3 py-1">
               ${renderHand(viewIdx)}
             </div>
           </div>

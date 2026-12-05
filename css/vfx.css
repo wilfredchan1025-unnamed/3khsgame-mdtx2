@@ -1,27 +1,27 @@
 /* 《三國·謀定天下》戰鬥視覺特效與結算高光雙主題樣式 */
 
 :root {
-  --vfx-ink: #7fa6bf;
+  --vfx-ink: #7fa8c4;
   --vfx-fire: #d97736;
-  --vfx-gold: #c9a24b;
-  --vfx-crimson: #d15344;
-  --vfx-callout-bg: rgba(24, 22, 20, 0.94);
-  --vfx-callout-text: #efe9de;
-  --recap-card-bg: #1c1a18;
-  --recap-card-border: rgba(239, 233, 222, 0.14);
-  --recap-subtext: #aaa398;
+  --vfx-gold: #d2a952;
+  --vfx-crimson: #d85a4a;
+  --vfx-callout-bg: rgba(21, 19, 16, 0.94);
+  --vfx-callout-text: #f2ece1;
+  --recap-card-bg: #1b1815;
+  --recap-card-border: rgba(242, 236, 225, 0.14);
+  --recap-subtext: #bbb3a5;
 }
 
 body.theme-light {
-  --vfx-ink: #2d5c75;
+  --vfx-ink: #2b5a75;
   --vfx-fire: #b8531c;
-  --vfx-gold: #8a6116;
-  --vfx-crimson: #a32e22;
+  --vfx-gold: #8b5f14;
+  --vfx-crimson: #a62c21;
   --vfx-callout-bg: rgba(252, 249, 242, 0.96);
-  --vfx-callout-text: #1f1b16;
-  --recap-card-bg: #fdfbf7;
-  --recap-card-border: rgba(31, 27, 22, 0.14);
-  --recap-subtext: #5e554a;
+  --vfx-callout-text: #1d1914;
+  --recap-card-bg: #fcf9f2;
+  --recap-card-border: rgba(31, 26, 20, 0.14);
+  --recap-subtext: #52493f;
 }
 
 .vfx-canvas-layer {
@@ -86,7 +86,7 @@ body.vfx-defense-pulse::after {
   inset: 0;
   pointer-events: none;
   z-index: 60;
-  box-shadow: inset 0 0 64px 10px rgba(209, 83, 68, 0.38);
+  box-shadow: inset 0 0 64px 10px rgba(216, 90, 74, 0.38);
   animation: vfxEdgeFade 0.8s ease-out forwards;
 }
 
@@ -96,7 +96,7 @@ body.vfx-luanwu-vignette::after {
   inset: 0;
   pointer-events: none;
   z-index: 60;
-  box-shadow: inset 0 0 80px 18px rgba(18, 17, 15, 0.65);
+  box-shadow: inset 0 0 80px 18px rgba(15, 14, 12, 0.65);
   animation: vfxEdgeFade 0.6s ease-out forwards;
 }
 
@@ -120,15 +120,15 @@ body.vfx-luanwu-vignette::after {
   transform: translateX(-50%);
   z-index: 70;
   pointer-events: none;
-  padding: 6px 16px;
-  border-radius: 6px;
+  padding: 7px 18px;
+  border-radius: 8px;
   background: var(--vfx-callout-bg);
   color: var(--vfx-callout-text);
   border: 1px solid var(--vfx-gold);
+  box-shadow: inset 0 0 0 1px rgba(210, 169, 82, 0.16), 0 10px 26px rgba(0, 0, 0, 0.38);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   animation: vfxCalloutPop 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
@@ -136,6 +136,121 @@ body.vfx-luanwu-vignette::after {
 .vfx-callout-ink { border-color: var(--vfx-ink); }
 .vfx-callout-crimson { border-color: var(--vfx-crimson); }
 
+/* ===== 單位戰鬥動作與狀態光影（原 ensureFxStyles 集中管理） ===== */
+@keyframes sgLungeUp {
+  0% { transform: translateY(0); }
+  38% { transform: translateY(-20px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes sgLungeDown {
+  0% { transform: translateY(0); }
+  38% { transform: translateY(20px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes sgHitShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-4px); }
+  88% { transform: translateX(3px); }
+}
+
+@keyframes sgDeathBurst {
+  0% { opacity: 0.96; transform: scale(1); }
+  40% { opacity: 0.85; filter: grayscale(0.7); }
+  100% { opacity: 0; transform: scale(0.84) translateY(8px); filter: grayscale(1); }
+}
+
+@keyframes sgKillPulse {
+  0% { box-shadow: 0 0 0 0 rgba(210, 169, 82, 0.7); }
+  50% { box-shadow: 0 0 0 4px rgba(210, 169, 82, 0.35); }
+  100% { box-shadow: 0 0 0 0 rgba(210, 169, 82, 0); }
+}
+
+@keyframes sgTacticBanner {
+  0% { opacity: 0; transform: translate(-50%, -46%); }
+  16% { opacity: 1; transform: translate(-50%, -50%); }
+  82% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-50%, -54%); }
+}
+
+@keyframes sgTacticTargetFlash {
+  0% { box-shadow: 0 0 0 0 rgba(127, 168, 196, 0.85); }
+  50% { box-shadow: 0 0 0 4px rgba(127, 168, 196, 0.35); }
+  100% { box-shadow: 0 0 0 0 rgba(127, 168, 196, 0); }
+}
+
+@keyframes sgFlameFlicker {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 0.92; }
+}
+
+@keyframes sgSlashDraw {
+  0% { opacity: 0; transform: scale(0.6); }
+  25% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+
+@keyframes sgBurnBurst {
+  0% { box-shadow: 0 0 0 2px rgba(217, 119, 54, 0.85); }
+  100% { box-shadow: 0 0 0 0 rgba(217, 119, 54, 0); }
+}
+
+@keyframes sgShieldBreak {
+  0% { box-shadow: 0 0 0 2px rgba(127, 168, 196, 0.85); }
+  100% { box-shadow: 0 0 0 0 rgba(127, 168, 196, 0); }
+}
+
+@keyframes sgHealGlow {
+  0% { box-shadow: 0 0 0 2px rgba(79, 198, 141, 0.85); }
+  100% { box-shadow: 0 0 0 0 rgba(79, 198, 141, 0); }
+}
+
+@keyframes sgSkillPop {
+  0% { opacity: 0; transform: translate(-50%, -10px); }
+  16% { opacity: 1; transform: translate(-50%, 0); }
+  84% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -8px); }
+}
+
+.anim-lunge-up { animation: sgLungeUp 380ms cubic-bezier(0.22, 1, 0.36, 1); z-index: 20; }
+.anim-lunge-down { animation: sgLungeDown 380ms cubic-bezier(0.22, 1, 0.36, 1); z-index: 20; }
+.anim-hit-shake { animation: sgHitShake 360ms ease-out; }
+.anim-death-ghost { animation: sgDeathBurst 540ms ease-out forwards; pointer-events: none; }
+.anim-kill-pulse { animation: sgKillPulse 520ms ease-out; }
+.anim-tactic-target { animation: sgTacticTargetFlash 560ms ease-out; }
+
+.burn-aura-card { border-color: var(--vfx-fire) !important; box-shadow: inset 0 -10px 16px -8px rgba(217, 119, 54, 0.45) !important; }
+.poison-aura-card { border-color: var(--sem-pos-border) !important; box-shadow: inset 0 -10px 16px -8px rgba(79, 198, 141, 0.35) !important; }
+.flame-overlay { animation: sgFlameFlicker 1.2s ease-in-out infinite; pointer-events: none; }
+.slash-fx-overlay { animation: sgSlashDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards; pointer-events: none; }
+.anim-burn-burst { animation: sgBurnBurst 520ms ease-out; }
+.anim-shield-break { animation: sgShieldBreak 460ms ease-out; }
+.anim-heal-glow { animation: sgHealGlow 520ms ease-out; }
+
+.skill-showcase-banner {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  z-index: 65;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(210, 169, 82, 0.16), 0 12px 30px rgba(0, 0, 0, 0.42);
+  animation: sgSkillPop 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tactic-showcase-card {
+  position: fixed;
+  top: 48%;
+  left: 50%;
+  z-index: 70;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(210, 169, 82, 0.18), 0 18px 44px rgba(0, 0, 0, 0.48);
+  animation: sgTacticBanner 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ===== 結算高光戰報卡片 ===== */
 .recap-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -152,8 +267,9 @@ body.vfx-luanwu-vignette::after {
 .recap-card {
   background: var(--recap-card-bg);
   border: 1px solid var(--recap-card-border);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 12px;
+  box-shadow: inset 0 0 0 1px rgba(210, 169, 82, 0.08);
 }
 
 .recap-label {
@@ -181,7 +297,32 @@ body.vfx-luanwu-vignette::after {
   border-radius: 4px;
   font-size: 11px;
   font-weight: 500;
-  background: rgba(209, 83, 68, 0.14);
+  background: rgba(216, 90, 74, 0.14);
   color: var(--vfx-crimson);
-  border: 1px solid rgba(209, 83, 68, 0.42);
+  border: 1px solid rgba(216, 90, 74, 0.42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vfx-shake-normal,
+  .vfx-shake-heavy,
+  .vfx-deploy-pop,
+  .vfx-hit-flash,
+  .vfx-burn-flash,
+  .vfx-ink-flash,
+  .vfx-callout,
+  .anim-lunge-up,
+  .anim-lunge-down,
+  .anim-hit-shake,
+  .anim-death-ghost,
+  .anim-kill-pulse,
+  .anim-tactic-target,
+  .flame-overlay,
+  .slash-fx-overlay,
+  .anim-burn-burst,
+  .anim-shield-break,
+  .anim-heal-glow,
+  .skill-showcase-banner,
+  .tactic-showcase-card {
+    animation-duration: 0.01ms !important;
+  }
 }
