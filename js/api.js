@@ -64,18 +64,33 @@
         headers,
         body: options.body !== undefined ? JSON.stringify(options.body) : undefined
       });
-      backendAvailable = true;
       let data = null;
       try {
         data = await resp.json();
       } catch (_) {
         data = null;
       }
-      if (!resp.ok || !data || data.ok === false) {
+      const isJsonObject = Boolean(data && typeof data === 'object');
+      if (resp.status === 405 || !isJsonObject) {
+        if (backendAvailable) {
+          backendAvailable = false;
+          notifyUpdate();
+        }
+        if (resp.status === 405) {
+          return {
+            ok: false,
+            status: 405,
+            error: '目前為純靜態環境，未啟動帳號伺服器（405）；若要註冊請執行 npm start 啟動後端，否則可直接以本機存檔遊玩'
+          };
+        }
+      } else {
+        backendAvailable = true;
+      }
+      if (!resp.ok || !isJsonObject || data.ok === false) {
         return {
           ok: false,
           status: resp.status,
-          error: (data && data.error) || `請求失敗 (${resp.status})`
+          error: (isJsonObject && data.error) || `請求失敗 (${resp.status})`
         };
       }
       return data;
@@ -101,9 +116,11 @@
       return { backendAvailable: false, user: null };
     }
     const me = await requestJson('/api/auth/me');
-    if (!me.ok) {
-      if (me.networkError) backendAvailable = false;
-      return { backendAvailable, user: null };
+    if (!me.ok || typeof me.authenticated !== 'boolean') {
+      backendAvailable = false;
+      currentUser = null;
+      notifyUpdate();
+      return { backendAvailable: false, user: null };
     }
     backendAvailable = true;
     currentUser = me.authenticated ? me.user : null;
