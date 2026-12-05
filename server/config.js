@@ -3,10 +3,18 @@
 const path = require('path');
 
 const PORT = Number(process.env.PORT) || 3000;
-const HOST = process.env.HOST || '127.0.0.1';
+const HOST = process.env.HOST || (process.env.PORT ? '0.0.0.0' : '127.0.0.1');
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'sanguo.sqlite');
 const SESSION_TTL_MS = Number(process.env.SESSION_TTL_MS) || (30 * 24 * 60 * 60 * 1000);
 const COOKIE_NAME = 'sanguo_sid';
+const TRUST_PROXY = process.env.TRUST_PROXY === 'true' || Boolean(process.env.PORT);
+const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true';
+const CORS_ORIGINS = Object.freeze(
+  String(process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map(s => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean)
+);
 const MIN_MATCH_DURATION_MS = process.env.MIN_MATCH_DURATION_MS !== undefined
   ? Math.max(0, Number(process.env.MIN_MATCH_DURATION_MS) || 0)
   : 3000;
@@ -64,6 +72,9 @@ module.exports = {
   DB_PATH,
   SESSION_TTL_MS,
   COOKIE_NAME,
+  TRUST_PROXY,
+  COOKIE_SECURE,
+  CORS_ORIGINS,
   MIN_MATCH_DURATION_MS,
   VALID_FACTIONS,
   VALID_MATCH_MODES,

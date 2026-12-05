@@ -49,18 +49,25 @@
     }
   }
 
+  function getApiBase() {
+    const raw = typeof global.SANGUO_API_BASE === 'string' ? global.SANGUO_API_BASE : '';
+    return raw ? raw.trim().replace(/\/+$/, '') : '';
+  }
+
   async function requestJson(url, options = {}) {
     if (!isHttpOrigin() || typeof global.fetch !== 'function') {
       return { ok: false, networkError: true, error: '目前為離線模式' };
     }
+    const apiBase = getApiBase();
+    const targetUrl = apiBase ? (apiBase + url) : url;
     const headers = Object.assign({}, options.headers || {});
     if (options.body !== undefined && !headers['Content-Type']) {
       headers['Content-Type'] = 'application/json';
     }
     try {
-      const resp = await global.fetch(url, {
+      const resp = await global.fetch(targetUrl, {
         method: options.method || 'GET',
-        credentials: 'same-origin',
+        credentials: apiBase ? 'include' : 'same-origin',
         headers,
         body: options.body !== undefined ? JSON.stringify(options.body) : undefined
       });

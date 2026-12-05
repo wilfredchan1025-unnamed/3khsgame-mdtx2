@@ -1,0 +1,8 @@
+.git
+.gitignore
+.DS_Store
+.env
+server/data/*.sqlite*
+node_modules
+specs
+*.md

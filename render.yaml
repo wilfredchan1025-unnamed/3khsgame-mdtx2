@@ -1,0 +1,19 @@
+# Render Blueprint 一鍵部署設定（Docker Web Service）
+# 注意：免費方案（free）未提供持久磁碟，服務重啟或休眠喚醒後 SQLite 資料庫會重置；
+# 若要永久保存所有玩家帳號與銅錢，請升級至 Starter 方案並取消下方 disk 區段註解，
+# 或改用有持久 Volume 的平台（如 Railway / Fly.io）。
+services:
+  - type: web
+    name: sanguo-mdtx
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_PATH
+        value: /data/sanguo.sqlite
+      - key: TRUST_PROXY
+        value: "true"
+    # disk:
+    #   name: sanguo-data
+    #   mountPath: /data
+    #   sizeGB: 1

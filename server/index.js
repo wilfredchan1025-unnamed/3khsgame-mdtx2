@@ -183,9 +183,47 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+function isHttpsRequest(req, trustProxy) {
+  if (config.COOKIE_SECURE) return true;
+  if (req && req.socket && req.socket.encrypted) return true;
+  if (trustProxy && req && req.headers) {
+    const proto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+    if (proto.split(',')[0].trim() === 'https') return true;
+  }
+  return false;
+}
+
+function getClientIp(req, trustProxy) {
+  if (trustProxy && req && req.headers && req.headers['x-forwarded-for']) {
+    const first = String(req.headers['x-forwarded-for']).split(',')[0].trim();
+    if (first) return first;
+  }
+  return (req && req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+function applyCorsHeaders(req, res, corsOrigins) {
+  if (!Array.isArray(corsOrigins) || corsOrigins.length === 0) return { allowed: false, crossOrigin: false };
+  const origin = req && req.headers && req.headers.origin;
+  if (!origin || typeof origin !== 'string') return { allowed: false, crossOrigin: false };
+  const normalized = origin.trim().replace(/\/+$/, '');
+  if (!corsOrigins.includes(normalized)) return { allowed: false, crossOrigin: false };
+
+  res.setHeader('Access-Control-Allow-Origin', normalized);
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Vary', 'Origin');
+
+  const host = req.headers.host || '';
+  const sameHost = host && (normalized === `http://${host}` || normalized === `https://${host}`);
+  return { allowed: true, crossOrigin: !sameHost };
+}
+
 function createApp(options = {}) {
   const dbPath = options.dbPath || config.DB_PATH;
   const db = openDatabase(dbPath);
+  const trustProxy = typeof options.trustProxy === 'boolean' ? options.trustProxy : config.TRUST_PROXY;
+  const corsOrigins = Array.isArray(options.corsOrigins) ? options.corsOrigins : config.CORS_ORIGINS;
   const checkRate = options.disableRateLimit ? () => true : createRateLimiter(120, 60 * 1000);
   const economyOptions = {
     minMatchDurationMs: typeof options.minMatchDurationMs === 'number'
@@ -196,8 +234,21 @@ function createApp(options = {}) {
   async function handleApi(req, res, parsedUrl) {
     const pathname = parsedUrl.pathname;
     const method = req.method || 'GET';
+    const corsInfo = applyCorsHeaders(req, res, corsOrigins);
 
-    if (method === 'POST' && !checkRate(req.socket && req.socket.remoteAddress)) {
+    if (method === 'OPTIONS') {
+      setSecurityHeaders(res, true);
+      res.writeHead(corsInfo.allowed ? 204 : 403);
+      res.end();
+      return;
+    }
+
+    const cookieOpts = {
+      secure: isHttpsRequest(req, trustProxy),
+      sameSite: corsInfo.crossOrigin ? 'None' : 'Lax'
+    };
+
+    if (method === 'POST' && !checkRate(getClientIp(req, trustProxy))) {
       return sendJson(res, 429, { ok: false, error: '請求過於頻繁，請稍後再試' });
     }
 
@@ -216,7 +267,7 @@ function createApp(options = {}) {
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
       const profile = economy.getFullProfile(db, r.user.id);
       return sendJson(res, 201, { ok: true, user: r.user, profile }, {
-        'Set-Cookie': auth.buildSessionCookie(r.token)
+        'Set-Cookie': auth.buildSessionCookie(r.token, cookieOpts)
       });
     }
 
@@ -226,7 +277,7 @@ function createApp(options = {}) {
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
       const profile = economy.getFullProfile(db, r.user.id);
       return sendJson(res, 200, { ok: true, user: r.user, profile }, {
-        'Set-Cookie': auth.buildSessionCookie(r.token)
+        'Set-Cookie': auth.buildSessionCookie(r.token, cookieOpts)
       });
     }
 
@@ -234,14 +285,14 @@ function createApp(options = {}) {
       const r = auth.createGuestUser(db);
       const profile = economy.getFullProfile(db, r.user.id);
       return sendJson(res, 201, { ok: true, user: r.user, profile }, {
-        'Set-Cookie': auth.buildSessionCookie(r.token)
+        'Set-Cookie': auth.buildSessionCookie(r.token, cookieOpts)
       });
     }
 
     if (method === 'POST' && pathname === '/api/auth/logout') {
       auth.destroySession(db, req);
       return sendJson(res, 200, { ok: true }, {
-        'Set-Cookie': auth.buildClearCookie()
+        'Set-Cookie': auth.buildClearCookie(cookieOpts)
       });
     }
 
@@ -361,11 +412,22 @@ function createApp(options = {}) {
 }
 
 if (require.main === module) {
-  const { server } = createApp();
+  const { server, close } = createApp();
   server.listen(config.PORT, config.HOST, () => {
     console.log(`《三國·謀定天下》後端伺服器已啟動：http://${config.HOST}:${config.PORT}`);
     console.log(`資料庫路徑：${config.DB_PATH}`);
   });
+
+  let shuttingDown = false;
+  const handleShutdown = (sig) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`收到 ${sig} 訊號，正在安全關閉伺服器與資料庫…`);
+    close().then(() => process.exit(0));
+    setTimeout(() => process.exit(1), 5000).unref();
+  };
+  process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+  process.on('SIGINT', () => handleShutdown('SIGINT'));
 }
 
 module.exports = {

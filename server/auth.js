@@ -244,15 +244,22 @@ function destroySession(db, req) {
   db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
 }
 
-function buildSessionCookie(token, maxAgeSec) {
-  const maxAge = typeof maxAgeSec === 'number'
-    ? Math.max(0, Math.floor(maxAgeSec))
+function buildSessionCookie(token, maxAgeOrOpts = {}) {
+  const opts = (typeof maxAgeOrOpts === 'number')
+    ? { maxAgeSec: maxAgeOrOpts }
+    : (maxAgeOrOpts || {});
+  const maxAge = typeof opts.maxAgeSec === 'number'
+    ? Math.max(0, Math.floor(opts.maxAgeSec))
     : Math.floor(SESSION_TTL_MS / 1000);
-  return `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}`;
+  const sameSite = opts.sameSite === 'None' ? 'None' : 'Lax';
+  const secure = Boolean(opts.secure) || sameSite === 'None';
+  return `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=${sameSite}; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
 }
 
-function buildClearCookie() {
-  return `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`;
+function buildClearCookie(opts = {}) {
+  const sameSite = opts.sameSite === 'None' ? 'None' : 'Lax';
+  const secure = Boolean(opts.secure) || sameSite === 'None';
+  return `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=${sameSite}; Max-Age=0${secure ? '; Secure' : ''}`;
 }
 
 module.exports = {

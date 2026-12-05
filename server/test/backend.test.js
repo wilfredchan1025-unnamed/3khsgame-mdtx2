@@ -496,3 +496,59 @@ test('管理員全服發放免費銅錢（grantAllUsers）與冪等防重複發�
     await app.close();
   }
 });
+
+test('雲端部署安全：反向代理 HTTPS Cookie 與 CORS 白名單驗證', async () => {
+  const { app, baseUrl } = await startTestApp({
+    trustProxy: true,
+    corsOrigins: ['https://example.github.io']
+  });
+  try {
+    // 1. 反向代理攜帶 X-Forwarded-Proto: https 時，Set-Cookie 應自動加上 Secure
+    const httpsResp = await fetch(baseUrl + '/api/auth/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Forwarded-Proto': 'https'
+      },
+      body: JSON.stringify({ username: '龐士元', password: 'password123' })
+    });
+    assert.equal(httpsResp.status, 201);
+    const httpsCookie = httpsResp.headers.get('set-cookie') || '';
+    assert.match(httpsCookie, /;\s*Secure/i, 'HTTPS 代理應加上 Secure Cookie 屬性');
+    assert.match(httpsCookie, /SameSite=Lax/i);
+
+    // 2. 合法 CORS 來源預檢 OPTIONS 應回傳 204 與允許標頭
+    const preflightOk = await fetch(baseUrl + '/api/auth/me', {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://example.github.io' }
+    });
+    assert.equal(preflightOk.status, 204);
+    assert.equal(preflightOk.headers.get('access-control-allow-origin'), 'https://example.github.io');
+    assert.equal(preflightOk.headers.get('access-control-allow-credentials'), 'true');
+
+    // 3. 合法跨來源登入應回傳 SameSite=None; Secure
+    const corsLogin = await fetch(baseUrl + '/api/auth/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://example.github.io'
+      },
+      body: JSON.stringify({ username: '龐士元', password: 'password123' })
+    });
+    assert.equal(corsLogin.status, 200);
+    assert.equal(corsLogin.headers.get('access-control-allow-origin'), 'https://example.github.io');
+    const corsCookie = corsLogin.headers.get('set-cookie') || '';
+    assert.match(corsCookie, /SameSite=None/i);
+    assert.match(corsCookie, /;\s*Secure/i);
+
+    // 4. 未授權來源不得回傳 Access-Control-Allow-Origin，OPTIONS 應回傳 403
+    const preflightBad = await fetch(baseUrl + '/api/auth/me', {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://evil.example.com' }
+    });
+    assert.equal(preflightBad.status, 403);
+    assert.equal(preflightBad.headers.get('access-control-allow-origin'), null);
+  } finally {
+    await app.close();
+  }
+});
