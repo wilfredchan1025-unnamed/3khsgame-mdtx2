@@ -1984,87 +1984,101 @@
     root.innerHTML = `
       <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
         <div id="shop-modal-box" class="ui-modal-box mobile-modal-box max-w-4xl w-full max-h-[90dvh] flex flex-col overflow-hidden">
-          <div class="px-5 py-3.5 border-b ui-divider flex flex-wrap items-center justify-between gap-2">
-            <div>
+          <div class="shrink-0 px-4 py-3 sm:px-5 sm:py-3.5 border-b ui-divider flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
               <h2 class="font-serif-tc text-lg font-semibold ui-text-primary">軍需藏寶閣</h2>
-              <p class="text-xs ui-text-muted mt-0.5">對戰勝敗、每日首勝與北伐結算皆可累積銅錢，僅售外觀藏品</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="ui-chip num">${uiIcon('coins', 'ui-ico ui-ico-sm ui-text-accent')}<span>${coins} 銅錢</span></span>
-              <button type="button" data-close-modal="1" class="mobile-modal-close ui-btn ui-btn-sm ui-btn-ghost" aria-label="關閉">${uiIcon('x')}</button>
-            </div>
-          </div>
-
-          <div class="px-5 py-2.5 bg-[var(--accent-soft)] border-b ui-divider flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 text-xs">
-              <span class="seal-stamp seal-accent">限定贈禮</span>
-              <span class="font-medium ui-text-primary">全服一次性軍餉福利</span>
-              <span class="ui-text-secondary">每位玩家可免費領取一次 <span class="font-semibold ui-text-accent num">+${oneTimeBonusAmt}</span> 銅錢</span>
-            </div>
-            ${canClaimOneTimeBonus
-              ? `<button type="button" data-action="claim-one-time-bonus" ${UI.oneTimeBonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${UI.oneTimeBonusBusy ? '領取中…' : `免費領取 +${oneTimeBonusAmt} 銅錢`}</button>`
-              : '<span class="seal-stamp">已領取（限領一次）</span>'}
-          </div>
-
-          <div class="px-5 py-2.5 bg-[var(--pos-soft)] border-b ui-divider flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 text-xs">
-              <span class="seal-stamp seal-pos">每日福利</span>
-              <span class="font-medium ui-text-primary">每日免費軍餉</span>
-              <span class="ui-text-secondary">全體玩家每日可免費領取 <span class="font-semibold ui-text-accent num">+${bonusAmt}</span> 銅錢</span>
-            </div>
-            ${canClaimBonus
-              ? `<button type="button" data-action="claim-daily-bonus" ${UI.bonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${UI.bonusBusy ? '領取中…' : `免費領取 +${bonusAmt} 銅錢`}</button>`
-              : '<span class="seal-stamp">今日已領取（明日重置）</span>'}
-          </div>
-
-          ${deal ? `
-            <div class="px-5 py-2.5 bg-[var(--accent-soft)] border-b ui-divider flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-xs">
-                <span class="seal-stamp seal-accent">今日八折</span>
-                <span class="font-medium ui-text-primary">${escapeHtml(deal.item.name)}</span>
-                <span class="ui-text-muted line-through num">${deal.item.price}</span>
-                <span class="font-semibold ui-text-accent num">${deal.salePrice} 銅錢</span>
+              <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span class="ui-chip num">${uiIcon('coins', 'ui-ico ui-ico-sm ui-text-accent')}<span>${coins} 銅錢</span></span>
+                <button type="button" data-close-modal="1" class="mobile-modal-close ui-btn ui-btn-sm ui-btn-ghost" aria-label="關閉">${uiIcon('x')}</button>
               </div>
-              <button type="button" data-meta-shop-buy="${deal.item.id}" ${(UI.shopBusy || coins < deal.salePrice) ? 'disabled' : ''} class="ui-btn ui-btn-sm ${coins >= deal.salePrice ? 'ui-btn-primary' : ''}">
-                ${UI.shopBusy ? '處理中…' : (coins >= deal.salePrice ? `購入 ${deal.salePrice}` : '銅錢不足')}
-              </button>
             </div>
-          ` : ''}
-
-          <div class="px-4 sm:px-5 py-2.5 border-b ui-divider flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-2">
-            ${SHOP_TABS.map(t => `
-              <button type="button" data-shop-tab="${t.id}" class="ui-btn ui-btn-sm shrink-0 ${UI.shopTab === t.id ? 'ui-btn-primary' : ''}">${t.label}</button>
-            `).join('')}
+            <p class="text-xs ui-text-muted">對戰勝敗、每日首勝與北伐結算皆可累積銅錢，僅售外觀藏品</p>
           </div>
 
-          <div class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            ${items.map(it => {
-              const owned = Shop.isOwned(prof, it);
-              const equipped = Shop.isEquipped(prof, it);
-              const price = Shop.getItemPrice(prof, it);
-              const isDeal = deal && deal.item.id === it.id;
-              return `
-                <div class="ui-panel p-3.5 flex flex-col justify-between gap-3">
-                  <div class="flex gap-3 items-start">
-                    <div class="w-12 h-16 rounded-md border shrink-0 flex items-center justify-center text-base font-serif-tc ${it.previewClass}">印</div>
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="font-medium text-sm ui-text-primary truncate">${escapeHtml(it.name)}</span>
-                        <span class="seal-stamp">${SHOP_RARITY_LABELS[it.rarity] || it.rarity}</span>
-                      </div>
-                      <p class="text-xs ui-text-muted mt-1 leading-snug">${escapeHtml(it.desc)}</p>
-                    </div>
+          <div class="flex-1 min-h-0 overflow-y-auto">
+            <div class="px-4 py-2 sm:px-5 sm:py-2.5 bg-[var(--accent-soft)] border-b ui-divider flex items-center justify-between gap-2.5">
+              <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 text-xs">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="seal-stamp seal-accent">限定贈禮</span>
+                  <span class="font-medium ui-text-primary">全服一次性軍餉福利</span>
+                </div>
+                <span class="ui-text-secondary">每位玩家可免費領取一次 <span class="font-semibold ui-text-accent num">+${oneTimeBonusAmt}</span> 銅錢</span>
+              </div>
+              <div class="shrink-0">
+                ${canClaimOneTimeBonus
+                  ? `<button type="button" data-action="claim-one-time-bonus" ${UI.oneTimeBonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${UI.oneTimeBonusBusy ? '領取中…' : `免費領取 +${oneTimeBonusAmt}<span class="hidden sm:inline"> 銅錢</span>`}</button>`
+                  : '<span class="seal-stamp">已領取<span class="hidden sm:inline">（限領一次）</span></span>'}
+              </div>
+            </div>
+
+            <div class="px-4 py-2 sm:px-5 sm:py-2.5 bg-[var(--sem-pos-soft)] border-b ui-divider flex items-center justify-between gap-2.5">
+              <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 text-xs">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="seal-stamp seal-pos">每日福利</span>
+                  <span class="font-medium ui-text-primary">每日免費軍餉</span>
+                </div>
+                <span class="ui-text-secondary">全體玩家每日可免費領取 <span class="font-semibold ui-text-accent num">+${bonusAmt}</span> 銅錢</span>
+              </div>
+              <div class="shrink-0">
+                ${canClaimBonus
+                  ? `<button type="button" data-action="claim-daily-bonus" ${UI.bonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${UI.bonusBusy ? '領取中…' : `免費領取 +${bonusAmt}<span class="hidden sm:inline"> 銅錢</span>`}</button>`
+                  : '<span class="seal-stamp">今日已領取<span class="hidden sm:inline">（明日重置）</span></span>'}
+              </div>
+            </div>
+
+            ${deal ? `
+              <div class="px-4 py-2 sm:px-5 sm:py-2.5 bg-[var(--accent-soft)] border-b ui-divider flex items-center justify-between gap-2.5">
+                <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 text-xs">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="seal-stamp seal-accent">今日八折</span>
+                    <span class="font-medium ui-text-primary truncate">${escapeHtml(deal.item.name)}</span>
                   </div>
-                  <div>
-                    ${equipped
-                      ? '<div class="ui-btn ui-btn-sm w-full ui-btn-active cursor-default">裝備中</div>'
-                      : owned
-                        ? `<button type="button" data-meta-shop-equip="${it.id}" class="ui-btn ui-btn-sm ui-btn-primary w-full">裝備外觀</button>`
-                        : `<button type="button" data-meta-shop-buy="${it.id}" ${(UI.shopBusy || coins < price) ? 'disabled' : ''} class="ui-btn ui-btn-sm w-full ${coins >= price ? 'ui-btn-primary' : ''}">${UI.shopBusy ? '購買中…' : (coins >= price ? `${price} 銅錢${isDeal ? '（八折）' : ''} 購買` : `${price} 銅錢（不足）`)}</button>`}
+                  <div class="flex items-center gap-1.5">
+                    <span class="ui-text-muted line-through num">${deal.item.price}</span>
+                    <span class="font-semibold ui-text-accent num">${deal.salePrice} 銅錢</span>
                   </div>
                 </div>
-              `;
-            }).join('')}
+                <button type="button" data-meta-shop-buy="${deal.item.id}" ${(UI.shopBusy || coins < deal.salePrice) ? 'disabled' : ''} class="ui-btn ui-btn-sm shrink-0 ${coins >= deal.salePrice ? 'ui-btn-primary' : ''}">
+                  ${UI.shopBusy ? '處理中…' : (coins >= deal.salePrice ? `購入 ${deal.salePrice}` : '銅錢不足')}
+                </button>
+              </div>
+            ` : ''}
+
+            <div class="sticky top-0 z-10 bg-[var(--bg-card)] px-4 sm:px-5 py-2.5 border-b ui-divider flex flex-wrap items-center gap-1.5 sm:gap-2">
+              ${SHOP_TABS.map(t => `
+                <button type="button" data-shop-tab="${t.id}" class="ui-btn ui-btn-sm ${UI.shopTab === t.id ? 'ui-btn-primary' : ''}">${t.label}</button>
+              `).join('')}
+            </div>
+
+            <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${items.map(it => {
+                const owned = Shop.isOwned(prof, it);
+                const equipped = Shop.isEquipped(prof, it);
+                const price = Shop.getItemPrice(prof, it);
+                const isDeal = deal && deal.item.id === it.id;
+                return `
+                  <div class="ui-panel p-3.5 flex flex-col justify-between gap-3">
+                    <div class="flex gap-3 items-start">
+                      <div class="w-12 h-16 rounded-md border shrink-0 flex items-center justify-center text-base font-serif-tc ${it.previewClass}">印</div>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="font-medium text-sm ui-text-primary truncate">${escapeHtml(it.name)}</span>
+                          <span class="seal-stamp">${SHOP_RARITY_LABELS[it.rarity] || it.rarity}</span>
+                        </div>
+                        <p class="text-xs ui-text-muted mt-1 leading-snug">${escapeHtml(it.desc)}</p>
+                      </div>
+                    </div>
+                    <div>
+                      ${equipped
+                        ? '<div class="ui-btn ui-btn-sm w-full ui-btn-active cursor-default">裝備中</div>'
+                        : owned
+                          ? `<button type="button" data-meta-shop-equip="${it.id}" class="ui-btn ui-btn-sm ui-btn-primary w-full">裝備外觀</button>`
+                          : `<button type="button" data-meta-shop-buy="${it.id}" ${(UI.shopBusy || coins < price) ? 'disabled' : ''} class="ui-btn ui-btn-sm w-full ${coins >= price ? 'ui-btn-primary' : ''}">${UI.shopBusy ? '購買中…' : (coins >= price ? `${price} 銅錢${isDeal ? '（八折）' : ''} 購買` : `${price} 銅錢（不足）`)}</button>`}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
         </div>
       </div>
