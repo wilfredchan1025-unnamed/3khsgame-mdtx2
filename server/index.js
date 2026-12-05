@@ -6,7 +6,7 @@ const path = require('path');
 const { URL } = require('url');
 
 const config = require('./config');
-const { openDatabase } = require('./db');
+const { createDatabase, initDatabase } = require('./db');
 const auth = require('./auth');
 const economy = require('./economy');
 
@@ -221,7 +221,15 @@ function applyCorsHeaders(req, res, corsOrigins) {
 
 function createApp(options = {}) {
   const dbPath = options.dbPath || config.DB_PATH;
-  const db = openDatabase(dbPath);
+  const tursoUrl = options.tursoUrl !== undefined
+    ? options.tursoUrl
+    : (options.dbPath ? '' : config.TURSO_DATABASE_URL);
+  const tursoAuthToken = options.tursoAuthToken !== undefined
+    ? options.tursoAuthToken
+    : (options.dbPath ? '' : config.TURSO_AUTH_TOKEN);
+
+  const db = createDatabase({ dbPath, tursoUrl, tursoAuthToken });
+  const ready = initDatabase(db);
   const trustProxy = typeof options.trustProxy === 'boolean' ? options.trustProxy : config.TRUST_PROXY;
   const corsOrigins = Array.isArray(options.corsOrigins) ? options.corsOrigins : config.CORS_ORIGINS;
   const checkRate = options.disableRateLimit ? () => true : createRateLimiter(120, 60 * 1000);
@@ -232,6 +240,7 @@ function createApp(options = {}) {
   };
 
   async function handleApi(req, res, parsedUrl) {
+    await ready;
     const pathname = parsedUrl.pathname;
     const method = req.method || 'GET';
     const corsInfo = applyCorsHeaders(req, res, corsOrigins);
@@ -253,19 +262,19 @@ function createApp(options = {}) {
     }
 
     if (method === 'GET' && pathname === '/api/health') {
-      return sendJson(res, 200, { ok: true, time: Date.now() });
+      return sendJson(res, 200, { ok: true, db: db.kind, time: Date.now() });
     }
 
     if (method === 'GET' && pathname === '/api/auth/me') {
-      const user = auth.getSessionUser(db, req);
+      const user = await auth.getSessionUser(db, req);
       return sendJson(res, 200, { ok: true, authenticated: Boolean(user), user });
     }
 
     if (method === 'POST' && pathname === '/api/auth/register') {
       const body = await readJsonBody(req);
-      const r = auth.registerUser(db, body.username, body.password);
+      const r = await auth.registerUser(db, body.username, body.password);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
-      const profile = economy.getFullProfile(db, r.user.id);
+      const profile = await economy.getFullProfile(db, r.user.id);
       return sendJson(res, 201, { ok: true, user: r.user, profile }, {
         'Set-Cookie': auth.buildSessionCookie(r.token, cookieOpts)
       });
@@ -273,70 +282,70 @@ function createApp(options = {}) {
 
     if (method === 'POST' && pathname === '/api/auth/login') {
       const body = await readJsonBody(req);
-      const r = auth.loginUser(db, body.username, body.password);
+      const r = await auth.loginUser(db, body.username, body.password);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
-      const profile = economy.getFullProfile(db, r.user.id);
+      const profile = await economy.getFullProfile(db, r.user.id);
       return sendJson(res, 200, { ok: true, user: r.user, profile }, {
         'Set-Cookie': auth.buildSessionCookie(r.token, cookieOpts)
       });
     }
 
     if (method === 'POST' && pathname === '/api/auth/guest') {
-      const r = auth.createGuestUser(db);
-      const profile = economy.getFullProfile(db, r.user.id);
+      const r = await auth.createGuestUser(db);
+      const profile = await economy.getFullProfile(db, r.user.id);
       return sendJson(res, 201, { ok: true, user: r.user, profile }, {
         'Set-Cookie': auth.buildSessionCookie(r.token, cookieOpts)
       });
     }
 
     if (method === 'POST' && pathname === '/api/auth/logout') {
-      auth.destroySession(db, req);
+      await auth.destroySession(db, req);
       return sendJson(res, 200, { ok: true }, {
         'Set-Cookie': auth.buildClearCookie(cookieOpts)
       });
     }
 
     // 以下端點均需登入驗證
-    const user = auth.getSessionUser(db, req);
+    const user = await auth.getSessionUser(db, req);
     if (!user) {
       return sendJson(res, 401, { ok: false, error: '請先登入帳號' });
     }
 
     if (method === 'POST' && pathname === '/api/auth/upgrade') {
       const body = await readJsonBody(req);
-      const r = auth.upgradeGuestUser(db, user.id, body.username, body.password);
+      const r = await auth.upgradeGuestUser(db, user.id, body.username, body.password);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
-      const profile = economy.getFullProfile(db, user.id);
+      const profile = await economy.getFullProfile(db, user.id);
       return sendJson(res, 200, { ok: true, user: r.user, profile });
     }
 
     if (method === 'GET' && pathname === '/api/profile') {
-      const profile = economy.getFullProfile(db, user.id);
+      const profile = await economy.getFullProfile(db, user.id);
       return sendJson(res, 200, { ok: true, profile });
     }
 
     if (method === 'GET' && pathname === '/api/profile/ledger') {
       const limit = parsedUrl.searchParams.get('limit') || '30';
-      const ledger = economy.getCoinLedger(db, user.id, limit);
+      const ledger = await economy.getCoinLedger(db, user.id, limit);
       return sendJson(res, 200, { ok: true, ledger });
     }
 
     if (method === 'POST' && pathname === '/api/profile/equip') {
       const body = await readJsonBody(req);
-      const r = economy.equipCosmetic(db, user.id, body);
+      const r = await economy.equipCosmetic(db, user.id, body);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
       return sendJson(res, 200, { ok: true, profile: r.profile });
     }
 
     if (method === 'POST' && pathname === '/api/wallet/daily-bonus') {
-      const r = economy.claimDailyBonus(db, user.id);
+      const r = await economy.claimDailyBonus(db, user.id);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
       return sendJson(res, 200, r);
     }
 
     if (method === 'POST' && pathname === '/api/shop/buy') {
       const body = await readJsonBody(req);
-      const r = economy.buyShopItem(db, user.id, body.itemId);
+      const r = await economy.buyShopItem(db, user.id, body.itemId);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
       return sendJson(res, 200, {
         ok: true,
@@ -349,26 +358,26 @@ function createApp(options = {}) {
 
     if (method === 'POST' && pathname === '/api/matches/start') {
       const body = await readJsonBody(req);
-      const r = economy.startMatchSession(db, user.id, body);
+      const r = await economy.startMatchSession(db, user.id, body);
       return sendJson(res, 200, r);
     }
 
     if (method === 'POST' && pathname === '/api/matches/finish') {
       const body = await readJsonBody(req);
-      const r = economy.finishMatchSession(db, user.id, body, economyOptions);
+      const r = await economy.finishMatchSession(db, user.id, body, economyOptions);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
       return sendJson(res, 200, r);
     }
 
     if (method === 'POST' && pathname === '/api/campaign/start') {
       const body = await readJsonBody(req);
-      const r = economy.startCampaignSession(db, user.id, body);
+      const r = await economy.startCampaignSession(db, user.id, body);
       return sendJson(res, 200, r);
     }
 
     if (method === 'POST' && pathname === '/api/campaign/finish') {
       const body = await readJsonBody(req);
-      const r = economy.finishCampaignSession(db, user.id, body);
+      const r = await economy.finishCampaignSession(db, user.id, body);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
       return sendJson(res, 200, r);
     }
@@ -408,14 +417,22 @@ function createApp(options = {}) {
     });
   }
 
-  return { server, db, close };
+  return { server, db, ready, close };
 }
 
 if (require.main === module) {
-  const { server, close } = createApp();
-  server.listen(config.PORT, config.HOST, () => {
-    console.log(`《三國·謀定天下》後端伺服器已啟動：http://${config.HOST}:${config.PORT}`);
-    console.log(`資料庫路徑：${config.DB_PATH}`);
+  const { server, db, ready, close } = createApp();
+  ready.then(() => {
+    server.listen(config.PORT, config.HOST, () => {
+      console.log(`《三國·謀定天下》後端伺服器已啟動：http://${config.HOST}:${config.PORT}`);
+      console.log(db.isRemote
+        ? `資料庫模式：Turso 雲端永久資料庫 (${config.TURSO_DATABASE_URL})`
+        : `資料庫路徑：${config.DB_PATH}`
+      );
+    });
+  }).catch(err => {
+    console.error('資料庫初始化失敗，伺服器無法啟動：', err);
+    process.exit(1);
   });
 
   let shuttingDown = false;

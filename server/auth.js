@@ -44,37 +44,39 @@ function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-function createSessionRecord(db, userId) {
+async function createSessionRecord(dbOrTx, userId) {
   const token = crypto.randomBytes(32).toString('hex');
   const tokenHash = hashToken(token);
   const now = Date.now();
   const expiresAt = now + SESSION_TTL_MS;
-  db.prepare(
-    'INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)'
-  ).run(tokenHash, userId, expiresAt, now);
+  await dbOrTx.run(
+    'INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)',
+    tokenHash,
+    userId,
+    expiresAt,
+    now
+  );
   return { token, expiresAt };
 }
 
-function initUserRecords(db, userId) {
+async function initUserRecords(dbOrTx, userId) {
   const now = Date.now();
-  db.prepare('INSERT INTO wallets (user_id) VALUES (?)').run(userId);
-  db.prepare('INSERT INTO user_stats (user_id) VALUES (?)').run(userId);
-  const insCos = db.prepare(
-    'INSERT OR IGNORE INTO user_cosmetics (user_id, category, cosmetic_id, unlocked_at) VALUES (?, ?, ?, ?)'
-  );
-  insCos.run(userId, 'CARD_BACK', 'default', now);
-  insCos.run(userId, 'UNIT_FRAME', 'default', now);
-  insCos.run(userId, 'BOARD_SKIN', 'default', now);
+  await dbOrTx.run('INSERT INTO wallets (user_id) VALUES (?)', userId);
+  await dbOrTx.run('INSERT INTO user_stats (user_id) VALUES (?)', userId);
+  const cosSql = 'INSERT OR IGNORE INTO user_cosmetics (user_id, category, cosmetic_id, unlocked_at) VALUES (?, ?, ?, ?)';
+  await dbOrTx.run(cosSql, userId, 'CARD_BACK', 'default', now);
+  await dbOrTx.run(cosSql, userId, 'UNIT_FRAME', 'default', now);
+  await dbOrTx.run(cosSql, userId, 'BOARD_SKIN', 'default', now);
 }
 
-function registerUser(db, rawUsername, rawPassword) {
+async function registerUser(db, rawUsername, rawPassword) {
   const uCheck = validateUsername(rawUsername);
   if (!uCheck.ok) return { ok: false, status: 400, error: uCheck.error };
   const pCheck = validatePassword(rawPassword);
   if (!pCheck.ok) return { ok: false, status: 400, error: pCheck.error };
 
   const username = uCheck.value;
-  const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+  const existing = await db.get('SELECT id FROM users WHERE username = ?', username);
   if (existing) {
     return { ok: false, status: 409, error: '此帳號名稱已被使用' };
   }
@@ -83,13 +85,18 @@ function registerUser(db, rawUsername, rawPassword) {
   const now = Date.now();
 
   try {
-    return withTransaction(db, () => {
-      const info = db.prepare(
-        'INSERT INTO users (username, password_hash, password_salt, is_guest, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?)'
-      ).run(username, hash, salt, now, now);
+    return await withTransaction(db, async (tx) => {
+      const info = await tx.run(
+        'INSERT INTO users (username, password_hash, password_salt, is_guest, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?)',
+        username,
+        hash,
+        salt,
+        now,
+        now
+      );
       const userId = Number(info.lastInsertRowid);
-      initUserRecords(db, userId);
-      const { token } = createSessionRecord(db, userId);
+      await initUserRecords(tx, userId);
+      const { token } = await createSessionRecord(tx, userId);
       return {
         ok: true,
         token,
@@ -104,7 +111,7 @@ function registerUser(db, rawUsername, rawPassword) {
   }
 }
 
-function loginUser(db, rawUsername, rawPassword) {
+async function loginUser(db, rawUsername, rawPassword) {
   if (typeof rawUsername !== 'string' || typeof rawPassword !== 'string') {
     return { ok: false, status: 400, error: '請輸入帳號與密碼' };
   }
@@ -113,15 +120,16 @@ function loginUser(db, rawUsername, rawPassword) {
     return { ok: false, status: 400, error: '請輸入帳號與密碼' };
   }
 
-  const row = db.prepare(
-    'SELECT id, username, password_hash, password_salt, is_guest FROM users WHERE username = ?'
-  ).get(username);
+  const row = await db.get(
+    'SELECT id, username, password_hash, password_salt, is_guest FROM users WHERE username = ?',
+    username
+  );
 
   if (!row || !verifyPassword(rawPassword, row.password_salt, row.password_hash)) {
     return { ok: false, status: 401, error: '帳號或密碼錯誤' };
   }
 
-  const { token } = createSessionRecord(db, row.id);
+  const { token } = await createSessionRecord(db, row.id);
   return {
     ok: true,
     token,
@@ -129,14 +137,14 @@ function loginUser(db, rawUsername, rawPassword) {
   };
 }
 
-function createGuestUser(db) {
+async function createGuestUser(db) {
   const now = Date.now();
-  return withTransaction(db, () => {
+  return withTransaction(db, async (tx) => {
     let guestName = '';
     for (let i = 0; i < 8; i++) {
       const suffix = crypto.randomBytes(3).toString('hex').toUpperCase();
       const candidate = `訪客_${suffix}`;
-      const dup = db.prepare('SELECT id FROM users WHERE username = ?').get(candidate);
+      const dup = await tx.get('SELECT id FROM users WHERE username = ?', candidate);
       if (!dup) {
         guestName = candidate;
         break;
@@ -145,12 +153,15 @@ function createGuestUser(db) {
     if (!guestName) {
       guestName = `訪客_${now.toString(36).slice(-6).toUpperCase()}`;
     }
-    const info = db.prepare(
-      'INSERT INTO users (username, password_hash, password_salt, is_guest, created_at, updated_at) VALUES (?, NULL, NULL, 1, ?, ?)'
-    ).run(guestName, now, now);
+    const info = await tx.run(
+      'INSERT INTO users (username, password_hash, password_salt, is_guest, created_at, updated_at) VALUES (?, NULL, NULL, 1, ?, ?)',
+      guestName,
+      now,
+      now
+    );
     const userId = Number(info.lastInsertRowid);
-    initUserRecords(db, userId);
-    const { token } = createSessionRecord(db, userId);
+    await initUserRecords(tx, userId);
+    const { token } = await createSessionRecord(tx, userId);
     return {
       ok: true,
       token,
@@ -159,26 +170,31 @@ function createGuestUser(db) {
   });
 }
 
-function upgradeGuestUser(db, userId, rawUsername, rawPassword) {
+async function upgradeGuestUser(db, userId, rawUsername, rawPassword) {
   const uCheck = validateUsername(rawUsername);
   if (!uCheck.ok) return { ok: false, status: 400, error: uCheck.error };
   const pCheck = validatePassword(rawPassword);
   if (!pCheck.ok) return { ok: false, status: 400, error: pCheck.error };
 
-  const current = db.prepare('SELECT id, username, is_guest FROM users WHERE id = ?').get(userId);
+  const current = await db.get('SELECT id, username, is_guest FROM users WHERE id = ?', userId);
   if (!current) return { ok: false, status: 404, error: '找不到使用者帳號' };
   if (!current.is_guest) return { ok: false, status: 400, error: '此帳號已經是正式帳號' };
 
   const username = uCheck.value;
-  const conflict = db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(username, userId);
+  const conflict = await db.get('SELECT id FROM users WHERE username = ? AND id != ?', username, userId);
   if (conflict) return { ok: false, status: 409, error: '此帳號名稱已被使用' };
 
   const { salt, hash } = hashPassword(pCheck.value);
   const now = Date.now();
   try {
-    db.prepare(
-      'UPDATE users SET username = ?, password_hash = ?, password_salt = ?, is_guest = 0, updated_at = ? WHERE id = ?'
-    ).run(username, hash, salt, now, userId);
+    await db.run(
+      'UPDATE users SET username = ?, password_hash = ?, password_salt = ?, is_guest = 0, updated_at = ? WHERE id = ?',
+      username,
+      hash,
+      salt,
+      now,
+      userId
+    );
     return {
       ok: true,
       user: { id: userId, username, isGuest: false }
@@ -211,23 +227,24 @@ function parseCookies(req) {
   return out;
 }
 
-function getSessionUser(db, req) {
+async function getSessionUser(db, req) {
   const cookies = parseCookies(req);
   const token = cookies[COOKIE_NAME];
   if (!token || typeof token !== 'string' || token.length < 16) return null;
 
   const tokenHash = hashToken(token);
   const now = Date.now();
-  const row = db.prepare(
+  const row = await db.get(
     `SELECT u.id, u.username, u.is_guest, s.expires_at
      FROM sessions s
      JOIN users u ON u.id = s.user_id
-     WHERE s.token_hash = ?`
-  ).get(tokenHash);
+     WHERE s.token_hash = ?`,
+    tokenHash
+  );
 
   if (!row) return null;
   if (row.expires_at <= now) {
-    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+    await db.run('DELETE FROM sessions WHERE token_hash = ?', tokenHash);
     return null;
   }
   return {
@@ -237,11 +254,11 @@ function getSessionUser(db, req) {
   };
 }
 
-function destroySession(db, req) {
+async function destroySession(db, req) {
   const cookies = parseCookies(req);
   const token = cookies[COOKIE_NAME];
   if (!token || typeof token !== 'string') return;
-  db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+  await db.run('DELETE FROM sessions WHERE token_hash = ?', hashToken(token));
 }
 
 function buildSessionCookie(token, maxAgeOrOpts = {}) {

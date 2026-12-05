@@ -30,9 +30,17 @@ git push origin main
    - `TRUST_PROXY=true`
 4. 部署完成後打開平台產生的 `https://...` 公開網址，點右上角 **「登入 / 雲端」** 即可註冊！
 
-### 選項 B：Render（使用 `render.yaml` Blueprint）
-1. 登入 Render → **New +** → **Blueprint**，連結你的 GitHub 儲存庫（會自動讀取 `render.yaml`）。
-2. 先用 `free` 方案測試上線；若要**永久保存玩家帳號與銅錢**，建議切換為付費 `Starter` 方案並取消 `render.yaml` 中 `disk:`（掛載 `/data`）的註解。
+### 選項 B：Render 免費方案 + Turso 免費永久資料庫（最推薦・零月費）
+1. 登入 **Turso**（https://app.turso.tech ，免信用卡），建立資料庫（例如 `sanguo-mdtx`），取得 `TURSO_DATABASE_URL` 與 `TURSO_AUTH_TOKEN`。
+2. 登入 Render → **New +** → **Blueprint**，連結你的 GitHub 儲存庫（會自動讀取 `render.yaml`）。
+3. 在 Render 服務的 **Environment** 分頁填入環境變數：
+   - `TURSO_DATABASE_URL`
+   - `TURSO_AUTH_TOKEN`
+4. 重新部署後開啟 `/api/health`，若看到 `"db":"turso"` 即代表玩家帳號與銅錢已永久儲存於 Turso 雲端（Render 免費方案休眠喚醒也不會重置）！
+5. 本機也可直接管理線上 Turso 資料庫：
+   ```bash
+   TURSO_DATABASE_URL="libsql://..." TURSO_AUTH_TOKEN="..." npm run admin -- list
+   ```
 
 ### 選項 C：自架 VPS / Docker 主機
 ```bash

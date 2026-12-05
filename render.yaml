@@ -1,7 +1,7 @@
 # Render Blueprint 一鍵部署設定（Docker Web Service）
-# 注意：免費方案（free）未提供持久磁碟，服務重啟或休眠喚醒後 SQLite 資料庫會重置；
-# 若要永久保存所有玩家帳號與銅錢，請升級至 Starter 方案並取消下方 disk 區段註解，
-# 或改用有持久 Volume 的平台（如 Railway / Fly.io）。
+# 永久保存玩家資料（推薦免費方案）：
+#   於 Render Environment 新增 TURSO_DATABASE_URL 與 TURSO_AUTH_TOKEN，
+#   即可免費永久將帳號、銅錢與外觀存入 Turso 雲端資料庫（休眠或重新部署皆不遺失）。
 services:
   - type: web
     name: sanguo-mdtx
@@ -13,6 +13,10 @@ services:
         value: /data/sanguo.sqlite
       - key: TRUST_PROXY
         value: "true"
+      # - key: TURSO_DATABASE_URL
+      #   sync: false
+      # - key: TURSO_AUTH_TOKEN
+      #   sync: false
     # disk:
     #   name: sanguo-data
     #   mountPath: /data

@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const http = require('node:http');
+const { DatabaseSync } = require('node:sqlite');
 const { createApp } = require('../index');
 const admin = require('../admin');
 
@@ -63,6 +65,7 @@ async function startTestApp(opts = {}) {
     disableRateLimit: true,
     minMatchDurationMs: 0
   }, opts));
+  await app.ready;
   await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
   const addr = app.server.address();
   const baseUrl = `http://127.0.0.1:${addr.port}`;
@@ -369,7 +372,7 @@ test('管理員稽核（auditUsers）、一鍵回收（clawbackUser）與餘額�
     await hackerClient.post('/api/matches/finish', { matchId: m2.data.matchId, won: true, turnNumber: 6, finalHp: 20, maxTurnDamage: 24 });
 
     // 模擬異常灌水並透過商店購買稱號與卡背並裝備
-    app.db.prepare('UPDATE wallets SET coins = 999999, total_earned = 999999 WHERE user_id = ?').run(hackerId);
+    await app.db.run('UPDATE wallets SET coins = 999999, total_earned = 999999 WHERE user_id = ?', hackerId);
     const buy1 = await hackerClient.post('/api/shop/buy', { itemId: 'shop_title_strategist' });
     assert.equal(buy1.status, 200);
     const buy2 = await hackerClient.post('/api/shop/buy', { itemId: 'shop_cb_shu_jade' });
@@ -378,7 +381,7 @@ test('管理員稽核（auditUsers）、一鍵回收（clawbackUser）與餘額�
     await hackerClient.post('/api/profile/equip', { category: 'TITLE', cosmeticId: '國士無雙' });
 
     // 3. 執行 auditUsers：正常玩家不得被誤判，作弊玩家必須被標記
-    const report = admin.auditUsers(app.db);
+    const report = await admin.auditUsers(app.db);
     assert.equal(report.totalUsers, 2);
     assert.equal(report.suspiciousCount, 1);
     const legitAudit = report.users.find(u => u.username === '關雲長');
@@ -388,7 +391,7 @@ test('管理員稽核（auditUsers）、一鍵回收（clawbackUser）與餘額�
     assert.ok(hackerAudit.reasons.some(r => r.includes('流水帳總和') || r.includes('超出理論上限')));
 
     // 4. 執行 clawbackUser：歸零銅錢、撤銷商店外觀與裝備、保留成就外觀、踢下線
-    const cb = admin.clawbackUser(app.db, '張翼德');
+    const cb = await admin.clawbackUser(app.db, '張翼德');
     assert.equal(cb.ok, true);
     assert.equal(cb.newCoins, 0);
     assert.equal(cb.revokedCosmetics.length, 2, '應撤銷 2 件商店購得外觀');
@@ -413,7 +416,7 @@ test('管理員稽核（auditUsers）、一鍵回收（clawbackUser）與餘額�
     assert.equal(ledgerAfter.data.ledger[0].reason, 'ADMIN_CLAWBACK');
 
     // 5. 測試 resetWallet 調整餘額並踢下線
-    const rw = admin.resetWallet(app.db, '張翼德', { coins: 50 });
+    const rw = await admin.resetWallet(app.db, '張翼德', { coins: 50 });
     assert.equal(rw.ok, true);
     assert.equal(rw.newCoins, 50);
     const kicked2 = await hackerClient.get('/api/profile');
@@ -454,7 +457,7 @@ test('每日免費軍餉領取與並發防刷測試（0 對局新手不被誤判
     assert.equal(ledger.data.ledger[0].delta, 50);
 
     // 0 對局新手領取每日免費軍餉後，稽核不應誤判為異常
-    const audit = admin.auditUsers(app.db);
+    const audit = await admin.auditUsers(app.db);
     assert.equal(audit.suspiciousCount, 0, '合法領取每日免費軍餉的新手不應被稽核誤判');
   } finally {
     await app.close();
@@ -469,7 +472,7 @@ test('管理員全服發放免費銅錢（grantAllUsers）與冪等防重複發�
     await c1.post('/api/auth/register', { username: '孫仲謀', password: 'password123' });
     await c2.post('/api/auth/register', { username: '陸伯言', password: 'password123' });
 
-    const g1 = admin.grantAllUsers(app.db, { coins: 100, bonusId: 'launch_gift' });
+    const g1 = await admin.grantAllUsers(app.db, { coins: 100, bonusId: 'launch_gift' });
     assert.equal(g1.ok, true);
     assert.equal(g1.grantedCount, 2);
     assert.equal(g1.skippedCount, 0);
@@ -484,13 +487,13 @@ test('管理員全服發放免費銅錢（grantAllUsers）與冪等防重複發�
     assert.equal(ledger1.data.ledger[0].delta, 100);
 
     // 相同活動代碼再次執行必須略過不重複發放
-    const g2 = admin.grantAllUsers(app.db, { coins: 100, bonusId: 'launch_gift' });
+    const g2 = await admin.grantAllUsers(app.db, { coins: 100, bonusId: 'launch_gift' });
     assert.equal(g2.ok, true);
     assert.equal(g2.grantedCount, 0);
     assert.equal(g2.skippedCount, 2);
 
     // 稽核不可誤判全服贈禮帳號
-    const audit = admin.auditUsers(app.db);
+    const audit = await admin.auditUsers(app.db);
     assert.equal(audit.suspiciousCount, 0);
   } finally {
     await app.close();
@@ -550,5 +553,177 @@ test('雲端部署安全：反向代理 HTTPS Cookie 與 CORS 白名單驗證', 
     assert.equal(preflightBad.headers.get('access-control-allow-origin'), null);
   } finally {
     await app.close();
+  }
+});
+
+function startMockTursoServer(expectedToken = 'test-token') {
+  const rawDb = new DatabaseSync(':memory:');
+  rawDb.exec('PRAGMA foreign_keys = ON');
+  let batonSeq = 0;
+  const activeBatons = new Set();
+
+  function decodeArg(arg) {
+    if (!arg || arg.type === 'null') return null;
+    if (arg.type === 'integer') return Number(arg.value);
+    if (arg.type === 'float') return Number(arg.value);
+    if (arg.type === 'blob') return Buffer.from(arg.base64 || '', 'base64');
+    return String(arg.value);
+  }
+
+  function encodeCell(val) {
+    if (val === null || val === undefined) return { type: 'null' };
+    if (typeof val === 'number') {
+      return Number.isInteger(val)
+        ? { type: 'integer', value: String(val) }
+        : { type: 'float', value: val };
+    }
+    if (Buffer.isBuffer(val) || val instanceof Uint8Array) {
+      return { type: 'blob', base64: Buffer.from(val).toString('base64') };
+    }
+    return { type: 'text', value: String(val) };
+  }
+
+  const srv = http.createServer((req, res) => {
+    if (req.method !== 'POST' || req.url !== '/v2/pipeline') {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    if (req.headers.authorization !== `Bearer ${expectedToken}`) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Unauthorized' }));
+      return;
+    }
+    const chunks = [];
+    req.on('data', c => chunks.push(c));
+    req.on('end', () => {
+      const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const reqs = Array.isArray(payload.requests) ? payload.requests : [];
+      let baton = payload.baton || null;
+      const results = [];
+      let closed = false;
+
+      for (const item of reqs) {
+        if (item.type === 'close') {
+          if (baton) activeBatons.delete(baton);
+          baton = null;
+          closed = true;
+          results.push({ type: 'ok', response: { type: 'close' } });
+          continue;
+        }
+        if (item.type === 'execute') {
+          try {
+            const sql = item.stmt.sql;
+            const args = (item.stmt.args || []).map(decodeArg);
+            const prep = rawDb.prepare(sql);
+            const colsMeta = prep.columns();
+            if (colsMeta.length > 0) {
+              const rawRows = prep.all(...args);
+              const cols = colsMeta.map(c => ({ name: c.name, decltype: c.type || null }));
+              const rows = rawRows.map(r => colsMeta.map(c => encodeCell(r[c.name])));
+              results.push({
+                type: 'ok',
+                response: {
+                  type: 'execute',
+                  result: { cols, rows, affected_row_count: 0, last_insert_rowid: null }
+                }
+              });
+            } else {
+              const info = prep.run(...args);
+              results.push({
+                type: 'ok',
+                response: {
+                  type: 'execute',
+                  result: {
+                    cols: [],
+                    rows: [],
+                    affected_row_count: Number(info.changes || 0),
+                    last_insert_rowid: info.lastInsertRowid !== undefined ? String(info.lastInsertRowid) : null
+                  }
+                }
+              });
+            }
+          } catch (err) {
+            results.push({
+              type: 'error',
+              error: { message: err.message, code: 'SQL_ERROR' }
+            });
+          }
+        }
+      }
+
+      if (!closed && !baton) {
+        baton = `baton_${++batonSeq}`;
+        activeBatons.add(baton);
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ baton: closed ? null : baton, results }));
+    });
+  });
+
+  return new Promise(resolve => {
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      resolve({
+        url: `http://127.0.0.1:${addr.port}`,
+        close: () => new Promise(r => srv.close(() => {
+          try { rawDb.close(); } catch (_) {}
+          r();
+        }))
+      });
+    });
+  });
+}
+
+test('Turso HTTP v2 Pipeline 雲端資料庫適配器端對端驗證', async () => {
+  const mockTurso = await startMockTursoServer('test-token');
+  const { app, baseUrl } = await startTestApp({
+    tursoUrl: mockTurso.url,
+    tursoAuthToken: 'test-token'
+  });
+  try {
+    const client = new CookieClient(baseUrl);
+
+    // 1. /api/health 應回傳 db: 'turso'
+    const health = await client.get('/api/health');
+    assert.equal(health.status, 200);
+    assert.equal(health.data.db, 'turso');
+
+    // 2. 註冊帳號
+    const reg = await client.post('/api/auth/register', { username: '郭奉孝', password: 'password123' });
+    assert.equal(reg.status, 201);
+    assert.equal(reg.data.user.username, '郭奉孝');
+
+    // 3. 並發領取每日免費軍餉 (+50)
+    const bonusReqs = await Promise.all(Array.from({ length: 4 }, () => client.post('/api/wallet/daily-bonus')));
+    assert.equal(bonusReqs.filter(r => r.status === 200).length, 1);
+    assert.equal(bonusReqs.filter(r => r.status === 409).length, 3);
+
+    // 4. 對局開局與結算 (+80)
+    const ms = await client.post('/api/matches/start', { mode: 'AI', p0Faction: 'WEI', p1Faction: 'SHU' });
+    assert.equal(ms.status, 200);
+    const mf = await client.post('/api/matches/finish', { matchId: ms.data.matchId, won: true, turnNumber: 6, finalHp: 22 });
+    assert.equal(mf.status, 200);
+    assert.equal(mf.data.earnedCoins, 80);
+
+    // 5. 北伐開局與結算 (+68 + 40 + 20 + 100 = 228)
+    const cs = await client.post('/api/campaign/start', { mode: 'CRUSADE', faction: 'WEI' });
+    assert.equal(cs.status, 200);
+    const cf = await client.post('/api/campaign/finish', { runId: cs.data.runId, victory: true, clearedStages: 5, leftoverGold: 200 });
+    assert.equal(cf.status, 200);
+    assert.equal(cf.data.earnedCoins, 228);
+
+    // 6. 商店購買 (-150)，總餘額應為 50 + 80 + 228 - 150 = 208
+    const buy = await client.post('/api/shop/buy', { itemId: 'shop_title_strategist' });
+    assert.equal(buy.status, 200);
+    assert.equal(buy.data.coinsLeft, 208);
+
+    // 7. 管理員稽核（透過 Turso HTTP）應為 0 異常
+    const audit = await admin.auditUsers(app.db);
+    assert.equal(audit.totalUsers, 1);
+    assert.equal(audit.suspiciousCount, 0);
+  } finally {
+    await app.close();
+    await mockTurso.close();
   }
 });

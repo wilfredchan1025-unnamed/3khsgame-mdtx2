@@ -1,8 +1,14 @@
 'use strict';
 
 const crypto = require('crypto');
-const { DB_PATH, ACHIEVEMENTS, SHOP_CATALOG } = require('./config');
-const { openDatabase, withTransaction } = require('./db');
+const {
+  DB_PATH,
+  TURSO_DATABASE_URL,
+  TURSO_AUTH_TOKEN,
+  ACHIEVEMENTS,
+  SHOP_CATALOG
+} = require('./config');
+const { createDatabase, initDatabase, withTransaction } = require('./db');
 
 const ACH_MAP = Object.freeze(
   ACHIEVEMENTS.reduce((acc, a) => {
@@ -18,13 +24,13 @@ const SHOP_ITEM_MAP = Object.freeze(
   }, Object.create(null))
 );
 
-function buildLegitCosmeticKeys(db, userId) {
+async function buildLegitCosmeticKeys(dbOrTx, userId) {
   const keys = new Set([
     'CARD_BACK:default',
     'UNIT_FRAME:default',
     'BOARD_SKIN:default'
   ]);
-  const achRows = db.prepare('SELECT achievement_id FROM user_achievements WHERE user_id = ?').all(userId);
+  const achRows = await dbOrTx.all('SELECT achievement_id FROM user_achievements WHERE user_id = ?', userId);
   for (const r of achRows) {
     const ach = ACH_MAP[r.achievement_id];
     if (!ach) continue;
@@ -35,8 +41,8 @@ function buildLegitCosmeticKeys(db, userId) {
   return keys;
 }
 
-function listUsers(db) {
-  const rows = db.prepare(
+async function listUsers(db) {
+  const rows = await db.all(
     `SELECT u.id, u.username, u.is_guest,
             w.coins, w.total_earned, w.total_spent,
             s.total_matches, s.total_wins
@@ -44,7 +50,7 @@ function listUsers(db) {
      JOIN wallets w ON w.user_id = u.id
      JOIN user_stats s ON s.user_id = u.id
      ORDER BY u.id ASC`
-  ).all();
+  );
 
   return rows.map(r => ({
     id: r.id,
@@ -58,8 +64,8 @@ function listUsers(db) {
   }));
 }
 
-function auditUsers(db, { minCoins = 0 } = {}) {
-  const rows = db.prepare(
+async function auditUsers(db, { minCoins = 0 } = {}) {
+  const rows = await db.all(
     `SELECT u.id, u.username, u.is_guest,
             w.coins, w.total_earned, w.total_spent,
             s.total_matches, s.total_wins, s.campaign_normal, s.campaign_hard
@@ -67,24 +73,25 @@ function auditUsers(db, { minCoins = 0 } = {}) {
      JOIN wallets w ON w.user_id = u.id
      JOIN user_stats s ON s.user_id = u.id
      ORDER BY u.id ASC`
-  ).all();
+  );
 
   const audited = [];
   let suspiciousCount = 0;
 
   for (const r of rows) {
     const reasons = [];
-    const ledgerRow = db.prepare('SELECT COALESCE(SUM(delta), 0) AS sum_delta FROM coin_ledger WHERE user_id = ?').get(r.id);
+    const ledgerRow = await db.get('SELECT COALESCE(SUM(delta), 0) AS sum_delta FROM coin_ledger WHERE user_id = ?', r.id);
     const ledgerSum = ledgerRow ? Number(ledgerRow.sum_delta) : 0;
     if (ledgerSum !== r.coins) {
       reasons.push(`流水帳總和(${ledgerSum})與錢包餘額(${r.coins})不符`);
     }
 
-    const achRow = db.prepare('SELECT COUNT(*) AS cnt FROM user_achievements WHERE user_id = ?').get(r.id);
+    const achRow = await db.get('SELECT COUNT(*) AS cnt FROM user_achievements WHERE user_id = ?', r.id);
     const achCount = achRow ? Number(achRow.cnt) : 0;
-    const bonusRow = db.prepare(
-      "SELECT COALESCE(SUM(delta), 0) AS sum_bonus FROM coin_ledger WHERE user_id = ? AND reason IN ('DAILY_BONUS', 'ADMIN_BONUS', 'ADMIN_ADJUST') AND delta > 0"
-    ).get(r.id);
+    const bonusRow = await db.get(
+      "SELECT COALESCE(SUM(delta), 0) AS sum_bonus FROM coin_ledger WHERE user_id = ? AND reason IN ('DAILY_BONUS', 'ADMIN_BONUS', 'ADMIN_ADJUST') AND delta > 0",
+      r.id
+    );
     const bonusLedgerSum = bonusRow ? Number(bonusRow.sum_bonus) : 0;
 
     const hasActivity = (r.total_matches > 0) || (r.campaign_normal > 0) || (r.campaign_hard > 0) || (achCount > 0) || (bonusLedgerSum > 0);
@@ -96,15 +103,15 @@ function auditUsers(db, { minCoins = 0 } = {}) {
       reasons.push(`累積或持有銅錢超出理論上限(${theoreticalMax})`);
     }
 
-    const legitKeys = buildLegitCosmeticKeys(db, r.id);
+    const legitKeys = await buildLegitCosmeticKeys(db, r.id);
     const purchasedKeys = new Set();
-    const purRows = db.prepare('SELECT item_id FROM shop_purchases WHERE user_id = ?').all(r.id);
+    const purRows = await db.all('SELECT item_id FROM shop_purchases WHERE user_id = ?', r.id);
     for (const p of purRows) {
       const item = SHOP_ITEM_MAP[p.item_id];
       if (item) purchasedKeys.add(`${item.category}:${item.cosmeticId}`);
     }
 
-    const cosRows = db.prepare('SELECT category, cosmetic_id FROM user_cosmetics WHERE user_id = ?').all(r.id);
+    const cosRows = await db.all('SELECT category, cosmetic_id FROM user_cosmetics WHERE user_id = ?', r.id);
     let unpurchasedCosmetics = 0;
     for (const c of cosRows) {
       const k = `${c.category}:${c.cosmetic_id}`;
@@ -145,7 +152,7 @@ function auditUsers(db, { minCoins = 0 } = {}) {
   };
 }
 
-function resetWallet(db, username, { coins = 0, reason = 'ADMIN_ADJUST' } = {}) {
+async function resetWallet(db, username, { coins = 0, reason = 'ADMIN_ADJUST' } = {}) {
   const targetCoins = Math.floor(Number(coins));
   if (!Number.isSafeInteger(targetCoins) || targetCoins < 0) {
     return { ok: false, error: '目標銅錢必須為非負整數' };
@@ -155,26 +162,26 @@ function resetWallet(db, username, { coins = 0, reason = 'ADMIN_ADJUST' } = {}) 
   }
   const cleanName = username.trim();
 
-  return withTransaction(db, () => {
-    const user = db.prepare('SELECT id, username FROM users WHERE username = ?').get(cleanName);
+  return withTransaction(db, async (tx) => {
+    const user = await tx.get('SELECT id, username FROM users WHERE username = ?', cleanName);
     if (!user) return { ok: false, error: `找不到指定帳號：${cleanName}` };
 
-    const wallet = db.prepare('SELECT coins, total_earned, total_spent FROM wallets WHERE user_id = ?').get(user.id);
+    const wallet = await tx.get('SELECT coins, total_earned, total_spent FROM wallets WHERE user_id = ?', user.id);
     const previousCoins = wallet ? wallet.coins : 0;
     const delta = targetCoins - previousCoins;
     const nextTotalEarned = Math.max(targetCoins + (wallet ? wallet.total_spent : 0), delta > 0 ? (wallet.total_earned + delta) : targetCoins);
     const now = Date.now();
 
-    db.prepare('UPDATE wallets SET coins = ?, total_earned = ? WHERE user_id = ?').run(
+    await tx.run(
+      'UPDATE wallets SET coins = ?, total_earned = ? WHERE user_id = ?',
       targetCoins,
       nextTotalEarned,
       user.id
     );
 
     const refId = `admin:reset:${user.id}:${now}:${crypto.randomBytes(4).toString('hex')}`;
-    db.prepare(
-      'INSERT INTO coin_ledger (user_id, delta, balance_after, reason, ref_id, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    ).run(
+    await tx.run(
+      'INSERT INTO coin_ledger (user_id, delta, balance_after, reason, ref_id, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       user.id,
       delta,
       targetCoins,
@@ -184,7 +191,7 @@ function resetWallet(db, username, { coins = 0, reason = 'ADMIN_ADJUST' } = {}) 
       now
     );
 
-    const delSess = db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
+    const delSess = await tx.run('DELETE FROM sessions WHERE user_id = ?', user.id);
     return {
       ok: true,
       username: user.username,
@@ -196,7 +203,7 @@ function resetWallet(db, username, { coins = 0, reason = 'ADMIN_ADJUST' } = {}) 
   });
 }
 
-function clawbackUser(db, username, { revokeShopCosmetics = true, targetCoins = 0, reason = 'ADMIN_CLAWBACK' } = {}) {
+async function clawbackUser(db, username, { revokeShopCosmetics = true, targetCoins = 0, reason = 'ADMIN_CLAWBACK' } = {}) {
   const safeTargetCoins = Math.floor(Number(targetCoins));
   if (!Number.isSafeInteger(safeTargetCoins) || safeTargetCoins < 0) {
     return { ok: false, error: '目標銅錢必須為非負整數' };
@@ -206,46 +213,57 @@ function clawbackUser(db, username, { revokeShopCosmetics = true, targetCoins = 
   }
   const cleanName = username.trim();
 
-  return withTransaction(db, () => {
-    const user = db.prepare('SELECT id, username FROM users WHERE username = ?').get(cleanName);
+  return withTransaction(db, async (tx) => {
+    const user = await tx.get('SELECT id, username FROM users WHERE username = ?', cleanName);
     if (!user) return { ok: false, error: `找不到指定帳號：${cleanName}` };
 
-    const wallet = db.prepare('SELECT coins, total_earned, total_spent FROM wallets WHERE user_id = ?').get(user.id);
+    const wallet = await tx.get('SELECT coins, total_earned, total_spent FROM wallets WHERE user_id = ?', user.id);
     const previousCoins = wallet ? wallet.coins : 0;
     const revokedCosmetics = [];
 
     if (revokeShopCosmetics) {
-      const legitKeys = buildLegitCosmeticKeys(db, user.id);
-      const cosRows = db.prepare('SELECT category, cosmetic_id FROM user_cosmetics WHERE user_id = ?').all(user.id);
-      const delCos = db.prepare('DELETE FROM user_cosmetics WHERE user_id = ? AND category = ? AND cosmetic_id = ?');
+      const legitKeys = await buildLegitCosmeticKeys(tx, user.id);
+      const cosRows = await tx.all('SELECT category, cosmetic_id FROM user_cosmetics WHERE user_id = ?', user.id);
 
       for (const c of cosRows) {
         const key = `${c.category}:${c.cosmetic_id}`;
         if (!legitKeys.has(key)) {
-          delCos.run(user.id, c.category, c.cosmetic_id);
+          await tx.run(
+            'DELETE FROM user_cosmetics WHERE user_id = ? AND category = ? AND cosmetic_id = ?',
+            user.id,
+            c.category,
+            c.cosmetic_id
+          );
           revokedCosmetics.push({ category: c.category, cosmeticId: c.cosmetic_id });
         }
       }
 
-      db.prepare('DELETE FROM shop_purchases WHERE user_id = ?').run(user.id);
+      await tx.run('DELETE FROM shop_purchases WHERE user_id = ?', user.id);
 
-      const stats = db.prepare(
-        'SELECT equipped_card_back, equipped_frame, equipped_board_skin, equipped_title FROM user_stats WHERE user_id = ?'
-      ).get(user.id);
+      const stats = await tx.get(
+        'SELECT equipped_card_back, equipped_frame, equipped_board_skin, equipped_title FROM user_stats WHERE user_id = ?',
+        user.id
+      );
       if (stats) {
         const nextCardBack = legitKeys.has(`CARD_BACK:${stats.equipped_card_back}`) ? stats.equipped_card_back : 'default';
         const nextFrame = legitKeys.has(`UNIT_FRAME:${stats.equipped_frame}`) ? stats.equipped_frame : 'default';
         const nextBoard = legitKeys.has(`BOARD_SKIN:${stats.equipped_board_skin}`) ? stats.equipped_board_skin : 'default';
         const nextTitle = (stats.equipped_title && legitKeys.has(`TITLE:${stats.equipped_title}`)) ? stats.equipped_title : '';
-        db.prepare(
-          'UPDATE user_stats SET equipped_card_back = ?, equipped_frame = ?, equipped_board_skin = ?, equipped_title = ? WHERE user_id = ?'
-        ).run(nextCardBack, nextFrame, nextBoard, nextTitle, user.id);
+        await tx.run(
+          'UPDATE user_stats SET equipped_card_back = ?, equipped_frame = ?, equipped_board_skin = ?, equipped_title = ? WHERE user_id = ?',
+          nextCardBack,
+          nextFrame,
+          nextBoard,
+          nextTitle,
+          user.id
+        );
       }
     }
 
     const nextSpent = revokeShopCosmetics ? 0 : (wallet ? wallet.total_spent : 0);
     const nextEarned = safeTargetCoins + nextSpent;
-    db.prepare('UPDATE wallets SET coins = ?, total_spent = ?, total_earned = ? WHERE user_id = ?').run(
+    await tx.run(
+      'UPDATE wallets SET coins = ?, total_spent = ?, total_earned = ? WHERE user_id = ?',
       safeTargetCoins,
       nextSpent,
       nextEarned,
@@ -255,9 +273,8 @@ function clawbackUser(db, username, { revokeShopCosmetics = true, targetCoins = 
     const now = Date.now();
     const delta = safeTargetCoins - previousCoins;
     const refId = `admin:clawback:${user.id}:${now}:${crypto.randomBytes(4).toString('hex')}`;
-    db.prepare(
-      'INSERT INTO coin_ledger (user_id, delta, balance_after, reason, ref_id, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    ).run(
+    await tx.run(
+      'INSERT INTO coin_ledger (user_id, delta, balance_after, reason, ref_id, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       user.id,
       delta,
       safeTargetCoins,
@@ -267,7 +284,7 @@ function clawbackUser(db, username, { revokeShopCosmetics = true, targetCoins = 
       now
     );
 
-    const delSess = db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
+    const delSess = await tx.run('DELETE FROM sessions WHERE user_id = ?', user.id);
     return {
       ok: true,
       username: user.username,
@@ -279,7 +296,7 @@ function clawbackUser(db, username, { revokeShopCosmetics = true, targetCoins = 
   });
 }
 
-function grantAllUsers(db, { coins, bonusId, reason = 'ADMIN_BONUS' } = {}) {
+async function grantAllUsers(db, { coins, bonusId, reason = 'ADMIN_BONUS' } = {}) {
   const amount = Math.floor(Number(coins));
   if (!Number.isSafeInteger(amount) || amount < 1 || amount > 10000) {
     return { ok: false, error: '發放銅錢必須為 1 至 10000 的整數' };
@@ -291,28 +308,23 @@ function grantAllUsers(db, { coins, bonusId, reason = 'ADMIN_BONUS' } = {}) {
     return { ok: false, error: '活動代碼僅限英數字、底線與減號（1–40 字元）' };
   }
 
-  return withTransaction(db, () => {
-    const users = db.prepare('SELECT id FROM users ORDER BY id ASC').all();
-    const checkDup = db.prepare('SELECT 1 AS found FROM coin_ledger WHERE ref_id = ?');
-    const updWallet = db.prepare('UPDATE wallets SET coins = coins + ?, total_earned = total_earned + ? WHERE user_id = ?');
-    const getCoins = db.prepare('SELECT coins FROM wallets WHERE user_id = ?');
-    const insLedger = db.prepare(
-      'INSERT INTO coin_ledger (user_id, delta, balance_after, reason, ref_id, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    );
-
+  return withTransaction(db, async (tx) => {
+    const users = await tx.all('SELECT id FROM users ORDER BY id ASC');
     let grantedCount = 0;
     let skippedCount = 0;
     const now = Date.now();
 
     for (const u of users) {
       const refId = `admin_bonus:${cleanBonusId}:${u.id}`;
-      if (checkDup.get(refId)) {
+      const existing = await tx.get('SELECT 1 AS found FROM coin_ledger WHERE ref_id = ?', refId);
+      if (existing) {
         skippedCount += 1;
         continue;
       }
-      updWallet.run(amount, amount, u.id);
-      const wAfter = getCoins.get(u.id);
-      insLedger.run(
+      await tx.run('UPDATE wallets SET coins = coins + ?, total_earned = total_earned + ? WHERE user_id = ?', amount, amount, u.id);
+      const wAfter = await tx.get('SELECT coins FROM wallets WHERE user_id = ?', u.id);
+      await tx.run(
+        'INSERT INTO coin_ledger (user_id, delta, balance_after, reason, ref_id, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         u.id,
         amount,
         wAfter ? wAfter.coins : amount,
@@ -335,7 +347,7 @@ function grantAllUsers(db, { coins, bonusId, reason = 'ADMIN_BONUS' } = {}) {
 }
 
 function printUsage() {
-  console.log(`《三國·謀定天下》後端管理員稽核與回滾工具
+  console.log(`《三國·謀定天下》後端管理員稽核與回滾工具（支援本機 SQLite 與 Turso 雲端資料庫）
 用法：
   node server/admin.js list
       列出所有資料庫帳號與銅錢統計
@@ -349,18 +361,23 @@ function printUsage() {
       沒收異常銅錢、撤銷商店外觀（保留預設與成就獎勵）並強制踢下線`);
 }
 
-function runCli(argv) {
+async function runCli(argv) {
   const cmd = argv[0];
   if (!cmd || cmd === '--help' || cmd === '-h') {
     printUsage();
     return 0;
   }
 
-  const db = openDatabase(DB_PATH);
+  const db = createDatabase({
+    dbPath: DB_PATH,
+    tursoUrl: TURSO_DATABASE_URL,
+    tursoAuthToken: TURSO_AUTH_TOKEN
+  });
+  await initDatabase(db);
   try {
     if (cmd === 'list') {
-      const users = listUsers(db);
-      console.log(`共 ${users.length} 個帳號：`);
+      const users = await listUsers(db);
+      console.log(`共 ${users.length} 個帳號（模式：${db.kind}）：`);
       console.table(users);
       return 0;
     }
@@ -368,8 +385,8 @@ function runCli(argv) {
     if (cmd === 'audit') {
       const minArg = argv.find(a => a.startsWith('--min-coins='));
       const minCoins = minArg ? Math.max(0, Number(minArg.split('=')[1]) || 0) : 0;
-      const report = auditUsers(db, { minCoins });
-      console.log(`稽核完成：共檢查 ${report.totalUsers} 個帳號，發現 ${report.suspiciousCount} 個異常帳號。`);
+      const report = await auditUsers(db, { minCoins });
+      console.log(`稽核完成（模式：${db.kind}）：共檢查 ${report.totalUsers} 個帳號，發現 ${report.suspiciousCount} 個異常帳號。`);
       const flagged = report.users.filter(u => u.suspicious);
       if (flagged.length > 0) {
         console.table(flagged.map(u => ({
@@ -392,7 +409,7 @@ function runCli(argv) {
         printUsage();
         return 1;
       }
-      const res = grantAllUsers(db, { coins: amount, bonusId });
+      const res = await grantAllUsers(db, { coins: amount, bonusId });
       if (!res.ok) {
         console.error(`失敗：${res.error}`);
         return 1;
@@ -412,7 +429,7 @@ function runCli(argv) {
         printUsage();
         return 1;
       }
-      const res = resetWallet(db, username, { coins: target });
+      const res = await resetWallet(db, username, { coins: target });
       if (!res.ok) {
         console.error(`失敗：${res.error}`);
         return 1;
@@ -431,7 +448,7 @@ function runCli(argv) {
       const keepCosmetics = argv.includes('--keep-cosmetics');
       const coinsArg = argv.find(a => a.startsWith('--coins='));
       const targetCoins = coinsArg ? Number(coinsArg.split('=')[1]) : 0;
-      const res = clawbackUser(db, username, {
+      const res = await clawbackUser(db, username, {
         revokeShopCosmetics: !keepCosmetics,
         targetCoins
       });
@@ -455,7 +472,12 @@ function runCli(argv) {
 }
 
 if (require.main === module) {
-  process.exitCode = runCli(process.argv.slice(2));
+  runCli(process.argv.slice(2))
+    .then(code => { process.exitCode = code; })
+    .catch(err => {
+      console.error('執行錯誤：', err);
+      process.exitCode = 1;
+    });
 }
 
 module.exports = {

@@ -5,6 +5,8 @@ const path = require('path');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || (process.env.PORT ? '0.0.0.0' : '127.0.0.1');
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'sanguo.sqlite');
+const TURSO_DATABASE_URL = (process.env.TURSO_DATABASE_URL || '').trim();
+const TURSO_AUTH_TOKEN = (process.env.TURSO_AUTH_TOKEN || '').trim();
 const SESSION_TTL_MS = Number(process.env.SESSION_TTL_MS) || (30 * 24 * 60 * 60 * 1000);
 const COOKIE_NAME = 'sanguo_sid';
 const TRUST_PROXY = process.env.TRUST_PROXY === 'true' || Boolean(process.env.PORT);
@@ -70,6 +72,8 @@ module.exports = {
   PORT,
   HOST,
   DB_PATH,
+  TURSO_DATABASE_URL,
+  TURSO_AUTH_TOKEN,
   SESSION_TTL_MS,
   COOKIE_NAME,
   TRUST_PROXY,
