@@ -3468,14 +3468,17 @@
 
           return `
             <div data-hand-card="${c.uid}" role="button" tabindex="0"
-              class="hand-card ink-card-hand ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} text-left w-[144px] sm:w-[152px] shrink-0 p-2.5 flex flex-col justify-between ${selected
+              class="hand-card ink-card-hand ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} text-left w-[144px] sm:w-[152px] shrink-0 p-2.5 flex flex-col justify-between cursor-pointer ${selected
                 ? 'selected'
                 : playable
-                ? 'cursor-pointer border-[var(--accent)]'
-                : 'opacity-80 cursor-pointer'}">
+                ? 'is-playable'
+                : 'is-unplayable'}">
               <div>
                 <div class="flex items-center justify-between gap-1">
-                  <span class="cost-medallion ${costCls}" ${discounted ? `title="原費用 ${c.cost}，已減免至 ${effCost}"` : ''}>${effCost} 糧</span>
+                  <div class="flex items-center gap-1 min-w-0">
+                    <span class="cost-medallion ${costCls}" ${discounted ? `title="原費用 ${c.cost}，已減免至 ${effCost}"` : ''}>${effCost} 糧</span>
+                    ${playable ? `<span class="playable-pill" title="目前可出牌"><span class="playable-pill-dot"></span>可出</span>` : ''}
+                  </div>
                   <div class="flex items-center gap-1 shrink-0">
                     <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
                     <button type="button" data-inspect-hand="${c.uid}" title="點擊查看完整說明" class="hand-info-btn w-5 h-5 rounded flex items-center justify-center bg-[var(--bg-raised)] border border-[var(--border-hairline)] ui-text-muted hover:border-[var(--accent-border)]">${uiIcon('info', 'w-3 h-3')}</button>
@@ -4183,7 +4186,11 @@
       a.kind === 'skill' && (a.fxType === 'burn' || ['英姿', '火計', '連營', '度勢'].includes(a.skillName))
     );
 
+    const fxPlayedKeys = new Set();
     anims.filter(a => a.kind === 'fx').forEach(a => {
+      if (a.slot !== undefined && a.slot !== null) {
+        fxPlayedKeys.add(`${a.owner}:${a.slot}:${a.fxType}`);
+      }
       const targetEl = (a.slot === undefined || a.slot === null)
         ? getHeroEl(a.owner)
         : getSlotEl(a.owner, a.slot);
@@ -4204,10 +4211,17 @@
       }
     });
 
+    const SUPPLY_SKILLS = new Set(['遺計', '王佐', '好施', '明策', '飛矢', '黃天', '巧械']);
+    const DISRUPT_SKILLS = new Set(['斷糧', '料敵', '劫營', '傾國', '離間', '滅計']);
+
     anims.filter(a => a.kind === 'skill').forEach(a => {
       const enemyIdx = 1 - a.owner;
-      const casterSlot = G.players[a.owner].board.findIndex(u => u && u.name === a.unitName);
-      const casterEl = casterSlot !== -1 ? getUnitEl(a.owner, casterSlot) : getHeroEl(a.owner);
+      const casterSlot = (typeof a.slot === 'number' && a.slot >= 0)
+        ? a.slot
+        : G.players[a.owner].board.findIndex(u => u && u.name === a.unitName);
+      const casterEl = casterSlot !== -1
+        ? (getSlotEl(a.owner, casterSlot) || getHeroEl(a.owner))
+        : getHeroEl(a.owner);
       if (a.fxType === 'burn' || ['英姿', '火計', '連營', '度勢'].includes(a.skillName)) {
         const targets = burnTargets.length ? burnTargets : [getHeroEl(enemyIdx)];
         VFX.playFireStream(casterEl, targets, { staggerMs: 80 });
@@ -4217,6 +4231,23 @@
         VFX.triggerLuanwuPulse(enemyEls);
       } else if (a.skillName === '完殺') {
         VFX.playInkSplash(getHeroEl(enemyIdx), { mode: 'dispel' });
+      } else if (a.fxType === 'unyielding' && VFX.playUnyielding) {
+        VFX.playUnyielding(casterEl);
+        VFX.showCallout(`${a.unitName}・${a.skillName}！`, { tone: 'gold' });
+      } else if (a.fxType === 'shield') {
+        if (!fxPlayedKeys.has(`${a.owner}:${casterSlot}:shield`) && VFX.playShieldBlock) {
+          VFX.playShieldBlock(casterEl);
+        }
+        VFX.showCallout(`${a.unitName}・${a.skillName}！`, { tone: 'gold' });
+      } else if (a.fxType === 'buff') {
+        if (!fxPlayedKeys.has(`${a.owner}:${casterSlot}:buff`) && VFX.playBuff) {
+          VFX.playBuff(casterEl);
+        }
+      } else if (DISRUPT_SKILLS.has(a.skillName) && VFX.playSkillDisrupt) {
+        VFX.playSkillDisrupt(casterEl, getHeroEl(enemyIdx));
+        VFX.showCallout(`${a.unitName}・${a.skillName}！`, { tone: 'ink' });
+      } else if ((a.fxType === 'skill' || SUPPLY_SKILLS.has(a.skillName)) && VFX.playSkillSupply) {
+        VFX.playSkillSupply(casterEl, { summon: a.skillName === '黃天' });
       }
     });
   }

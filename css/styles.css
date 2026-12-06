@@ -815,6 +815,54 @@ body.theme-light .hand-card.ink-card-hand {
   z-index: 20;
 }
 
+.hand-card.ink-card-hand.is-playable {
+  border-color: var(--sem-pos);
+  box-shadow:
+    0 0 0 1px var(--sem-pos-border),
+    0 0 14px var(--sem-pos-soft),
+    var(--card-shadow);
+  transform: translateY(-2px);
+}
+
+.hand-card.ink-card-hand.is-playable:hover {
+  border-color: var(--sem-pos);
+  box-shadow:
+    0 0 0 1.5px var(--sem-pos),
+    0 0 18px var(--sem-pos-soft),
+    0 10px 22px rgba(0, 0, 0, 0.36);
+}
+
+.hand-card.ink-card-hand.is-unplayable {
+  opacity: 0.48;
+  filter: saturate(0.72);
+}
+
+.hand-card.ink-card-hand.is-unplayable:hover {
+  opacity: 0.80;
+  filter: saturate(0.90);
+}
+
+.playable-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--sem-pos);
+  background: var(--sem-pos-soft);
+  border: 1px solid var(--sem-pos-border);
+}
+
+.playable-pill-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--sem-pos);
+}
+
 .hand-card.ink-card-hand.selected {
   transform: translateY(-10px);
   border-color: var(--accent);

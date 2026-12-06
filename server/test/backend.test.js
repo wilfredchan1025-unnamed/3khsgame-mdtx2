@@ -435,6 +435,30 @@ test('管理員稽核（auditUsers）、一鍵回收（clawbackUser）與餘額�
     assert.equal(rw.newCoins, 50);
     const kicked2 = await hackerClient.get('/api/profile');
     assert.equal(kicked2.status, 401);
+
+    // 6. 測試 transferAchievements 將合法成就與獎勵外觀轉移至新註冊帳號，且不觸發稽核異常
+    const newClient = new CookieClient(baseUrl);
+    await newClient.post('/api/auth/register', { username: '馬孟起', password: 'password123' });
+    const tr = await admin.transferAchievements(app.db, '張翼德', '馬孟起', { withCoins: true });
+    assert.equal(tr.ok, true);
+    assert.ok(tr.transferred.includes('burst_20'), '應轉移一騎當千成就');
+    assert.ok(tr.coinsGranted >= 100, '補發成就銅錢應 >= 100');
+
+    const newProf = await newClient.get('/api/profile');
+    assert.equal(newProf.status, 200);
+    assert.ok(newProf.data.profile.achievements.burst_20, '新帳號應擁有轉移後的成就');
+    assert.ok(newProf.data.profile.cosmetics.unlockedFrames.includes('blood_ink'), '新帳號應解鎖對應成就邊框');
+    assert.equal(newProf.data.profile.wallet.coins, tr.coinsGranted);
+
+    // 再次轉移應略過已擁有的成就
+    const trDup = await admin.transferAchievements(app.db, '張翼德', '馬孟起', { withCoins: true });
+    assert.equal(trDup.ok, true);
+    assert.equal(trDup.transferred.length, 0);
+    assert.equal(trDup.coinsGranted, 0);
+
+    const auditAfterTransfer = await admin.auditUsers(app.db);
+    const newAudit = auditAfterTransfer.users.find(u => u.username === '馬孟起');
+    assert.equal(newAudit.suspicious, false, '轉移成就後的新帳號不應被稽核標記異常');
   } finally {
     await app.close();
   }

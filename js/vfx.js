@@ -578,6 +578,7 @@
 
   function playBuff(targetEl) {
     const pal = themePalette();
+    triggerElFlash(targetEl, 'vfx-buff-flash', 480);
     spawnOnElement('pickups/collect-burst', targetEl, {
       scale: 1.45,
       speed: 1.25,
@@ -585,6 +586,58 @@
         palette: pal.buff
       }
     });
+  }
+
+  function playUnyielding(targetEl) {
+    const pal = themePalette();
+    triggerElFlash(targetEl, 'vfx-unyielding-flash', 580);
+    spawnOnElement('impacts/parry', targetEl, {
+      scale: 1.45,
+      speed: 1.25,
+      freezeMs: 45,
+      fxOptions: {
+        palette: pal.defenseLine
+      }
+    });
+  }
+
+  function playSkillSupply(targetEl, opts) {
+    const pal = themePalette();
+    const o = opts || {};
+    triggerElFlash(targetEl, 'vfx-supply-flash', 500);
+    if (o.summon) {
+      spawnOnElement('spawn/poof', targetEl, {
+        scale: 1.4,
+        speed: 1.35,
+        fxOptions: {
+          palette: pal.buff,
+          stars: pal.deathStars
+        }
+      });
+      return;
+    }
+    spawnOnElement('holy/heal-aoe', targetEl, {
+      scale: 1.1,
+      speed: 1.9,
+      yRatio: 0.18,
+      fxOptions: {
+        palette: pal.heal,
+        reach: 64
+      }
+    });
+    spawnOnElement('pickups/collect-burst', targetEl, {
+      scale: 1.25,
+      speed: 1.35,
+      delayMs: 50,
+      fxOptions: {
+        palette: pal.buff
+      }
+    });
+  }
+
+  function playSkillDisrupt(casterEl, targetEl) {
+    if (casterEl) triggerElFlash(casterEl, 'vfx-ink-flash', 360);
+    if (targetEl) playInkSplash(targetEl, { mode: 'silence' });
   }
 
   function playKillBonus(targetEl) {
@@ -684,6 +737,9 @@
     playShieldBreak,
     playHeal,
     playBuff,
+    playUnyielding,
+    playSkillSupply,
+    playSkillDisrupt,
     playKillBonus,
     playDeath,
     playInkSplash,

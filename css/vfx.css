@@ -76,9 +76,27 @@ body.theme-light {
   100% { box-shadow: none; filter: saturate(1); }
 }
 
+@keyframes vfxBuffFlash {
+  0% { box-shadow: 0 0 0 2px var(--vfx-gold), 0 0 18px rgba(210, 169, 82, 0.55); transform: scale(1.03); }
+  100% { box-shadow: none; transform: scale(1); }
+}
+
+@keyframes vfxSupplyFlash {
+  0% { box-shadow: 0 0 0 2px #4fc68d, 0 0 18px rgba(79, 198, 141, 0.50); transform: translateY(-3px); }
+  100% { box-shadow: none; transform: translateY(0); }
+}
+
+@keyframes vfxUnyieldingFlash {
+  0% { box-shadow: 0 0 0 3px var(--vfx-gold), 0 0 22px rgba(216, 90, 74, 0.65); }
+  100% { box-shadow: none; }
+}
+
 .vfx-hit-flash { animation: vfxHitFlash 220ms ease-out; }
 .vfx-burn-flash { animation: vfxBurnFlash 380ms ease-out; }
 .vfx-ink-flash { animation: vfxInkFlash 380ms ease-out; }
+.vfx-buff-flash { animation: vfxBuffFlash 460ms cubic-bezier(0.22, 1, 0.36, 1); }
+.vfx-supply-flash { animation: vfxSupplyFlash 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+.vfx-unyielding-flash { animation: vfxUnyieldingFlash 560ms ease-out; }
 
 body.vfx-defense-pulse::after {
   content: '';

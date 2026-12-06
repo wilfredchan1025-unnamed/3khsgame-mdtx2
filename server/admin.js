@@ -346,6 +346,118 @@ async function grantAllUsers(db, { coins, bonusId, reason = 'ADMIN_BONUS' } = {}
   });
 }
 
+async function transferAchievements(db, fromUsername, toUsername, { withCoins = false } = {}) {
+  const srcName = typeof fromUsername === 'string' ? fromUsername.trim() : '';
+  const dstName = typeof toUsername === 'string' ? toUsername.trim() : '';
+  if (!srcName || !dstName) {
+    return { ok: false, error: '請提供來源帳號與目標帳號名稱' };
+  }
+  if (srcName === dstName) {
+    return { ok: false, error: '來源帳號與目標帳號不可相同' };
+  }
+
+  return withTransaction(db, async (tx) => {
+    const srcUser = await tx.get('SELECT id, username FROM users WHERE username = ?', srcName);
+    if (!srcUser) return { ok: false, error: `找不到來源帳號：${srcName}` };
+
+    const dstUser = await tx.get('SELECT id, username FROM users WHERE username = ?', dstName);
+    if (!dstUser) return { ok: false, error: `找不到目標帳號：${dstName}` };
+
+    const srcAchs = await tx.all(
+      'SELECT achievement_id, unlocked_at FROM user_achievements WHERE user_id = ? ORDER BY unlocked_at ASC',
+      srcUser.id
+    );
+    const dstExistingRows = await tx.all(
+      'SELECT achievement_id FROM user_achievements WHERE user_id = ?',
+      dstUser.id
+    );
+    const dstExisting = new Set(dstExistingRows.map(r => r.achievement_id));
+
+    const now = Date.now();
+    const transferred = [];
+    const unlockedCosmetics = [];
+    let skippedCount = 0;
+
+    for (const row of srcAchs) {
+      const ach = ACH_MAP[row.achievement_id];
+      if (!ach) {
+        skippedCount += 1;
+        continue;
+      }
+      if (dstExisting.has(row.achievement_id)) {
+        skippedCount += 1;
+        continue;
+      }
+
+      await tx.run(
+        'INSERT INTO user_achievements (user_id, achievement_id, unlocked_at) VALUES (?, ?, ?)',
+        dstUser.id,
+        row.achievement_id,
+        row.unlocked_at
+      );
+      dstExisting.add(row.achievement_id);
+      transferred.push(row.achievement_id);
+
+      let category = null;
+      if (ach.rewardType === 'cardBack') category = 'CARD_BACK';
+      else if (ach.rewardType === 'frame') category = 'UNIT_FRAME';
+      else if (ach.rewardType === 'title') category = 'TITLE';
+
+      if (category) {
+        await tx.run(
+          'INSERT OR IGNORE INTO user_cosmetics (user_id, category, cosmetic_id, unlocked_at) VALUES (?, ?, ?, ?)',
+          dstUser.id,
+          category,
+          ach.rewardId,
+          now
+        );
+        unlockedCosmetics.push(`${category}:${ach.rewardId}`);
+
+        if (category === 'TITLE') {
+          await tx.run(
+            "UPDATE user_stats SET equipped_title = ? WHERE user_id = ? AND (equipped_title IS NULL OR equipped_title = '')",
+            ach.rewardId,
+            dstUser.id
+          );
+        }
+      }
+    }
+
+    let coinsGranted = 0;
+    if (withCoins && transferred.length > 0) {
+      coinsGranted = transferred.length * 100;
+      await tx.run(
+        'UPDATE wallets SET coins = coins + ?, total_earned = total_earned + ? WHERE user_id = ?',
+        coinsGranted,
+        coinsGranted,
+        dstUser.id
+      );
+      const wAfter = await tx.get('SELECT coins FROM wallets WHERE user_id = ?', dstUser.id);
+      const refId = `admin_ach_transfer:${srcUser.id}->${dstUser.id}:${now}:${crypto.randomBytes(4).toString('hex')}`;
+      await tx.run(
+        'INSERT INTO coin_ledger (user_id, delta, balance_after, reason, ref_id, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        dstUser.id,
+        coinsGranted,
+        wAfter ? wAfter.coins : coinsGranted,
+        'ADMIN_ADJUST',
+        refId,
+        JSON.stringify({ fromUser: srcUser.username, transferredCount: transferred.length }),
+        now
+      );
+    }
+
+    return {
+      ok: true,
+      fromUsername: srcUser.username,
+      toUsername: dstUser.username,
+      transferred,
+      skippedCount,
+      unlockedCosmetics,
+      coinsGranted
+    };
+  });
+}
+
 function printUsage() {
   console.log(`《三國·謀定天下》後端管理員稽核與回滾工具（支援本機 SQLite 與 Turso 雲端資料庫）
 用法：
@@ -358,7 +470,9 @@ function printUsage() {
   node server/admin.js reset-wallet <帳號> [目標銅錢]
       調整指定帳號銅錢餘額（預設歸零）並撤銷登入憑證
   node server/admin.js clawback <帳號> [--keep-cosmetics] [--coins=N]
-      沒收異常銅錢、撤銷商店外觀（保留預設與成就獎勵）並強制踢下線`);
+      沒收異常銅錢、撤銷商店外觀（保留預設與成就獎勵）並強制踢下線
+  node server/admin.js transfer-achievements <來源帳號> <目標帳號> [--with-coins]
+      將來源帳號的合法成就與對應獎勵外觀（卡背/邊框/稱號）轉移至目標帳號（加 --with-coins 可補發對應銅錢）`);
 }
 
 async function runCli(argv) {
@@ -463,6 +577,29 @@ async function runCli(argv) {
       return 0;
     }
 
+    if (cmd === 'transfer-achievements') {
+      const fromUsername = argv[1];
+      const toUsername = argv[2];
+      if (!fromUsername || !toUsername || fromUsername.startsWith('--') || toUsername.startsWith('--')) {
+        console.error('錯誤：請提供來源帳號與目標帳號名稱。');
+        printUsage();
+        return 1;
+      }
+      const withCoins = argv.includes('--with-coins');
+      const res = await transferAchievements(db, fromUsername, toUsername, { withCoins });
+      if (!res.ok) {
+        console.error(`失敗：${res.error}`);
+        return 1;
+      }
+      console.log(
+        `已完成成就轉移（${res.fromUsername} -> ${res.toUsername}）：` +
+        `成功轉移 ${res.transferred.length} 項成就，略過已擁有/無效 ${res.skippedCount} 項，` +
+        `解鎖外觀 ${res.unlockedCosmetics.length} 項` +
+        (res.coinsGranted > 0 ? `，補發 ${res.coinsGranted} 銅錢。` : '。')
+      );
+      return 0;
+    }
+
     console.error(`未知指令：${cmd}`);
     printUsage();
     return 1;
@@ -485,5 +622,6 @@ module.exports = {
   auditUsers,
   grantAllUsers,
   resetWallet,
-  clawbackUser
+  clawbackUser,
+  transferAchievements
 };
