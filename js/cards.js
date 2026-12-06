@@ -675,13 +675,54 @@
     'qun_pofuchenzhou', 'neu_fudichouxin', 'neu_tuntian'
   ]);
 
+  const SSR_CARD_IDS = new Set([
+    'shu_zhugeliang', 'shu_liubei', 'shu_guanyu', 'shu_machao',
+    'wei_caocao', 'wei_simayi', 'wei_xunyu',
+    'wu_zhouyu', 'wu_luxun', 'wu_sunquan',
+    'qun_lubu', 'qun_dongzhuo', 'qun_yuanshao', 'qun_zhangjiao'
+  ]);
+
+  const SR_CARD_IDS = new Set([
+    'shu_zhaoyun', 'shu_zhangfei', 'shu_huangzhong', 'shu_jiangwei', 'shu_pangtong', 'shu_menghuo', 'shu_taoyuan', 'shu_kongcheng',
+    'wei_xuchu', 'wei_dianwei', 'wei_zhangliao', 'wei_guojia', 'wei_xunyou', 'wei_xietianzi',
+    'wu_sunshangxiang', 'wu_sunce', 'wu_zhoutai', 'wu_lusu', 'wu_huogong', 'wu_lianhuan',
+    'qun_jiaxu', 'qun_diaochan', 'qun_zhangxiu', 'qun_yuanshu', 'qun_wushuang'
+  ]);
+
+  const R_CARD_IDS = new Set([
+    'shu_weiyan', 'shu_fazheng', 'shu_guanping', 'shu_wangping', 'shu_huangyueying', 'shu_liyan', 'shu_guagu', 'shu_muniuliuma', 'shu_jushui', 'shu_beifa',
+    'wei_xuhuang', 'wei_caoren', 'wei_xiahoudun', 'wei_dengai', 'wei_zhanghe', 'wei_zhenji', 'wei_xiahouyuan', 'wei_zhonghui', 'wei_duanliang', 'wei_jianbi', 'wei_quhu', 'wei_guandu',
+    'wu_ganning', 'wu_taishici', 'wu_lumeng', 'wu_huanggai', 'wu_xiaoqiao', 'wu_xusheng', 'wu_dongfeng', 'wu_jiangdong',
+    'qun_huaxiong', 'qun_yanliang', 'qun_wenchou', 'qun_liru', 'qun_gaoshun', 'qun_mateng', 'qun_meirenji', 'qun_huoshao',
+    'neu_huatuo', 'neu_jianyu'
+  ]);
+
   Object.values(CARD_DB).forEach(c => {
+    if (!Array.isArray(c.modes)) c.modes = ['1v1', 'expedition'];
     if (c.token) {
       c.set = 'BASIC';
-    } else if (!c.set) {
-      c.set = EXPANSION_CARD_IDS.has(c.id) ? 'EXPANSION' : 'BASIC';
+      if (!c.rarity) c.rarity = 'TOKEN';
+    } else {
+      if (!c.set) {
+        c.set = EXPANSION_CARD_IDS.has(c.id) ? 'EXPANSION' : 'BASIC';
+      }
+      if (!c.rarity) {
+        if (SSR_CARD_IDS.has(c.id)) c.rarity = 'SSR';
+        else if (SR_CARD_IDS.has(c.id)) c.rarity = 'SR';
+        else if (R_CARD_IDS.has(c.id)) c.rarity = 'R';
+        else c.rarity = 'N';
+      }
     }
   });
+
+  function getCardsForMode(mode = '1v1', includeTokens = false) {
+    return Object.values(CARD_DB).filter(c => {
+      if (!c) return false;
+      if (!includeTokens && c.token) return false;
+      if (Array.isArray(c.modes) && !c.modes.includes(mode)) return false;
+      return true;
+    });
+  }
 
   function isBasicCard(cardOrId) {
     const c = typeof cardOrId === 'string' ? CARD_DB[cardOrId] : cardOrId;
@@ -690,7 +731,7 @@
 
   function buildBasicDeckForFaction(faction) {
     // 優先使用該勢力全基本版卡池自動構築穩定 30 張基本卡組
-    const pool = Object.values(CARD_DB).filter(c => !c.token && c.set === 'BASIC' && (c.faction === faction || c.faction === 'NEU'));
+    const pool = getCardsForMode('1v1', false).filter(c => c.set === 'BASIC' && (c.faction === faction || c.faction === 'NEU'));
     const facGenerals = pool.filter(c => c.faction === faction && c.type === 'GENERAL').sort((a, b) => a.cost - b.cost);
     const facTactics = pool.filter(c => c.faction === faction && c.type === 'TACTIC').sort((a, b) => a.cost - b.cost);
     const neuCards = pool.filter(c => c.faction === 'NEU').sort((a, b) => a.cost - b.cost);
@@ -813,6 +854,10 @@
       const card = CARD_DB[id];
       if (!card || card.token) {
         errors.push(`無效卡牌：${id}`);
+        continue;
+      }
+      if (Array.isArray(card.modes) && !card.modes.includes('1v1')) {
+        errors.push(`【${card.name}】為北伐專屬卡牌，不可帶入 1v1 對戰卡組。`);
         continue;
       }
       if (card.faction !== faction && card.faction !== 'NEU') {
@@ -964,12 +1009,12 @@
       ? subCandidates[Math.floor(Math.random() * subCandidates.length)]
       : null;
 
-    const mainAndNeuPool = Object.values(CARD_DB).filter(
-      c => !c.token && (c.faction === mainFaction || c.faction === 'NEU')
+    const mainAndNeuPool = getCardsForMode('1v1', false).filter(
+      c => (c.faction === mainFaction || c.faction === 'NEU')
     );
     const subPool = subFaction
-      ? Object.values(CARD_DB).filter(
-          c => !c.token && c.faction === subFaction && c.cost <= SUB_FACTION_MAX_COST
+      ? getCardsForMode('1v1', false).filter(
+          c => c.faction === subFaction && c.cost <= SUB_FACTION_MAX_COST
         )
       : [];
 
@@ -1066,6 +1111,7 @@
   Object.assign(global.Sanguo, {
     CARD_DB,
     EXPANSION_CARD_IDS,
+    getCardsForMode,
     isBasicCard,
     buildBasicDeckForFaction,
     STARTER_DECKS,

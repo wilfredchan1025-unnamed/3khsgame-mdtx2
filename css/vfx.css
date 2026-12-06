@@ -320,6 +320,19 @@ body.vfx-luanwu-vignette::after {
   border: 1px solid rgba(216, 90, 74, 0.42);
 }
 
+@keyframes sgArrowRainPulse {
+  0%, 100% { outline: 1px solid rgba(249, 115, 22, 0.55); outline-offset: -1px; }
+  50% { outline: 2px solid rgba(249, 115, 22, 0.92); outline-offset: -2px; }
+}
+
+@keyframes sgSsrShimmer {
+  0%, 100% { border-color: rgba(196, 68, 52, 0.86); box-shadow: inset 0 0 0 1px rgba(218, 176, 86, 0.55), 0 4px 12px rgba(0, 0, 0, 0.38); }
+  50% { border-color: rgba(218, 176, 86, 0.95); box-shadow: inset 0 0 0 1px rgba(253, 230, 138, 0.88), 0 6px 16px rgba(0, 0, 0, 0.46); }
+}
+
+.slot-arrow-rain-alert { animation: sgArrowRainPulse 1.5s ease-in-out infinite; }
+.rarity-SSR { animation: sgSsrShimmer 2.8s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .vfx-shake-normal,
   .vfx-shake-heavy,
@@ -340,7 +353,9 @@ body.vfx-luanwu-vignette::after {
   .anim-shield-break,
   .anim-heal-glow,
   .skill-showcase-banner,
-  .tactic-showcase-card {
+  .tactic-showcase-card,
+  .slot-arrow-rain-alert,
+  .rarity-SSR {
     animation-duration: 0.01ms !important;
   }
 }

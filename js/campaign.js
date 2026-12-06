@@ -1,14 +1,14 @@
 (function (global) {
   'use strict';
 
-  const SCHEMA_VERSION = 1;
+  const SCHEMA_VERSION = 2;
   const STORAGE_KEY = 'sanguo_campaign_v40';
-  const MIN_DECK_SIZE_FOR_REMOVAL = 14;
+  const MIN_DECK_SIZE_FOR_REMOVAL = 18;
   const MAX_RELICS = 5;
   const INITIAL_HP = 30;
   const INITIAL_GOLD = 100;
   const POST_BATTLE_HEAL_RATIO = 0.30;
-  const STAGE_COIN_CURVE = [5, 8, 12, 18, 25, 35, 50];
+  const STAGE_COIN_CURVE = [5, 8, 12, 18, 25, 35, 50, 65, 80, 100];
 
   // ==========================================
   // 1. 決定性種子偽隨機 (mulberry32)
@@ -266,7 +266,9 @@
     { id: 'sharp', label: '銳鋒', desc: '武將攻擊 +2', atkDelta: 2, generalOnly: true },
     { id: 'ironclad', label: '玄甲', desc: '武將生命 +2、護甲 +1', hpDelta: 2, armorDelta: 1, generalOnly: true },
     { id: 'chain_fire', label: '連營', desc: '登場附加全體敵將灼燒 1', onEnterBurnAll: 1, generalOnly: true },
-    { id: 'stratagem', label: '奇謀', desc: '打出時抽 1 張牌（每回合同名限 2 次）', onPlayDraw: 1 }
+    { id: 'stratagem', label: '奇謀', desc: '打出時抽 1 張牌（每回合同名限 2 次）', onPlayDraw: 1 },
+    { id: 'baizhan', label: '百戰', desc: '每親手擊殺 1 名敵將，永久獲得攻擊 +1 並帶到下一關', generalOnly: true },
+    { id: 'zaiqi', label: '再起', desc: '首次退場時不消耗，以滿血但費用 +1 的狀態洗回牌庫（每場限 1 次）', generalOnly: true }
   ];
 
   // ==========================================
@@ -297,7 +299,13 @@
 
   function getConstructibleCardsByFaction(faction) {
     const db = (global.Sanguo && global.Sanguo.CARD_DB) || {};
-    return Object.values(db).filter(c => c && !c.token && c.faction === faction);
+    const expCards = global.Sanguo && global.Sanguo.ExpeditionCards;
+    return Object.values(db).filter(c => {
+      if (!c || c.token) return false;
+      if (expCards && expCards.isCurseCard && expCards.isCurseCard(c.id)) return false;
+      if (c.isTreasure) return false;
+      return c.faction === faction;
+    });
   }
 
   /**
@@ -328,11 +336,16 @@
 
     const deck = [];
     const counts = {};
+    const expCards = global.Sanguo && global.Sanguo.ExpeditionCards;
     const addCard = (card) => {
       if (!card) return false;
       const cur = counts[card.id] || 0;
       if (cur >= 2) return false;
-      deck.push({ cardId: card.id, mod: null });
+      deck.push(
+        expCards && expCards.createDeckCardInstance
+          ? expCards.createDeckCardInstance(card.id, {}, `init_${seed || 1}`)
+          : { instanceId: `ci_init_${deck.length}`, cardId: card.id, atkBonus: 0, hpBonus: 0, costDelta: 0, mods: [], baizhanKills: 0 }
+      );
       counts[card.id] = cur + 1;
       return true;
     };
@@ -366,7 +379,12 @@
     // 極端備援
     let idx = 0;
     while (deck.length < 18 && pool.length > 0) {
-      deck.push({ cardId: pool[idx % pool.length].id, mod: null });
+      const c = pool[idx % pool.length];
+      deck.push(
+        expCards && expCards.createDeckCardInstance
+          ? expCards.createDeckCardInstance(c.id, {}, `init_fb_${seed || 1}`)
+          : { instanceId: `ci_fb_${deck.length}`, cardId: c.id, atkBonus: 0, hpBonus: 0, costDelta: 0, mods: [], baizhanKills: 0 }
+      );
       idx++;
     }
     return deck;
@@ -469,7 +487,10 @@
       // 討伐模式 5 層：取第 1, 3, 5, 6, 7 層名將
       return [0, 2, 4, 5, 6].map(i => BOSS_STAGES[i]);
     }
-    // 北伐模式 7 層
+    // 新版北伐模式 7 關主線 + 8～10 關可選加時終章
+    if (global.Sanguo && global.Sanguo.ExpeditionStages && Array.isArray(global.Sanguo.ExpeditionStages.STAGE_DEFS)) {
+      return global.Sanguo.ExpeditionStages.STAGE_DEFS.slice();
+    }
     return BOSS_STAGES.slice();
   }
 
@@ -605,7 +626,29 @@
       }
     }
     const db = (global.Sanguo && global.Sanguo.CARD_DB) || {};
-    const cleanDeck = (Array.isArray(raw.deck) ? raw.deck : []).filter(entry => entry && db[entry.cardId]);
+    const expCards = global.Sanguo && global.Sanguo.ExpeditionCards;
+    const rawDeck = Array.isArray(raw.deck) ? raw.deck : [];
+    const cleanDeck = rawDeck
+      .filter(entry => entry && db[typeof entry === 'string' ? entry : entry.cardId])
+      .map((entry, i) => (
+        expCards && expCards.normalizeDeckCard
+          ? expCards.normalizeDeckCard(entry, i, raw.runSeed || 1)
+          : {
+              instanceId: entry.instanceId || `ci_${i}`,
+              cardId: typeof entry === 'string' ? entry : entry.cardId,
+              atkBonus: Number(entry.atkBonus) || 0,
+              hpBonus: Number(entry.hpBonus) || 0,
+              costDelta: Number(entry.costDelta) || 0,
+              mods: Array.isArray(entry.mods) ? entry.mods.slice(0, 2) : (entry.mod ? [entry.mod] : []),
+              baizhanKills: Number(entry.baizhanKills) || 0,
+              locked: Boolean(entry.locked)
+            }
+      ));
+
+    const maxHpVal = Math.max(10, Math.min(60, Number(raw.maxHp) || INITIAL_HP));
+    const slotBuffs = Array.isArray(raw.slotBuffs)
+      ? Array.from({ length: 5 }, (_, i) => (raw.slotBuffs[i] ? { type: raw.slotBuffs[i].type, overloaded: Boolean(raw.slotBuffs[i].overloaded) } : null))
+      : [null, null, null, null, null];
 
     return {
       schemaVersion: SCHEMA_VERSION,
@@ -615,22 +658,43 @@
       mode: raw.mode === 'CRUSADE' ? 'CRUSADE' : 'EXPEDITION',
       faction: raw.faction || 'SHU',
       packId: raw.packId || null,
+      starterSealId: raw.starterSealId || null,
       stageIdx: Math.max(0, Number(raw.stageIdx) || 0),
-      hp: Math.max(1, Math.min(INITIAL_HP, Number(raw.hp) || INITIAL_HP)),
-      maxHp: INITIAL_HP,
+      isOvertime: Boolean(raw.isOvertime),
+      clearedMain7: Boolean(raw.clearedMain7),
+      overtimeDefeatProtection: Boolean(raw.overtimeDefeatProtection),
+      hp: Math.max(1, Math.min(maxHpVal, Number(raw.hp) || maxHpVal)),
+      maxHp: maxHpVal,
       gold: Math.min(9999, Math.max(0, Math.floor(Number(raw.gold) || 0) + refundGold)),
       deck: cleanDeck,
       relics: cleanRelics,
+      slotBuffs,
+      nextBattleBonusFood: Math.max(0, Number(raw.nextBattleBonusFood) || 0),
+      routeType: raw.routeType === 'AMBUSH' ? 'AMBUSH' : 'STEADY',
+      activeDecree: raw.activeDecree || null,
+      freeFortifyCharges: Math.max(0, Number(raw.freeFortifyCharges) || 0),
+      freeImprintCharges: Math.max(0, Number(raw.freeImprintCharges) || 0),
+      freeRefineCharges: Math.max(0, Number(raw.freeRefineCharges) || 0),
+      seenEventIds: Array.isArray(raw.seenEventIds) ? raw.seenEventIds.slice() : [],
       retryCharges: Math.max(0, Number(raw.retryCharges) || 0),
       removalsUsed: Math.max(0, Number(raw.removalsUsed) || 0),
-      phase: raw.phase || 'MAP', // 'MAP' | 'BATTLE' | 'REWARD' | 'FORK' | 'SHOP' | 'FINISHED'
+      phase: raw.phase || 'MAP',
       inBattle: Boolean(raw.inBattle),
       eliteBoostNext: Boolean(raw.eliteBoostNext),
       pendingRewards: Array.isArray(raw.pendingRewards) ? raw.pendingRewards : [],
       pendingForks: Array.isArray(raw.pendingForks) ? raw.pendingForks : [],
+      pendingSpoils: raw.pendingSpoils || null,
+      pendingSwap: raw.pendingSwap || null,
+      pendingEvent: raw.pendingEvent || null,
+      pendingRoute: raw.pendingRoute || null,
+      pendingCouncil: raw.pendingCouncil || null,
+      lastDecreeResult: raw.lastDecreeResult || null,
+      lastStageNotices: Array.isArray(raw.lastStageNotices) ? raw.lastStageNotices.slice() : [],
+      campVisited: raw.campVisited || { refinedCount: 0, imprinted: false, purified: false, fortified: false },
       shop: raw.shop || null,
       clearedStages: Math.max(0, Number(raw.clearedStages) || 0),
       result: raw.result || null,
+      lastNotice: raw.lastNotice || null,
       _serverRunId: raw._serverRunId || null
     };
   }
@@ -706,9 +770,20 @@
     }
   }
 
-  function startNewRun({ mode = 'EXPEDITION', faction = 'SHU', packId = null, seed = null }) {
+  function startNewRun({ mode = 'EXPEDITION', faction = 'SHU', packId = null, seed = null, starterSealId = null }) {
     const runSeed = (seed >>> 0) || (Date.now() & 0xFFFFFFFF);
     const deck = buildOpeningDeck(faction, packId, runSeed);
+    const initialRelics = [];
+    const allowedStarterSeals = new Set(['relic_yushan', 'relic_hubao', 'relic_imperial_seal']);
+    const unlockedSeal = Boolean(
+      global.Sanguo && global.Sanguo.Profile &&
+      typeof global.Sanguo.Profile.hasLegendaryStarterSeal === 'function' &&
+      global.Sanguo.Profile.hasLegendaryStarterSeal()
+    );
+    if (mode === 'EXPEDITION' && starterSealId && allowedStarterSeals.has(starterSealId) && unlockedSeal) {
+      initialRelics.push(starterSealId);
+    }
+
     const run = sanitizeRunState({
       runId: `run_${runSeed}`,
       runSeed,
@@ -716,11 +791,13 @@
       mode,
       faction,
       packId,
+      starterSealId: initialRelics[0] || null,
       stageIdx: 0,
       hp: INITIAL_HP,
+      maxHp: INITIAL_HP,
       gold: INITIAL_GOLD,
       deck,
-      relics: [],
+      relics: initialRelics,
       retryCharges: mode === 'CRUSADE' ? 2 : 1,
       removalsUsed: 0,
       phase: 'MAP',
@@ -739,12 +816,15 @@
     if (!stage) return null;
     run.phase = 'BATTLE';
     run.inBattle = true;
+    const bonusFood = run.nextBattleBonusFood || 0;
+    run.nextBattleBonusFood = 0;
     save(run);
 
-    const bossHp = stage.hp + (run.eliteBoostNext ? 4 : 0);
+    const bossHp = stage.hp + (run.eliteBoostNext ? 4 : 0) + (run.routeType === 'AMBUSH' ? 3 : 0);
     const p0DeckIds = run.deck.map(entry => entry.cardId);
     const p1DeckIds = buildBossDeck(stage, nextSeed(run));
     const cache = buildCampaignCache(run, stage);
+    const battleSeed = nextSeed(run);
 
     return {
       mode: 'AI',
@@ -756,6 +836,7 @@
       aiDifficulty: stage.aiDifficulty,
       campaignMeta: {
         runId: run.runId,
+        battleSeed,
         mode: run.mode,
         stageIdx: run.stageIdx,
         stageNo: stage.stageNo,
@@ -764,31 +845,45 @@
         bossPassiveId: stage.passiveId,
         bossPassiveName: stage.passiveName,
         bossPassiveDesc: stage.passiveDesc,
+        stageDef: stage,
+        isOvertime: Boolean(run.isOvertime || stage.isOvertime),
+        routeType: run.routeType || 'STEADY',
+        activeDecree: run.activeDecree || null,
+        nextBattleBonusFood: bonusFood,
         playerHp: run.hp,
+        playerMaxHp: run.maxHp || INITIAL_HP,
         bossHp,
         relics: run.relics.slice(),
-        deckMods: run.deck.map(e => e.mod || null),
+        slotBuffs: (run.slotBuffs || [null, null, null, null, null]).map(sb => (sb ? Object.assign({}, sb) : null)),
+        deckInstances: run.deck.map(e => Object.assign({}, e, { mods: Array.isArray(e.mods) ? e.mods.slice() : [] })),
+        deckMods: run.deck.map(e => (Array.isArray(e.mods) ? e.mods[0] : e.mod) || null),
         campaignCache: cache
       }
     };
   }
 
-  function computeFinalSettlement(run, victory, reason) {
+  function computeFinalSettlement(run, victory, reason, opts = {}) {
     const cleared = run.clearedStages || 0;
     let stageCoins = 0;
     for (let i = 0; i < cleared && i < STAGE_COIN_CURVE.length; i++) {
       stageCoins += STAGE_COIN_CURVE[i];
     }
-    const clearBonus = victory ? (run.mode === 'CRUSADE' ? 40 : 80) : 0;
+    const isOvertimeWin10 = Boolean(victory && run.isOvertime && cleared >= 10 && !opts.overtimeDefeatProtection);
+    const clearBonus = victory ? (run.mode === 'CRUSADE' ? 40 : (isOvertimeWin10 ? 160 : 80)) : 0;
     const leftoverBonus = Math.min(30, Math.floor((run.gold || 0) * 0.1));
-    const totalCoins = stageCoins + clearBonus + leftoverBonus;
+    const multiplier = isOvertimeWin10 ? 2 : 1;
+    const totalCoins = (stageCoins + clearBonus + leftoverBonus) * multiplier;
     return {
       victory: Boolean(victory),
+      overtimeVictory: isOvertimeWin10,
+      overtimeDefeatProtection: Boolean(opts.overtimeDefeatProtection),
+      clearedMain7: Boolean(run.clearedMain7 || cleared >= 7),
       reason: reason || (victory ? '北伐凱旋！' : '出師未捷，結算戰功。'),
       clearedStages: cleared,
       stageCoins,
       clearBonus,
       leftoverBonus,
+      multiplier,
       totalCoins
     };
   }
@@ -806,21 +901,39 @@
         save(run);
         return { status: 'RETRY_AVAILABLE', run };
       }
+      // 加時賽敗北保護：仍保留第 7 關通關紀錄，僅失去雙倍積分與第 10 關稱號
+      if (run.mode === 'EXPEDITION' && run.isOvertime && run.clearedMain7) {
+        run.overtimeDefeatProtection = true;
+        run.phase = 'FINISHED';
+        run.result = computeFinalSettlement(
+          run,
+          true,
+          `出師未捷身先死（止步於「${stage ? stage.name : '加時終章'}」，保留第 7 關通關紀錄）`,
+          { overtimeDefeatProtection: true }
+        );
+        if (!run.coinsAwarded && global.Sanguo && global.Sanguo.Profile && typeof global.Sanguo.Profile.recordCampaignCompletion === 'function') {
+          run.coinsAwarded = true;
+          global.Sanguo.Profile.recordCampaignCompletion(run, run.result);
+        }
+        save(run);
+        return { status: 'OVERTIME_PROTECTED', run, settlement: run.result };
+      }
       run.phase = 'FINISHED';
       run.result = computeFinalSettlement(run, false, `止步於「${stage ? stage.name : '北伐戰場'}」`);
-    if (!run.coinsAwarded && global.Sanguo && global.Sanguo.Profile && typeof global.Sanguo.Profile.recordCampaignCompletion === 'function') {
-      run.coinsAwarded = true;
-      global.Sanguo.Profile.recordCampaignCompletion(run, run.result);
-    }
+      if (!run.coinsAwarded && global.Sanguo && global.Sanguo.Profile && typeof global.Sanguo.Profile.recordCampaignCompletion === 'function') {
+        run.coinsAwarded = true;
+        global.Sanguo.Profile.recordCampaignCompletion(run, run.result);
+      }
       save(run);
       return { status: 'DEFEAT', run, settlement: run.result };
     }
 
     // 勝利結算
+    const maxHpVal = run.maxHp || INITIAL_HP;
     const finalHp = (battleState && battleState.players && battleState.players[0])
       ? Math.max(1, battleState.players[0].hp)
       : run.hp;
-    const missingHp = Math.max(0, INITIAL_HP - finalHp);
+    const missingHp = Math.max(0, maxHpVal - finalHp);
     const autoHeal = missingHp > 0 ? Math.max(4, Math.ceil(missingHp * POST_BATTLE_HEAL_RATIO)) : 0;
     const cache = buildCampaignCache(run, stage);
     const survivors = (battleState && battleState.players && battleState.players[0])
@@ -828,26 +941,40 @@
       : 0;
     const relicHeal = cache.postWinHeal + (survivors >= 3 ? cache.postWinBonusHeal : 0);
 
-    run.hp = Math.min(INITIAL_HP, finalHp + autoHeal + relicHeal);
+    // 加時賽進入第 8～10 關之間不做額外回血（僅由第 7 關進加時回 30% 與背水軍議/淨化回血），主線 1～6 關維持戰後回血
+    if (run.mode === 'EXPEDITION' && run.isOvertime) {
+      run.hp = Math.min(maxHpVal, finalHp + relicHeal);
+    } else {
+      run.hp = Math.min(maxHpVal, finalHp + autoHeal + relicHeal);
+    }
     const noDamageBonus = (finalHp >= run.hp) ? 20 : 0;
-    const fastWinBonus = (battleState && battleState.turnNumber <= 6) ? 15 : 0;
+    const fastWinBonus = (battleState && battleState.turnNumber <= 12) ? 15 : 0;
     const eliteBonus = run.eliteBoostNext ? 35 : 0;
     const earnedGold = (stage ? stage.rewardGold : 50) + noDamageBonus + fastWinBonus + eliteBonus;
 
-    run.gold += earnedGold;
+    run.gold = Math.min(9999, run.gold + earnedGold);
     run.clearedStages += 1;
     run.eliteBoostNext = false;
 
-    // 判斷是否為最後一關
+    // 判斷是否為最後一關（CRUSADE 第 5 關 或 EXPEDITION 第 10 關）
     if (run.stageIdx + 1 >= route.length) {
       run.phase = 'FINISHED';
-      run.result = computeFinalSettlement(run, true, run.mode === 'CRUSADE' ? '討伐大勝・掃平群雄！' : '北伐克復中原・威震天下！');
-    if (!run.coinsAwarded && global.Sanguo && global.Sanguo.Profile && typeof global.Sanguo.Profile.recordCampaignCompletion === 'function') {
-      run.coinsAwarded = true;
-      global.Sanguo.Profile.recordCampaignCompletion(run, run.result);
-    }
+      run.result = computeFinalSettlement(
+        run,
+        true,
+        run.mode === 'CRUSADE' ? '討伐大勝・掃平群雄！' : '星落不滅・逆天改命克復洛陽！'
+      );
+      if (!run.coinsAwarded && global.Sanguo && global.Sanguo.Profile && typeof global.Sanguo.Profile.recordCampaignCompletion === 'function') {
+        run.coinsAwarded = true;
+        global.Sanguo.Profile.recordCampaignCompletion(run, run.result);
+      }
       save(run);
       return { status: 'VICTORY', run, settlement: run.result, earnedGold };
+    }
+
+    // 新版北伐戰後狀態機
+    if (run.mode === 'EXPEDITION' && global.Sanguo && global.Sanguo.PostStage) {
+      return global.Sanguo.PostStage.beginPostBattle(run, battleState, stage, earnedGold);
     }
 
     run.stageIdx += 1;
@@ -930,6 +1057,9 @@
   }
 
   function useShopRemoveCard(run, deckIndex) {
+    if (run.mode === 'EXPEDITION' && global.Sanguo && global.Sanguo.PostStage) {
+      return global.Sanguo.PostStage.removeNonCurseCard(run, deckIndex);
+    }
     if (!run.shop || run.shop.removedThisVisit) return { ok: false, msg: '本次商隊已裁員 1 次' };
     if (run.deck.length <= MIN_DECK_SIZE_FOR_REMOVAL) {
       return { ok: false, msg: `牌組至少需保留 ${MIN_DECK_SIZE_FOR_REMOVAL} 張（防後期疲勞）` };
@@ -946,11 +1076,12 @@
   }
 
   function useShopHeal(run) {
+    const maxHpVal = run.maxHp || INITIAL_HP;
     if (!run.shop || run.shop.healedThisVisit) return { ok: false, msg: '本次商隊已就診過' };
-    if (run.hp >= INITIAL_HP) return { ok: false, msg: '主公國力已滿' };
+    if (run.hp >= maxHpVal) return { ok: false, msg: '主公國力已滿' };
     if (run.gold < 30) return { ok: false, msg: '軍資不足' };
     run.gold -= 30;
-    run.hp = Math.min(INITIAL_HP, run.hp + Math.ceil(INITIAL_HP * 0.45));
+    run.hp = Math.min(maxHpVal, run.hp + Math.ceil(maxHpVal * 0.45));
     run.shop.healedThisVisit = true;
     save(run);
     return { ok: true, run };
@@ -1014,6 +1145,7 @@
     FORGE_MODS,
     STARTER_PACK_DEFS,
     createRng,
+    nextSeed,
     buildOpeningDeck,
     buildBossDeck,
     buildCampaignCache,

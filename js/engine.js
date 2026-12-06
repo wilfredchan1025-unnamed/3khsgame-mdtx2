@@ -14,18 +14,67 @@
     }
   }
 
-  function createCardInstance(cardId) {
+  function nextRand(G) {
+    if (G && typeof G.rngState === 'number') {
+      let a = (G.rngState | 0) + 0x6D2B79F5;
+      G.rngState = a >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    return Math.random();
+  }
+
+  function createCardInstance(cardOrEntry, legacyModId = null) {
+    const isEntryObj = cardOrEntry && typeof cardOrEntry === 'object';
+    const cardId = isEntryObj ? (cardOrEntry.cardId || cardOrEntry.id) : cardOrEntry;
     const def = CARD_DB[cardId];
-    return {
+    if (!def) return null;
+
+    const mods = [];
+    if (isEntryObj && Array.isArray(cardOrEntry.mods)) {
+      for (const m of cardOrEntry.mods) {
+        if (m && !mods.includes(m) && mods.length < 2) mods.push(m);
+      }
+    } else if (isEntryObj && cardOrEntry.mod) {
+      mods.push(cardOrEntry.mod);
+    }
+    if (legacyModId && !mods.includes(legacyModId) && mods.length < 2) {
+      mods.push(legacyModId);
+    }
+
+    const atkBonus = isEntryObj ? (Number(cardOrEntry.atkBonus) || 0) : 0;
+    const hpBonus = isEntryObj ? (Number(cardOrEntry.hpBonus) || 0) : 0;
+    const costDelta = isEntryObj ? (Number(cardOrEntry.costDelta) || 0) : 0;
+    const baizhanKills = isEntryObj ? Math.max(0, Number(cardOrEntry.baizhanKills) || 0) : 0;
+    const baseMinCost = def.cost === 0 ? 0 : 1;
+
+    const inst = {
       uid: nextUid++,
+      instanceId: (isEntryObj && cardOrEntry.instanceId) ? cardOrEntry.instanceId : null,
       id: def.id,
       name: def.name,
       type: def.type,
+      subType: def.subType || null,
       faction: def.faction,
-      cost: def.cost,
-      baseAtk: def.atk || 0,
-      baseHp: def.hp || 0,
+      rarity: def.rarity || 'N',
+      modes: Array.isArray(def.modes) ? def.modes.slice() : ['1v1', 'expedition'],
+      isTreasure: Boolean(def.isTreasure),
+      exhaustOnPlay: Boolean(def.exhaustOnPlay),
+      requireCenterAlly: Boolean(def.requireCenterAlly),
+      curseHooks: def.curseHooks ? Object.assign({}, def.curseHooks) : null,
+      cost: Math.max(baseMinCost, def.cost + costDelta),
+      baseCost: def.cost,
+      baseAtk: Math.max(0, (def.atk || 0) + atkBonus + baizhanKills),
+      baseHp: Math.max(1, (def.hp || 0) + hpBonus),
       baseArmor: def.armor || 0,
+      atkBonus,
+      hpBonus,
+      costDelta,
+      baizhanKills,
+      mods: [],
+      campaignMod: null,
+      campaignModLabel: '',
       keywords: (def.keywords || []).slice(),
       target: def.target || 'none',
       icon: def.icon,
@@ -35,74 +84,105 @@
       flavor: def.flavor || '',
       token: Boolean(def.token)
     };
+
+    for (const m of mods) {
+      applyCampaignForgeMod(inst, m);
+    }
+    return inst;
   }
 
+  const FORGE_MOD_TEXT_MAP = {
+    lightweight: { label: '輕裝', text: '費用 -1（最低 1 費）' },
+    sharp: { label: '銳鋒', text: '攻擊 +2' },
+    ironclad: { label: '玄甲', text: '生命 +2、護甲 +1' },
+    chain_fire: { label: '連營', text: '登場附加全體敵將灼燒（1回合）' },
+    stratagem: { label: '奇謀', text: '打出時額外抽 1 張牌（每回合上限 2 次）' },
+    baizhan: { label: '百戰', text: '每親手擊殺 1 名敵將，永久攻擊 +1 並帶到下一關' },
+    zaiqi: { label: '再起', text: '首次退場時不消耗，以滿血但費用 +1 的狀態洗回牌庫（每場限 1 次）' }
+  };
 
   function applyCampaignForgeMod(card, modId) {
     if (!card || !modId) return card;
-    card.campaignMod = modId;
+    if (!Array.isArray(card.mods)) card.mods = [];
+    if (card.mods.includes(modId) || card.mods.length >= 2) return card;
+
+    const meta = FORGE_MOD_TEXT_MAP[modId];
+    if (!meta) return card;
+
     if (modId === 'lightweight') {
-      card.cost = Math.max(1, card.cost - 1);
-      card.campaignModLabel = '輕裝';
-      card.text = `【鍛造・輕裝】費用 -1（最低 1 費）。${card.text}`;
-    } else if (modId === 'sharp' && card.type === 'GENERAL') {
+      card.cost = card.cost === 0 ? 0 : Math.max(1, card.cost - 1);
+    } else if (modId === 'sharp') {
+      if (card.type !== 'GENERAL') return card;
       card.baseAtk += 2;
-      card.campaignModLabel = '銳鋒';
-      card.text = `【鍛造・銳鋒】攻擊 +2。${card.text}`;
-    } else if (modId === 'ironclad' && card.type === 'GENERAL') {
+    } else if (modId === 'ironclad') {
+      if (card.type !== 'GENERAL') return card;
       card.baseHp += 2;
       card.baseArmor += 1;
       if (!card.keywords.includes('ARMOR')) card.keywords.push('ARMOR');
-      card.campaignModLabel = '玄甲';
-      card.text = `【鍛造・玄甲】生命 +2、護甲 +1。${card.text}`;
-    } else if (modId === 'chain_fire' && card.type === 'GENERAL') {
-      card.campaignModLabel = '連營';
-      card.text = `【鍛造・連營】登場附加全體敵將灼燒（1回合）。${card.text}`;
-    } else if (modId === 'stratagem') {
-      card.campaignModLabel = '奇謀';
-      card.text = `【鍛造・奇謀】打出時額外抽 1 張牌（每回合上限 2 次）。${card.text}`;
+    } else if (modId === 'chain_fire' || modId === 'baizhan' || modId === 'zaiqi') {
+      if (card.type !== 'GENERAL') return card;
+    }
+
+    card.mods.push(modId);
+    card.campaignMod = card.mods[0];
+    card.campaignModLabel = card.mods.map(m => (FORGE_MOD_TEXT_MAP[m] ? FORGE_MOD_TEXT_MAP[m].label : m)).join('・');
+    if (!card.text.includes(`【鍛造・${meta.label}】`)) {
+      card.text = `【鍛造・${meta.label}】${meta.text}。${card.text}`;
     }
     return card;
   }
 
-  function triggerCampaignForgeOnPlay(G, pIdx, card) {
-    if (!G || !card || !card.campaignMod) return;
+  function triggerCampaignForgeOnPlay(G, pIdx, card, deployedSlot = null) {
+    if (!G || !card) return;
+    const mods = Array.isArray(card.mods) && card.mods.length > 0
+      ? card.mods
+      : (card.campaignMod ? [card.campaignMod] : []);
+    if (mods.length === 0) return;
+
     const p = G.players[pIdx];
     const enemy = G.players[1 - pIdx];
-    if (card.campaignMod === 'chain_fire' && card.type === 'GENERAL') {
-      let burned = 0;
-      enemy.board.forEach(eu => {
-        if (eu) {
-          eu.effects.push({ type: 'burn', val: 1, turns: 1, label: '灼燒' });
-          burned++;
+    const sealedFirst = (deployedSlot !== null && p.zhonghuiSealedSlot === deployedSlot);
+
+    mods.forEach((modId, idx) => {
+      if (idx === 0 && sealedFirst) {
+        addLog(G, `🔒【鍾會·封印】${p.name} 3 號位首個鍛造詞綴【${FORGE_MOD_TEXT_MAP[modId]?.label || modId}】已被封鎖！`);
+        return;
+      }
+      if (modId === 'chain_fire' && card.type === 'GENERAL') {
+        let burned = 0;
+        enemy.board.forEach(eu => {
+          if (eu) {
+            eu.effects.push({ type: 'burn', val: 1, turns: 1, label: '灼燒' });
+            burned++;
+          }
+        });
+        if (burned > 0) {
+          addLog(G, `🔥 鍛造詞條【連營】觸發：敵方全體 ${burned} 名武將陷入灼燒（1回合）！`);
         }
-      });
-      if (burned > 0) {
-        addLog(G, `🔥 鍛造詞條【連營】觸發：敵方全體 ${burned} 名武將陷入灼燒（1回合）！`);
+      } else if (modId === 'stratagem') {
+        p._stratagemDrawsThisTurn = p._stratagemDrawsThisTurn || 0;
+        if (p._stratagemDrawsThisTurn < 2) {
+          p._stratagemDrawsThisTurn += 1;
+          drawCard(G, pIdx, '奇謀詞綴');
+          addLog(G, `📜 鍛造詞條【奇謀】觸發：${p.name} 額外抽 1 張牌！`);
+        }
       }
-    } else if (card.campaignMod === 'stratagem') {
-      p._stratagemDrawsThisTurn = p._stratagemDrawsThisTurn || 0;
-      if (p._stratagemDrawsThisTurn < 2) {
-        p._stratagemDrawsThisTurn += 1;
-        drawCard(G, pIdx);
-        addLog(G, `📜 鍛造詞條【奇謀】觸發：${p.name} 額外抽 1 張牌！`);
-      }
-    }
+    });
   }
 
-  function shuffle(arr) {
+  function shuffle(arr, G = null) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(nextRand(G) * (i + 1));
       [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
   }
 
 
-  function shuffleIntoDeck(p, card) {
+  function shuffleIntoDeck(p, card, G = null) {
     if (!p || !card) return;
-    const pos = Math.floor(Math.random() * (p.deck.length + 1));
+    const pos = Math.floor(nextRand(G) * (p.deck.length + 1));
     p.deck.splice(pos, 0, card);
   }
 
@@ -135,10 +215,20 @@
   function createUnitFromCard(card, ownerIdx, slotIdx, playedOnTurn = 0) {
     return {
       uid: card.uid,
+      instanceId: card.instanceId || null,
       id: card.id,
       name: card.name,
       faction: card.faction,
+      rarity: card.rarity || 'N',
       cost: card.cost,
+      baseCost: typeof card.baseCost === 'number' ? card.baseCost : card.cost,
+      atkBonus: card.atkBonus || 0,
+      hpBonus: card.hpBonus || 0,
+      costDelta: card.costDelta || 0,
+      baizhanKills: card.baizhanKills || 0,
+      mods: Array.isArray(card.mods) ? card.mods.slice() : [],
+      campaignMod: card.campaignMod || null,
+      campaignModLabel: card.campaignModLabel || '',
       icon: card.icon,
       skillName: card.skillName || '',
       activeSkill: card.activeSkill ? Object.assign({}, card.activeSkill) : null,
@@ -159,6 +249,9 @@
       activeUsesTotal: 0,
       ganglieUsedThisTurn: false,
       silenced: false,
+      qinglongEquipped: false,
+      immuneMove: false,
+      bossRole: null,
       effects: []
     };
   }
@@ -191,6 +284,17 @@
       }
     }
     if (hasPoison) total -= 1;
+    if (G && G.players && G.players[unit.owner]) {
+      const ownerP = G.players[unit.owner];
+      if (ownerP.zhonghuiSealedSlot === unit.slot && Array.isArray(unit.mods) && unit.mods[0] === 'sharp') {
+        total -= 2;
+      }
+      if (G.mode === 'CAMPAIGN' && G.campaignCache && G.campaignCache.bossPassiveId === 'expedition_cao_zhen' && unit.owner === 1) {
+        const adjLeft = unit.slot > 0 && ownerP.board[unit.slot - 1] ? 1 : 0;
+        const adjRight = unit.slot < BOARD_SIZE - 1 && ownerP.board[unit.slot + 1] ? 1 : 0;
+        total += (adjLeft + adjRight);
+      }
+    }
     return Math.max(0, total);
   }
 
@@ -221,7 +325,7 @@
     return MAX_RESERVE_FOOD + (hasLiyan ? 1 : 0);
   }
 
-  function getEffectiveCardCost(G, pIdx, card) {
+  function getEffectiveCardCost(G, pIdx, card, targetSlot = null) {
     let cost = card.cost;
     const p = G.players[pIdx];
     if (card.type === 'TACTIC' && !p.tacticPlayedThisTurn) {
@@ -231,6 +335,26 @@
       if (G.mode === 'CAMPAIGN' && G.campaignCache && pIdx === 0 && G.campaignCache.firstTacticDiscount > 0) {
         cost = Math.max(0, cost - G.campaignCache.firstTacticDiscount);
       }
+    }
+    // 輜重營（部署於此格武將糧草消耗 -1 / 超載 -2，最低 1）
+    if (card.type === 'GENERAL' && targetSlot !== null && p.slotBuffs && p.slotBuffs[targetSlot]) {
+      const sb = p.slotBuffs[targetSlot];
+      if (sb.type === 'supply_depot' && p.zhonghuiSealedSlot !== targetSlot && cost > 1) {
+        const reduction = sb.overloaded ? 2 : 1;
+        cost = Math.max(1, cost - reduction);
+      }
+    }
+    // 《木牛流馬·改》本回合手牌費用 -1
+    if (p.handCostDiscountThisTurn > 0) {
+      cost = Math.max(0, cost - p.handCostDiscountThisTurn);
+    }
+    // 第 7 關司馬懿一階段：玩家每回合第 4 張牌起費用 +1
+    if (G.mode === 'CAMPAIGN' && G.campaignCache && G.campaignCache.bossPassiveId === 'expedition_sima_yi' && G.bossPhase === 1 && pIdx === 0 && (p.cardsPlayedThisTurn || 0) >= 3) {
+      cost += 1;
+    }
+    // 第 10 關司馬昭二階段：雙方全卡費用 -1
+    if (G.mode === 'CAMPAIGN' && G.campaignCache && G.campaignCache.bossPassiveId === 'expedition_sima_zhao' && G.bossPhase === 2) {
+      cost = Math.max(0, cost - 1);
     }
     return cost;
   }
@@ -429,10 +553,23 @@
   }
 
   function createGameState({ mode = 'AI', p0Faction = 'SHU', p1Faction = 'WEI', firstPlayer = 0, p0Deck = null, p1Deck = null, aiDifficulty = null, campaignMeta = null }) {
+    const initialRngSeed = (campaignMeta && campaignMeta.battleSeed) ? ((campaignMeta.battleSeed >>> 0) || 1) : null;
+    const tmpSeedHolder = initialRngSeed !== null ? { rngState: initialRngSeed } : null;
+
+    const p0Instances = (campaignMeta && Array.isArray(campaignMeta.deckInstances)) ? campaignMeta.deckInstances : null;
     const rawP0 = p0Deck || getDeckForFaction(p0Faction);
     const p0Mods = (campaignMeta && Array.isArray(campaignMeta.deckMods)) ? campaignMeta.deckMods : [];
-    const d0 = shuffle(rawP0.map((cid, idx) => applyCampaignForgeMod(createCardInstance(cid), p0Mods[idx] || null)));
-    const d1 = shuffle((p1Deck || getDeckForFaction(p1Faction)).map(createCardInstance));
+    const d0 = shuffle(
+      p0Instances
+        ? p0Instances.map(entry => createCardInstance(entry))
+        : rawP0.map((cid, idx) => applyCampaignForgeMod(createCardInstance(cid), p0Mods[idx] || null)),
+      tmpSeedHolder
+    );
+    const d1 = shuffle((p1Deck || getDeckForFaction(p1Faction)).map(cid => createCardInstance(cid)), tmpSeedHolder);
+
+    const p0SlotBuffs = (campaignMeta && Array.isArray(campaignMeta.slotBuffs))
+      ? campaignMeta.slotBuffs.map(sb => (sb ? Object.assign({}, sb) : null))
+      : Array(BOARD_SIZE).fill(null);
 
     const players = [
       {
@@ -449,6 +586,19 @@
         reserveFood: 0,
         nextTurnFoodPenalty: 0,
         pofuEndTurnDamage: 0,
+        handCostDiscountThisTurn: 0,
+        cardsPlayedThisTurn: 0,
+        killsThisTurn: 0,
+        unitsKilledTotal: 0,
+        nonCurseTacticsPlayed: 0,
+        flankOccupiedTurns: 0,
+        _zaiqiUsedInstances: {},
+        _torchUsedThisMatch: false,
+        slotBuffs: p0SlotBuffs,
+        barricades: Array(BOARD_SIZE).fill(0),
+        arrowRainSlots: [],
+        sevenStarSlots: Array(BOARD_SIZE).fill(false),
+        zhonghuiSealedSlot: null,
         deck: d0,
         hand: [],
         graveyard: [],
@@ -473,6 +623,19 @@
         reserveFood: 0,
         nextTurnFoodPenalty: 0,
         pofuEndTurnDamage: 0,
+        handCostDiscountThisTurn: 0,
+        cardsPlayedThisTurn: 0,
+        killsThisTurn: 0,
+        unitsKilledTotal: 0,
+        nonCurseTacticsPlayed: 0,
+        flankOccupiedTurns: 0,
+        _zaiqiUsedInstances: {},
+        _torchUsedThisMatch: false,
+        slotBuffs: Array(BOARD_SIZE).fill(null),
+        barricades: Array(BOARD_SIZE).fill(0),
+        arrowRainSlots: [],
+        sevenStarSlots: Array(BOARD_SIZE).fill(false),
+        zhonghuiSealedSlot: null,
         deck: d1,
         hand: [],
         graveyard: [],
@@ -492,7 +655,7 @@
     const effectiveMode = campaignMeta ? 'CAMPAIGN' : mode;
     if (campaignMeta) {
       players[0].hp = campaignMeta.playerHp || INITIAL_HP;
-      players[0].maxHp = INITIAL_HP;
+      players[0].maxHp = campaignMeta.playerMaxHp || INITIAL_HP;
       players[1].name = campaignMeta.bossName || '北伐守將';
       players[1].isAI = true;
       players[1].hp = campaignMeta.bossHp || INITIAL_HP;
@@ -502,8 +665,12 @@
     const state = {
       mode: effectiveMode,
       aiDifficulty,
+      rngState: tmpSeedHolder ? tmpSeedHolder.rngState : null,
       campaign: campaignMeta || null,
       campaignCache: (campaignMeta && campaignMeta.campaignCache) ? campaignMeta.campaignCache : null,
+      bossPhase: 1,
+      enemyIntent: null,
+      baizhanDelta: {},
       silent: false,
       firstPlayer,
       secondPlayer,
@@ -528,7 +695,9 @@
       animEvents: []
     };
     if (global.Sanguo && global.Sanguo.Stats) {global.Sanguo.Stats.initMatchStats(state);}
-    if (state.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.Campaign) {
+    if (state.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+      global.Sanguo.ExpeditionStages.runStageHook(state, 'onBattleStart', {});
+    } else if (state.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.Campaign) {
       global.Sanguo.Campaign.runHook(state, 'onBattleStart', {});
     }
     return state;
@@ -694,6 +863,94 @@
     G.players[pIdx].graveyard.push(card);
   }
 
+  function triggerCurseOnDraw(G, pIdx, card) {
+    if (!card || !card.curseHooks || !card.curseHooks.onDraw) return;
+    const p = G.players[pIdx];
+    const enemyIdx = 1 - pIdx;
+    const enemy = G.players[enemyIdx];
+    const hook = card.curseHooks.onDraw;
+
+    if (hook === 'morale_shaken') {
+      if (p.food > 0) p.food = Math.max(0, p.food - 1);
+      else p.nextTurnFoodPenalty = (p.nextTurnFoodPenalty || 0) + 1;
+      [0, 4].forEach(s => {
+        if (p.board[s]) {
+          applyEffect(G, pIdx, s, { type: 'atk_buff', val: -1, halfTurns: 1, label: '動搖-1攻' });
+          pushVfx(G, `unit-${pIdx}-${s}`, '💔-1攻', 'text-purple-300');
+        }
+      });
+      pushVfx(G, `hero-${pIdx}`, '💔軍心動搖 -1糧', 'text-purple-300');
+      addLog(G, `💔 詛咒【軍心動搖】抽到立即觸發：${p.name} 本回合可用糧草 -1，兩翼武將本回合 -1 攻！`);
+    } else if (hook === 'spy_letter') {
+      const targetEnemy = enemy.board[2];
+      if (targetEnemy) {
+        buffUnitStats(G, enemyIdx, 2, 2, 2, '【內奸密信】');
+        pushVfx(G, `unit-${enemyIdx}-${2}`, '✉️+2/+2', 'text-purple-300');
+        addLog(G, `✉️ 詛咒【內奸密信】抽到觸發：敵方 3 號位【${targetEnemy.name}】獲得 +2/+2！`);
+      } else {
+        healHero(G, enemyIdx, 3, '【內奸密信】');
+        addLog(G, `✉️ 詛咒【內奸密信】抽到觸發：敵方 3 號位空置，敵方主將回復 3 血！`);
+      }
+    }
+  }
+
+  function triggerCurseInHandAtEndTurn(G, pIdx) {
+    const p = G.players[pIdx];
+    const enemyIdx = 1 - pIdx;
+    const enemy = G.players[enemyIdx];
+    const remainingHand = [];
+
+    for (const card of p.hand) {
+      const hook = card.curseHooks && card.curseHooks.onTurnEndInHand;
+      if (!hook) {
+        remainingHand.push(card);
+        continue;
+      }
+
+      if (hook === 'supply_cut') {
+        const emptySlots = [];
+        for (let s = 0; s < BOARD_SIZE; s++) {
+          if (!p.board[s] && !(p.barricades && p.barricades[s] > 0)) emptySlots.push(s);
+        }
+        if (emptySlots.length > 0) {
+          const pick = emptySlots[Math.floor(nextRand(G) * emptySlots.length)];
+          p.barricades[pick] = Math.max(p.barricades[pick] || 0, 1);
+          pushVfx(G, `unit-${pIdx}-${pick}`, '🚧路障封鎖', 'text-amber-400');
+          addLog(G, `🚧 詛咒【糧道被截】滯留手牌觸發：封鎖己方 ${SLOT_NAMES[pick]} 1 回合！`);
+        } else {
+          addLog(G, `🚧 詛咒【糧道被截】滯留手牌，但己方 5 格皆滿，封鎖無效！`);
+        }
+        remainingHand.push(card);
+      } else if (hook === 'spy_letter') {
+        const targetEnemy = enemy.board[2];
+        if (targetEnemy) {
+          buffUnitStats(G, enemyIdx, 2, 2, 2, '【內奸密信】');
+          pushVfx(G, `unit-${enemyIdx}-${2}`, '✉️+2/+2', 'text-purple-300');
+          addLog(G, `✉️ 詛咒【內奸密信】滯留手牌觸發：敵方 3 號位【${targetEnemy.name}】獲得 +2/+2！`);
+        } else {
+          healHero(G, enemyIdx, 3, '【內奸密信】');
+          addLog(G, `✉️ 詛咒【內奸密信】滯留手牌觸發：敵方 3 號位空置，敵方主將回復 3 血！`);
+        }
+        remainingHand.push(card);
+      } else if (hook === 'camp_plague') {
+        const midSlots = [1, 2, 3].filter(s => Boolean(p.board[s]));
+        if (midSlots.length === 0) {
+          pushVfx(G, `hero-${pIdx}`, '☣️疫病消散', 'text-emerald-300');
+          addLog(G, `☣️ 詛咒【營中疫病】檢查己方中路三格皆空，自動安全消散並消耗！`);
+        } else {
+          for (const s of midSlots) {
+            dealDamageToUnit(G, pIdx, s, 1, '【營中疫病】', { ignoreArmor: true, isDot: true, selfDamage: true });
+          }
+          addLog(G, `☣️ 詛咒【營中疫病】滯留手牌觸發：對中路 ${midSlots.length} 名友軍造成 1 點穿甲傷害！`);
+          remainingHand.push(card);
+        }
+      } else {
+        remainingHand.push(card);
+      }
+    }
+    p.hand = remainingHand;
+  }
+
   function drawCard(G, pIdx, reason = '') {
     const p = G.players[pIdx];
     if (p.deck.length === 0) {
@@ -708,6 +965,7 @@
     }
     p.hand.push(card);
     addLog(G, `${p.name} 抽了 1 張牌${reason ? '（' + reason + '）' : ''}。`);
+    triggerCurseOnDraw(G, pIdx, card);
     return card;
   }
 
@@ -724,7 +982,7 @@
   function discardRandomCard(G, pIdx, sourceLabel = '') {
     const p = G.players[pIdx];
     if (p.hand.length === 0) return null;
-    const idx = Math.floor(Math.random() * p.hand.length);
+    const idx = Math.floor(nextRand(G) * p.hand.length);
     const [card] = p.hand.splice(idx, 1);
     const cleanSrc = sourceLabel ? sourceLabel.replace(/[【】]/g, '') : '';
     pushToDiscardPile(G, pIdx, card, 'DISCARD', cleanSrc ? `${cleanSrc}棄牌` : '隨機棄置');
@@ -746,7 +1004,7 @@
     }
     if (toSwap.length > 0) {
       p.deck.push(...toSwap);
-      p.deck = shuffle(p.deck);
+      p.deck = shuffle(p.deck, G);
       for (let i = 0; i < toSwap.length; i++) {
         toKeep.push(p.deck.pop());
       }
@@ -774,6 +1032,8 @@
     const p = G.players[pIdx];
     p.turnsTaken += 1;
     p.cardsPlayedThisTurn = 0;
+    p.killsThisTurn = 0;
+    p.handCostDiscountThisTurn = 0;
     p._stratagemDrawsThisTurn = 0;
     p._enterTempArmorCount = 0;
     p._sishiArmorUsedThisTurn = false;
@@ -872,7 +1132,10 @@
       }
     }
 
-    // v4.0 Phase 2: 軍印與 Boss 天命回合開始觸發
+    // v4.0 Phase 2 & 新版北伐：軍印、陣地與 Boss 天命回合開始觸發
+    if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+      global.Sanguo.ExpeditionStages.runStageHook(G, 'onTurnStart', { pIdx });
+    }
     if (G.mode === 'CAMPAIGN' && G.campaignCache) {
       const cc = G.campaignCache;
       if (pIdx === 0 && p.turnsTaken === 1) {
@@ -996,17 +1259,28 @@
       }
       return { type: 'ally_general', slots };
     }
+    if (card.target === 'ally_slot') {
+      return { type: 'ally_slot', slots: [0, 1, 2, 3, 4] };
+    }
     return { type: 'none', slots: [] };
   }
 
   function canPlayCard(G, pIdx, card) {
     if (G.phase !== 'MAIN' || G.activePlayer !== pIdx || G.pendingPrompt) return false;
     const p = G.players[pIdx];
-    if (getTotalFood(p, card.type) < getEffectiveCardCost(G, pIdx, card)) return false;
     if (card.type === 'GENERAL') {
-      return p.board.some(s => s === null);
+      const budget = getTotalFood(p, 'GENERAL');
+      for (let s = 0; s < BOARD_SIZE; s++) {
+        if (p.board[s] !== null) continue;
+        if (p.barricades && p.barricades[s] > 0) continue;
+        if (budget >= getEffectiveCardCost(G, pIdx, card, s)) return true;
+      }
+      return false;
     }
     if (card.type === 'TACTIC') {
+      if (getTotalFood(p, 'TACTIC') < getEffectiveCardCost(G, pIdx, card)) return false;
+      if (card.requireCenterAlly && !p.board[2]) return false;
+      if (card.id === 'exp_token_torch' && p._torchUsedThisMatch) return false;
       const t = getValidTacticTargets(G, pIdx, card);
       if (t.type !== 'none' && t.slots.length === 0) return false;
       return true;
@@ -1080,6 +1354,16 @@
     if (isNormalAttack && unit.id === 'wu_xiaoqiao' && !isUnitSilenced(unit) && totalDmg > 0) {
       totalDmg = Math.max(0, totalDmg - 1);
       xiaoqiaoTriggered = true;
+    }
+    if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+      totalDmg = global.Sanguo.ExpeditionStages.modifyCombatDamage(G, {
+        dmg: totalDmg,
+        targetType: 'UNIT',
+        targetOwner,
+        targetSlot,
+        attackerOwner: typeof opts.attackerOwner === 'number' ? opts.attackerOwner : opts.sourceOwner,
+        attackerSlot: opts.attackerSlot
+      });
     }
     const armorBefore = unit.armor;
     const blocked = ignoreArmor ? 0 : Math.min(unit.armor, totalDmg);
@@ -1219,6 +1503,10 @@
       pushVfx(G, `hero-${targetOwner}`, '🛡️觸發國力防線', 'text-amber-300');
       addLog(G, `🛡️【國力防線】${p.name} 國力首次跌至 ≤20，下個己方回合開始時將額外抽 1 張牌並獲得 +1 臨時糧草！`);
     }
+    if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+      global.Sanguo.ExpeditionStages.checkBossPhaseTransition(G);
+      global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
+    }
   }
 
   function healHero(G, targetOwner, amt, sourceLabel = '') {
@@ -1346,12 +1634,67 @@
       for (let s = 0; s < BOARD_SIZE; s++) {
         const u = p.board[s];
         if (u && u.hp <= 0) {
+          // 1. 優先檢查《七星續命燈》格位標記復活
+          if (p.sevenStarSlots && p.sevenStarSlots[s]) {
+            p.sevenStarSlots[s] = false;
+            u.maxHp = Math.max(1, u.maxHp) + 2;
+            u.hp = u.maxHp;
+            u.atk += 2;
+            u.effects = u.effects.filter(e => e.type !== 'burn' && e.type !== 'poison');
+            const copyCard = createCardInstance(u.id);
+            if (copyCard) {
+              copyCard.cost = 0;
+              copyCard.baseCost = 0;
+              addCardToHand(G, pIdx, copyCard);
+            }
+            pushSkillAnim(G, pIdx, u, '七星續命', `於 ${SLOT_NAMES[s]} 滿血復活（+2/+2），並獲 0 費基礎複製體！`, 'heal');
+            pushVfx(G, `unit-${pIdx}-${s}`, '🕯️七星復活 +2/+2', 'text-sky-300');
+            addLog(G, `🕯️【七星續命燈】觸發！${p.name} 的【${u.name}】於 ${SLOT_NAMES[s]} 滿血復活並獲 +2/+2，將 0 費【${u.name}】加入手牌！`);
+            continue;
+          }
+
           p.board[s] = null;
-          const deadCard = createCardInstance(u.id);
-          if (u.campaignModLabel) deadCard.campaignModLabel = u.campaignModLabel;
-          pushToDiscardPile(G, pIdx, deadCard, 'DEAD', '戰死沙場');
           deadList.push({ owner: pIdx, slot: s, unit: u });
           pushAnim(G, { kind: 'death', owner: pIdx, slot: s, name: u.name, icon: u.icon, faction: u.faction });
+
+          if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+            global.Sanguo.ExpeditionStages.runStageHook(G, 'onUnitDeath', { owner: pIdx, slot: s, unit: u });
+          }
+
+          // 2. 否則檢查【再起】詞綴（首退不消耗，滿血費用 +1 洗回牌庫）
+          const hasZaiqi = Array.isArray(u.mods) && u.mods.includes('zaiqi');
+          const zaiqiSealed = (p.zhonghuiSealedSlot === s && u.mods[0] === 'zaiqi');
+          const zaiqiKey = u.instanceId || `${u.id}_${u.uid}`;
+          if (hasZaiqi && !zaiqiSealed && p._zaiqiUsedInstances && !p._zaiqiUsedInstances[zaiqiKey]) {
+            p._zaiqiUsedInstances[zaiqiKey] = true;
+            const revCard = createCardInstance({
+              instanceId: u.instanceId,
+              cardId: u.id,
+              atkBonus: u.atkBonus || 0,
+              hpBonus: u.hpBonus || 0,
+              costDelta: (u.costDelta || 0) + 1,
+              mods: u.mods,
+              baizhanKills: u.baizhanKills || 0
+            });
+            if (revCard) {
+              shuffleIntoDeck(p, revCard, G);
+              pushVfx(G, `hero-${pIdx}`, `🔄再起【${u.name}】`, 'text-amber-300');
+              addLog(G, `🔄 詞條【再起】觸發：${p.name} 的【${u.name}】未進入墓地，以滿血且費用 +1（${revCard.cost} 糧）洗回牌庫！`);
+              continue;
+            }
+          }
+
+          const deadCard = createCardInstance({
+            instanceId: u.instanceId,
+            cardId: u.id,
+            atkBonus: u.atkBonus || 0,
+            hpBonus: u.hpBonus || 0,
+            costDelta: u.costDelta || 0,
+            mods: u.mods || [],
+            baizhanKills: u.baizhanKills || 0
+          });
+          if (u.campaignModLabel) deadCard.campaignModLabel = u.campaignModLabel;
+          pushToDiscardPile(G, pIdx, deadCard, 'DEAD', '戰死沙場');
           addLog(G, `💀 ${p.name} 的【${u.name}】（${SLOT_NAMES[s]}）陣亡，進入墓地！`);
         }
       }
@@ -1363,9 +1706,9 @@
       const chained = cleanupDeadUnits(G, depth + 1);
       deadList.push(...chained);
     }
-    return deadList;
     checkLiruDongzhuoBond(G, 0);
     checkLiruDongzhuoBond(G, 1);
+    return deadList;
   }
 
   function triggerKillBonus(G, killer, killerOwner) {
@@ -2161,6 +2504,9 @@
       drawCard(G, pIdx, '董卓·酒池');
       cleanupDeadUnits(G);
       checkVictory(G);
+      if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+        global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
+      }
       return true;
     }
 
@@ -2239,6 +2585,9 @@
       addLog(G, `🌙【甄姬·傾國】使敵方最高攻【${enemy.board[bestS].name}】攻擊力 -2（持續 1 大回合）！`);
       cleanupDeadUnits(G);
       checkVictory(G);
+      if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+        global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
+      }
       return true;
     }
 
@@ -2468,6 +2817,9 @@
     triggerSimayiFanshi(G, pIdx);
     cleanupDeadUnits(G);
     checkVictory(G);
+    if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+      global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
+    }
     return true;
   }
 
@@ -2663,6 +3015,9 @@
       }
       cleanupDeadUnits(G);
       checkVictory(G);
+      if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+        global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
+      }
       return true;
     }
 
@@ -2891,12 +3246,40 @@
       }
       cleanupDeadUnits(G);
       checkVictory(G);
+      if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+        global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
+      }
       return true;
     }
 
     if (prompt.kind === 'CHOICE') {
       const choiceId = response && response.choiceId;
       const srcSlot = prompt.context.sourceSlot;
+      if (prompt.context.type === 'TORCH_PICK') {
+        G.pendingPrompt = null;
+        const pickUid = parseInt(String(choiceId).replace('torch_g_', ''), 10);
+        const idx = p.graveyard.findIndex(c => c.uid === pickUid);
+        if (idx !== -1) {
+          const [picked] = p.graveyard.splice(idx, 1);
+          const revived = createCardInstance({
+            instanceId: picked.instanceId,
+            cardId: picked.id,
+            atkBonus: picked.atkBonus || 0,
+            hpBonus: picked.hpBonus || 0,
+            costDelta: (picked.costDelta || 0) + 1,
+            mods: picked.mods || [],
+            baizhanKills: picked.baizhanKills || 0
+          });
+          if (revived) {
+            shuffleIntoDeck(p, revived, G);
+            addLog(G, `🏮【薪火相傳】將墓地的【${revived.name}】以費用 +1（${revived.cost} 糧）洗回牌庫！`);
+          }
+        }
+        drawCard(G, pIdx, '薪火相傳');
+        cleanupDeadUnits(G);
+        checkVictory(G);
+        return true;
+      }
       const u = p.board[srcSlot];
       G.pendingPrompt = null;
       if (!u) return false;
@@ -3100,6 +3483,9 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       }
       cleanupDeadUnits(G);
       checkVictory(G);
+      if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+        global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
+      }
       return true;
     }
     return false;
@@ -3109,14 +3495,17 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     const p = G.players[pIdx];
     if (G.phase !== 'MAIN' || G.activePlayer !== pIdx || G.pendingPrompt) return false;
     if (slotIdx < 0 || slotIdx >= BOARD_SIZE || p.board[slotIdx] !== null) return false;
+    if (p.barricades && p.barricades[slotIdx] > 0) return false;
     const handIdx = p.hand.findIndex(c => c.uid === cardUid);
     if (handIdx === -1) return false;
     const card = p.hand[handIdx];
-    if (card.type !== 'GENERAL' || getTotalFood(p, 'GENERAL') < card.cost) return false;
+    const effCost = getEffectiveCardCost(G, pIdx, card, slotIdx);
+    if (card.type !== 'GENERAL' || getTotalFood(p, 'GENERAL') < effCost) return false;
 
     G.firstGeneralPlayed = true;
+    p.cardsPlayedThisTurn = (p.cardsPlayedThisTurn || 0) + 1;
 
-    spendFood(p, card.cost, 'GENERAL');
+    spendFood(p, effCost, 'GENERAL');
     p.hand.splice(handIdx, 1);
     const unit = createUnitFromCard(card, pIdx, slotIdx, G.turnNumber);
     p.board[slotIdx] = unit;
@@ -3124,13 +3513,16 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     playSound(G, 'playDeploy');
 
     if (Array.isArray(p.playedHistory)) {
-      p.playedHistory.push({ id: card.id, name: card.name, faction: card.faction, type: 'GENERAL', cost: card.cost, icon: card.icon, round: Math.max(1, Math.ceil(G.turnNumber / 2)), turn: G.turnNumber });
+      p.playedHistory.push({ id: card.id, name: card.name, faction: card.faction, type: 'GENERAL', cost: effCost, icon: card.icon, round: Math.max(1, Math.ceil(G.turnNumber / 2)), turn: G.turnNumber });
     }
     pushAnim(G, { kind: 'deploy', owner: pIdx, slot: slotIdx });
     if (global.Sanguo && global.Sanguo.Stats) global.Sanguo.Stats.recordUnitDeploy(G, pIdx, unit);
-    addLog(G, `${p.name} 消耗 ${card.cost} 糧草，將【${unit.name}】部署於 ${SLOT_NAMES[slotIdx]}（${unit.isPrep ? '整備中' : '突襲就緒'}）。`);
+    addLog(G, `${p.name} 消耗 ${effCost} 糧草，將【${unit.name}】部署於 ${SLOT_NAMES[slotIdx]}（${unit.isPrep ? '整備中' : '突襲就緒'}）。`);
     triggerOnPlay(G, pIdx, slotIdx, unit);
-    triggerCampaignForgeOnPlay(G, pIdx, card);
+    triggerCampaignForgeOnPlay(G, pIdx, card, slotIdx);
+    if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+      global.Sanguo.ExpeditionStages.runStageHook(G, 'onUnitDeploy', { pIdx, slotIdx, unit, card });
+    }
     if (G.mode === 'CAMPAIGN' && G.campaignCache) {
       const cc = G.campaignCache;
       if (pIdx === 0) {
@@ -3168,6 +3560,9 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     checkBaierLiubeiBond(G, pIdx);
     checkTaoyuanTrio(G, pIdx);
     triggerJianyingOnCardPlay(G, pIdx);
+    if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+      global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
+    }
     return true;
   }
 
@@ -3194,11 +3589,19 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     } else if (card.target === 'ally_general') {
       const au = targetSlot !== null ? p.board[targetSlot] : null;
       if (!au || (unitHasShroud(au))) return false;
+    } else if (card.target === 'ally_slot') {
+      if (targetSlot === null || targetSlot < 0 || targetSlot >= BOARD_SIZE) return false;
     }
+    if (card.requireCenterAlly && !p.board[2]) return false;
+    if (card.id === 'exp_token_torch' && p._torchUsedThisMatch) return false;
 
     spendFood(p, effCost, 'TACTIC');
     const wasFirstTactic = !p.tacticPlayedThisTurn;
     p.tacticPlayedThisTurn = true;
+    p.cardsPlayedThisTurn = (p.cardsPlayedThisTurn || 0) + 1;
+    if (card.subType !== 'CURSE' && !card.exhaustOnPlay) {
+      p.nonCurseTacticsPlayed = (p.nonCurseTacticsPlayed || 0) + 1;
+    }
     p.hand.splice(handIdx, 1);
     G.actedThisTurn = true;
     playSound(G, 'playTactic');
@@ -3615,15 +4018,177 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
         }
         drawCard(G, pIdx, '萬箭齊發');
         break;
+      case 'exp_chengxiang_seal': {
+        const centerU = p.board[2];
+        if (centerU) {
+          buffUnitStats(G, pIdx, 2, 2, 2, '【丞相帥印】');
+          const centerMods = Array.isArray(centerU.mods) ? centerU.mods.slice() : [];
+          for (const adjSlot of [1, 3]) {
+            const adjU = p.board[adjSlot];
+            if (!adjU) continue;
+            for (const mId of centerMods) {
+              if (!Array.isArray(adjU.mods)) adjU.mods = [];
+              if (adjU.mods.includes(mId) || adjU.mods.length >= 2) continue;
+              if (mId === 'sharp') adjU.atk += 2;
+              else if (mId === 'ironclad') {
+                adjU.maxHp += 2;
+                adjU.hp += 2;
+                adjU.baseArmor += 1;
+                adjU.armor += 1;
+                if (!adjU.keywords.includes('ARMOR')) adjU.keywords.push('ARMOR');
+              }
+              adjU.mods.push(mId);
+              adjU.campaignMod = adjU.mods[0];
+              adjU.campaignModLabel = adjU.mods.map(m => (FORGE_MOD_TEXT_MAP[m] ? FORGE_MOD_TEXT_MAP[m].label : m)).join('・');
+            }
+            pushVfx(G, `unit-${pIdx}-${adjSlot}`, '🔱承接帥印詞綴', 'text-amber-300');
+          }
+          addLog(G, `🔱【丞相帥印】3 號位【${centerU.name}】獲 +2/+2，並將詞綴複製給 2、4 號位友軍！`);
+        }
+        break;
+      }
+      case 'exp_muniu_mk2': {
+        drawCard(G, pIdx, '木牛流馬·改');
+        drawCard(G, pIdx, '木牛流馬·改');
+        if (p.board[0] && p.board[4]) {
+          p.tempFood += 3;
+          p.handCostDiscountThisTurn = (p.handCostDiscountThisTurn || 0) + 1;
+          pushVfx(G, `hero-${pIdx}`, '+3糧 手牌-1費', 'text-amber-300');
+          addLog(G, `🐂【木牛流馬·改】兩翼齊備！額外獲得 +3 糧草，且本回合手牌費用 -1！`);
+        }
+        break;
+      }
+      case 'exp_bazhen_scroll': {
+        const movableSlots = [];
+        const movableUnits = [];
+        for (let s = 0; s < BOARD_SIZE; s++) {
+          const eu = enemy.board[s];
+          if (eu && eu.immuneMove) continue;
+          movableSlots.push(s);
+          movableUnits.push(eu ? { unit: eu, origSlot: s } : null);
+        }
+        const enemyUnitCount = movableUnits.filter(Boolean).length;
+        if (enemyUnitCount > 0) {
+          let shuffled = shuffle(movableUnits, G);
+          if (movableSlots.length >= 2 && enemyUnitCount >= 1) {
+            let tries = 0;
+            while (tries < 6 && shuffled.every((item, i) => (!item && !movableUnits[i]) || (item && item.origSlot === movableSlots[i]))) {
+              shuffled = shuffle(movableUnits, G);
+              tries += 1;
+            }
+          }
+          for (let i = 0; i < movableSlots.length; i++) {
+            const destSlot = movableSlots[i];
+            const entry = shuffled[i];
+            enemy.board[destSlot] = entry ? entry.unit : null;
+            if (entry && entry.unit) {
+              entry.unit.slot = destSlot;
+              if (entry.origSlot !== destSlot) {
+                dealDamageToUnit(G, enemyIdx, destSlot, 3, '【八陣圖殘卷】');
+                if (enemy.board[destSlot] && enemy.board[destSlot].hp > 0) {
+                  enemy.board[destSlot].frozenNextTurn = true;
+                  pushVfx(G, `unit-${enemyIdx}-${destSlot}`, '🌀陣亂-3 禁攻', 'text-sky-300');
+                }
+              }
+            }
+          }
+          addLog(G, `🌀【八陣圖殘卷】打亂敵陣！位置變動之敵軍受 3 傷且下回合無法攻擊！`);
+        }
+        break;
+      }
+      case 'exp_seven_star_lamp': {
+        if (targetSlot !== null && targetSlot >= 0 && targetSlot < BOARD_SIZE) {
+          p.sevenStarSlots[targetSlot] = true;
+          pushVfx(G, `unit-${pIdx}-${targetSlot}`, '🕯️七星續命燈', 'text-sky-300');
+          addLog(G, `🕯️【七星續命燈】已標記己方 ${SLOT_NAMES[targetSlot]}，守護下一次友軍陣亡滿血復活！`);
+        }
+        break;
+      }
+      case 'exp_east_wind_fire': {
+        let emptyCount = 0;
+        for (let s = 0; s < BOARD_SIZE; s++) {
+          if (!p.board[s]) emptyCount += 1;
+        }
+        const dmg = 3 + emptyCount;
+        for (let s = 0; s < BOARD_SIZE; s++) {
+          if (enemy.board[s]) {
+            dealDamageToUnit(G, enemyIdx, s, dmg, '【借東風·天火】');
+            pushAnim(G, { kind: 'fx', fxType: 'burn', owner: enemyIdx, slot: s });
+          }
+        }
+        addLog(G, `🔥【借東風·天火】己方共有 ${emptyCount} 個空格，對敵方全體造成 ${dmg} 點火傷！`);
+        break;
+      }
+      case 'exp_qinglong_halberd': {
+        const au = p.board[targetSlot];
+        if (au) {
+          buffUnitStats(G, pIdx, targetSlot, 4, 2, '【青龍破軍偃月】');
+          au.qinglongEquipped = true;
+          pushVfx(G, `unit-${pIdx}-${targetSlot}`, '🌙青龍偃月 +4/+2', 'text-emerald-300');
+          addLog(G, `🌙【青龍破軍偃月】裝備於【${au.name}】，獲得 +4/+2、相鄰濺射與破陣直擊！`);
+        }
+        break;
+      }
+      case 'exp_curse_morale':
+      case 'exp_curse_supply':
+      case 'exp_curse_spy':
+      case 'exp_curse_plague':
+        pushVfx(G, `hero-${pIdx}`, `✨解除【${card.name}】`, 'text-emerald-300');
+        addLog(G, `✨ ${p.name} 支付軍資整肅軍紀，將詛咒【${card.name}】從本場移除消耗！`);
+        break;
+      case 'exp_token_torch': {
+        p._torchUsedThisMatch = true;
+        const candidates = p.graveyard.filter(c => c && c.type === 'GENERAL' && !c.isTreasure && !(CARD_DB[c.id] && CARD_DB[c.id].isTreasure));
+        if (candidates.length > 0 && pIdx === 0 && !G.silent) {
+          G.pendingPrompt = {
+            kind: 'CHOICE',
+            owner: pIdx,
+            sourceName: '薪火相傳',
+            sourceIcon: '🏮',
+            skillName: '薪火相傳',
+            desc: '選擇 1 張墓地中的非寶物武將，以費用 +1 的狀態洗回牌庫並抽 1 張牌：',
+            options: candidates.slice(-6).map(c => ({
+              id: `torch_g_${c.uid}`,
+              label: `【${c.name}】(${c.cost + 1}糧 ${c.baseAtk}/${c.baseHp})`,
+              desc: `原費用 ${c.cost} → 洗回後 ${c.cost + 1} 糧草`
+            })),
+            context: { type: 'TORCH_PICK', sourceSlot: null }
+          };
+        } else if (candidates.length > 0) {
+          const picked = candidates[candidates.length - 1];
+          const idx = p.graveyard.findIndex(c => c.uid === picked.uid);
+          if (idx !== -1) p.graveyard.splice(idx, 1);
+          const revived = createCardInstance({
+            instanceId: picked.instanceId,
+            cardId: picked.id,
+            atkBonus: picked.atkBonus || 0,
+            hpBonus: picked.hpBonus || 0,
+            costDelta: (picked.costDelta || 0) + 1,
+            mods: picked.mods || [],
+            baizhanKills: picked.baizhanKills || 0
+          });
+          if (revived) shuffleIntoDeck(p, revived, G);
+          drawCard(G, pIdx, '薪火相傳');
+        } else {
+          drawCard(G, pIdx, '薪火相傳');
+          addLog(G, `🏮【薪火相傳】墓地尚無可回收的非寶物武將，直接抽 1 張牌！`);
+        }
+        break;
+      }
     }
 
     } finally { G._resolvingTactic = false; }
-    pushToDiscardPile(G, pIdx, card, 'TACTIC', '計策施放');
+    if (!card.exhaustOnPlay && card.subType !== 'CURSE') {
+      pushToDiscardPile(G, pIdx, card, 'TACTIC', '計策施放');
+    }
     triggerCaocaoWeiwu(G, pIdx);
     triggerSimayiFanshi(G, pIdx);
     triggerJianyingOnCardPlay(G, pIdx);
     cleanupDeadUnits(G);
     checkVictory(G);
+    if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+      global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
+    }
     return true;
   }
 
@@ -3660,6 +4225,16 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       if (attacker.id === 'shu_weiyan' && !isUnitSilenced(attacker) && attacker.ziwuHeroBonusThisTurn) {
         dmg += 1;
         ziwuSelfDmg = true;
+      }
+      if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+        dmg = global.Sanguo.ExpeditionStages.modifyCombatDamage(G, {
+          dmg,
+          targetType: 'HERO',
+          targetOwner: enemyIdx,
+          targetSlot: null,
+          attackerOwner: pIdx,
+          attackerSlot
+        });
       }
       dealDamageToHero(G, enemyIdx, dmg, `【${attacker.name}】直擊`);
       if (ziwuSelfDmg && attacker.hp > 0) {
@@ -3800,9 +4375,9 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
         return true;
       }
 
-      const atkRes = dealDamageToUnit(G, enemyIdx, targetSlot, atkDmg, `【${attacker.name}】攻擊`, { isNormalAttack: true, ignoreArmor: hasPierce });
+      const atkRes = dealDamageToUnit(G, enemyIdx, targetSlot, atkDmg, `【${attacker.name}】攻擊`, { isNormalAttack: true, ignoreArmor: hasPierce, attackerOwner: pIdx, attackerSlot });
       const defRes = effectiveDefDmg > 0
-        ? dealDamageToUnit(G, pIdx, attackerSlot, effectiveDefDmg, `【${defender.name}】反擊`, { isNormalAttack: true })
+        ? dealDamageToUnit(G, pIdx, attackerSlot, effectiveDefDmg, `【${defender.name}】反擊`, { isNormalAttack: true, attackerOwner: enemyIdx, attackerSlot: targetSlot })
         : { actualHpLoss: 0, killed: false, totalDmg: 0 };
       if (G.mode === 'CAMPAIGN' && G.campaignCache && pIdx === 0 && G.campaignCache.onKillBuff > 0 && atkRes.killed && attacker.hp > 0 && !attacker._wushuangUsedThisTurn) {
         attacker._wushuangUsedThisTurn = true;
@@ -3818,6 +4393,22 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
         if (overflow > 0) {
           pushSkillAnim(G, pIdx, attacker, '神威', `溢出傷害貫穿敵方國力 ${overflow} 點！`, 'slash');
           dealDamageToHero(G, enemyIdx, overflow, '【馬超·神威】');
+        }
+      }
+
+      // 《青龍破軍偃月》裝備：對目標左右相鄰格位造成等量濺射傷害；擊殺正對面敵軍溢出傷直擊敵主將
+      if (attacker.qinglongEquipped) {
+        for (const adj of [targetSlot - 1, targetSlot + 1]) {
+          if (adj >= 0 && adj < BOARD_SIZE && enemy.board[adj]) {
+            dealDamageToUnit(G, enemyIdx, adj, atkDmg, '【青龍破軍偃月·濺射】', { isNormalAttack: false, sourceOwner: pIdx, sourceUnit: attacker });
+          }
+        }
+        if (targetSlot === attackerSlot && atkRes.killed) {
+          const overflow = Math.max(0, atkRes.totalDmg - defHpBeforeMaChao);
+          if (overflow > 0) {
+            pushVfx(G, `hero-${enemyIdx}`, `🌙溢出直擊 -${overflow}`, 'text-rose-400');
+            dealDamageToHero(G, enemyIdx, overflow, '【青龍破軍偃月】');
+          }
         }
       }
 
@@ -3869,6 +4460,20 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
 
       cleanupDeadUnits(G);
       if (atkRes.killed) {
+        p.killsThisTurn = (p.killsThisTurn || 0) + 1;
+        p.unitsKilledTotal = (p.unitsKilledTotal || 0) + 1;
+        const baizhanSealed = (p.zhonghuiSealedSlot === attackerSlot && Array.isArray(attacker.mods) && attacker.mods[0] === 'baizhan');
+        if (Array.isArray(attacker.mods) && attacker.mods.includes('baizhan') && !baizhanSealed) {
+          attacker.baizhanKills = (attacker.baizhanKills || 0) + 1;
+          if (attacker.hp > 0) {
+            attacker.atk += 1;
+            pushVfx(G, `unit-${pIdx}-${attackerSlot}`, '⚔️百戰+1攻', 'text-amber-300');
+          }
+          if (attacker.instanceId) {
+            G.baizhanDelta[attacker.instanceId] = (G.baizhanDelta[attacker.instanceId] || 0) + 1;
+          }
+          addLog(G, `⚔️ 詞條【百戰】觸發：【${attacker.name}】親手擊殺敵將，永久攻擊 +1 並帶到下一關！`);
+        }
         const shensuIdx = attacker.effects.findIndex(e => e.type === 'shensu_kill_draw');
         if (shensuIdx !== -1) {
           attacker.effects.splice(shensuIdx, 1);
@@ -3877,9 +4482,16 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
         }
         triggerKillBonus(G, attacker, pIdx);
       }
-      if (defRes.killed) triggerKillBonus(G, defender, enemyIdx);
+      if (defRes.killed) {
+        enemy.killsThisTurn = (enemy.killsThisTurn || 0) + 1;
+        enemy.unitsKilledTotal = (enemy.unitsKilledTotal || 0) + 1;
+        triggerKillBonus(G, defender, enemyIdx);
+      }
       cleanupDeadUnits(G);
       checkVictory(G);
+      if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
+        global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
+      }
       return true;
     }
     return false;
@@ -3959,6 +4571,20 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       const pofuDmg = p.pofuEndTurnDamage;
       p.pofuEndTurnDamage = 0;
       dealDamageToHero(G, pIdx, pofuDmg, '【破釜沈舟反噬】', { selfDamage: true });
+    }
+    if (pIdx === 0 && (p.board[0] || p.board[4])) {
+      p.flankOccupiedTurns = (p.flankOccupiedTurns || 0) + 1;
+    }
+    if (Array.isArray(p.barricades)) {
+      for (let s = 0; s < BOARD_SIZE; s++) {
+        if (p.barricades[s] > 0) p.barricades[s] -= 1;
+      }
+    }
+    if (G.mode === 'CAMPAIGN' && G.campaign) {
+      triggerCurseInHandAtEndTurn(G, pIdx);
+      if (global.Sanguo && global.Sanguo.ExpeditionStages) {
+        global.Sanguo.ExpeditionStages.runStageHook(G, 'onTurnEnd', { pIdx });
+      }
     }
     if (p.tempFood > 0) {
       addLog(G, `【結束階段】清除 ${p.name} 未使用的 ${p.tempFood} 點臨時糧草。`);
@@ -4382,8 +5008,14 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     canUnitAttack,
     canUseActiveSkill,
     createGameState,
+    createCardInstance,
+    createUnitFromCard,
+    getEffectiveCardCost,
     getTotalFood,
     drawCard,
+    addCardToHand,
+    shuffleIntoDeck,
+    nextRand,
     performMulligan,
     startTurn,
     getValidAttackTargets,
@@ -4395,6 +5027,19 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     resolvePendingPrompt,
     executeAttack,
     endTurn,
+    EngineHooks: {
+      applyEffect,
+      dealDamageToUnit,
+      dealDamageToHero,
+      healUnit,
+      healHero,
+      buffUnitStats,
+      cleanupDeadUnits,
+      addLog,
+      pushVfx,
+      pushAnim,
+      pushSkillAnim
+    },
     DevActions: Object.freeze({
       addCardToHand: devAddCardToHand,
       setFood: devSetFood,

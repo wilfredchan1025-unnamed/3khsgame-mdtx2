@@ -1480,6 +1480,40 @@ body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
   }
 }
 
+/* ===== 四階稀有度與詛咒水墨木刻框線 ===== */
+.rarity-N { border-color: rgba(120, 113, 102, 0.6) !important; box-shadow: inset 0 0 0 1px rgba(45, 42, 38, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25); }
+.rarity-R { border-color: rgba(74, 148, 134, 0.78) !important; box-shadow: inset 0 0 0 1px rgba(74, 148, 134, 0.3), 0 3px 8px rgba(0, 0, 0, 0.28); }
+.rarity-SR { border-color: rgba(88, 118, 186, 0.88) !important; box-shadow: inset 0 0 0 1px rgba(212, 175, 92, 0.55), 0 4px 10px rgba(0, 0, 0, 0.34); }
+.rarity-SSR { border-color: rgba(196, 68, 52, 0.94) !important; box-shadow: inset 0 0 0 1px rgba(218, 176, 86, 0.75), 0 6px 14px rgba(0, 0, 0, 0.42); }
+.rarity-CURSE { border-color: rgba(126, 64, 152, 0.85) !important; background-image: repeating-linear-gradient(135deg, rgba(88, 28, 135, 0.14) 0px, rgba(88, 28, 135, 0.14) 6px, rgba(20, 12, 26, 0.18) 6px, rgba(20, 12, 26, 0.18) 12px); box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.35), 0 3px 8px rgba(0, 0, 0, 0.35); }
+.rarity-TOKEN { border-style: dashed !important; border-color: rgba(168, 154, 128, 0.6) !important; }
+
+.rarity-badge { display: inline-flex; align-items: center; justify-content: center; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1.25; border: 1px solid transparent; }
+.rarity-badge-N { background: rgba(68, 64, 60, 0.38); color: #d6d3d1; border-color: rgba(120, 113, 108, 0.45); }
+.rarity-badge-R { background: rgba(20, 83, 74, 0.42); color: #7ee2cf; border-color: rgba(74, 148, 134, 0.55); }
+.rarity-badge-SR { background: rgba(30, 58, 138, 0.45); color: #e2c16b; border-color: rgba(212, 175, 92, 0.55); }
+.rarity-badge-SSR { background: rgba(153, 27, 27, 0.55); color: #fde68a; border-color: rgba(218, 176, 86, 0.78); }
+.rarity-badge-CURSE { background: rgba(88, 28, 135, 0.52); color: #e9d5ff; border-color: rgba(168, 85, 247, 0.6); }
+.rarity-badge-TOKEN { background: rgba(120, 113, 108, 0.35); color: #e7e5e4; border-color: rgba(168, 162, 158, 0.45); }
+
+/* ===== 戰場 5 格陣地／路障／箭雨／七星燈徽章 ===== */
+.slot-status-strip { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 3px; min-height: 16px; }
+.slot-pill { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 600; line-height: 1.2; border: 1px solid rgba(210, 169, 82, 0.35); background: rgba(28, 25, 23, 0.85); color: #e7dec9; }
+.slot-pill-overload { border-color: rgba(245, 158, 11, 0.9); background: rgba(120, 53, 15, 0.78); color: #fde68a; box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.35); }
+.slot-pill-barricade { border-color: rgba(239, 68, 68, 0.7); background: rgba(127, 29, 29, 0.72); color: #fecaca; }
+.slot-pill-arrow { border-color: rgba(249, 115, 22, 0.85); background: rgba(154, 52, 18, 0.75); color: #fed7aa; }
+.slot-pill-lamp { border-color: rgba(56, 189, 248, 0.78); background: rgba(12, 74, 110, 0.72); color: #bae6fd; }
+.slot-pill-sealed { border-color: rgba(168, 85, 247, 0.78); background: rgba(88, 28, 135, 0.72); color: #e9d5ff; }
+.slot-barricade-blocked { opacity: 0.72; border-color: rgba(220, 38, 38, 0.6) !important; background-image: repeating-linear-gradient(-45deg, rgba(127, 29, 29, 0.25) 0, rgba(127, 29, 29, 0.25) 6px, transparent 6px, transparent 12px); cursor: not-allowed; }
+.slot-target-lamp { border-color: rgba(56, 189, 248, 0.9) !important; outline: 2px solid rgba(56, 189, 248, 0.55); outline-offset: -2px; cursor: pointer; }
+
+/* ===== 雙軌敵方意圖預告與手機端可展開 Tooltip ===== */
+.intent-banner { position: relative; border: 1px solid rgba(210, 169, 82, 0.42); background: rgba(26, 22, 19, 0.84); border-radius: 8px; padding: 6px 10px; }
+.intent-banner.is-lethal { border-color: rgba(220, 38, 38, 0.75); background: rgba(69, 10, 10, 0.45); }
+.intent-banner.is-warn { border-color: rgba(245, 158, 11, 0.65); background: rgba(69, 26, 3, 0.35); }
+.intent-tooltip-panel { margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: rgba(15, 14, 12, 0.92); border: 1px solid rgba(210, 169, 82, 0.32); font-size: 11px; color: #e7e5e4; line-height: 1.45; }
+.unit-intent-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 600; background: rgba(127, 29, 29, 0.75); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.55); margin-bottom: 2px; max-width: 100%; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

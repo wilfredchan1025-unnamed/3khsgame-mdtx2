@@ -216,10 +216,11 @@
 
   function pickCandidateSlotsForGeneral(G, pIdx, card) {
     const board = G.players[pIdx].board;
+    const barricades = G.players[pIdx].barricades || [];
     const isGuard = (card.keywords || []).includes('GUARD');
     const empty = [];
     for (let s = 0; s < BOARD_SIZE; s++) {
-      if (board[s] === null) empty.push(s);
+      if (board[s] === null && !(barricades[s] > 0)) empty.push(s);
     }
     if (empty.length <= 2) return empty;
 

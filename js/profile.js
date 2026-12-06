@@ -157,9 +157,11 @@
     { id: 'luanwu_empty', category: '極限操作', name: '毒士亂武', desc: '使用賈詡【亂武】命中 0 手牌對手觸發全場 2 傷', target: 1, rewardType: 'title', rewardId: '幕後毒士', rewardLabel: '稱號【幕後毒士】', getVal: p => p.achievements.luanwu_empty ? 1 : 0 },
     { id: 'taoyuan_trio', category: '極限操作', name: '桃園結義', desc: '同一場對局中劉備、關羽、張飛同時立於我方戰場', target: 1, rewardType: 'title', rewardId: '桃園同心', rewardLabel: '稱號【桃園同心】', getVal: p => p.achievements.taoyuan_trio ? 1 : 0 },
 
-    // 北伐制霸 (4)
+    // 北伐制霸 (6)
     { id: 'campaign_normal', category: '北伐制霸', name: '初戰告捷', desc: '首次通關「討伐模式（5 關）」（v4.0 開放）', target: 1, rewardType: 'cardBack', rewardId: 'campaign_dragon', rewardLabel: '卡背【北伐・金箔龍印】', getVal: p => Math.min(1, p.campaignClears.normal || 0) },
     { id: 'campaign_hard', category: '北伐制霸', name: '克復中原', desc: '首次通關「北伐模式（7 關）」（v4.0 開放）', target: 1, rewardType: 'frame', rewardId: 'dark_iron', rewardLabel: '邊框【玄鐵霸業框】', getVal: p => Math.min(1, p.campaignClears.hard || 0) },
+    { id: 'expedition_title_restore', category: '北伐制霸', name: '興復漢室・北伐', desc: '通關「北伐模式（7 關主線）」或「第 10 關終章」', target: 1, rewardType: 'title', rewardId: '克復中原', rewardLabel: '稱號【克復中原】', getVal: p => Math.min(1, p.campaignClears.hard || 0) },
+    { id: 'expedition_clear_10', category: '北伐制霸', name: '星落不滅・逆天改命', desc: '通關「北伐模式第 8～10 關加時終章」', target: 1, rewardType: 'title', rewardId: '武侯再世', rewardLabel: '稱號【武侯再世】＋傳說起始印璽', getVal: p => Math.min(1, p.campaignClears.overtime10 || 0) },
     { id: 'campaign_all_4', category: '北伐制霸', name: '四路北伐', desc: '以四大勢力各通關至少 1 次討伐或北伐（v4.0 開放）', target: 4, rewardType: 'cardBack', rewardId: 'mountain_river', rewardLabel: '卡背【山河墨韻】', getVal: p => (p.campaignClears.factionsCleared || []).length },
     { id: 'campaign_4_relics', category: '北伐制霸', name: '運籌帷幄', desc: '單次爬塔持有 4 個軍師秘策並通關（v4.0 開放）', target: 1, rewardType: 'title', rewardId: '臥龍鳳雛', rewardLabel: '稱號【臥龍鳳雛】', getVal: p => p.achievements.campaign_4_relics ? 1 : 0 },
 
@@ -171,7 +173,8 @@
     return {
       schemaVersion: 3,
       factionWins: { SHU: 0, WEI: 0, WU: 0, QUN: 0 },
-      campaignClears: { normal: 0, hard: 0, factionsCleared: [], rewardedRunIds: [] },
+      campaignClears: { normal: 0, hard: 0, overtime10: 0, factionsCleared: [], rewardedRunIds: [] },
+      expeditionUnlocks: { clearedMain7: false, clearedOvertime10: false, legendaryStarterSeal: false },
       lifetime: {
         totalMatches: 0,
         totalWins: 0,
@@ -263,13 +266,14 @@
     const matches = toSafeNonNegInt(p.lifetime && p.lifetime.totalMatches, 100000);
     const campNormal = toSafeNonNegInt(p.campaignClears && p.campaignClears.normal, 10000);
     const campHard = toSafeNonNegInt(p.campaignClears && p.campaignClears.hard, 10000);
+    const campOver10 = toSafeNonNegInt(p.campaignClears && p.campaignClears.overtime10, 10000);
     const achCount = Math.min(ACHIEVEMENTS.length, Object.keys(p.achievements || {}).length);
     const bonusClaims = toSafeNonNegInt(p.wallet && p.wallet.dailyBonusClaims, 3650);
     const oneTimeBonus = (p.wallet && p.wallet.oneTimeBonusClaimed) ? ONE_TIME_BONUS_COINS : 0;
-    if (matches === 0 && campNormal === 0 && campHard === 0 && achCount === 0 && bonusClaims === 0 && oneTimeBonus === 0) {
+    if (matches === 0 && campNormal === 0 && campHard === 0 && campOver10 === 0 && achCount === 0 && bonusClaims === 0 && oneTimeBonus === 0) {
       return 0;
     }
-    return matches * 125 + campNormal * 170 + campHard * 270 + achCount * 100 + bonusClaims * DAILY_BONUS_COINS + oneTimeBonus + 300;
+    return matches * 125 + campNormal * 170 + campHard * 270 + campOver10 * 950 + achCount * 100 + bonusClaims * DAILY_BONUS_COINS + oneTimeBonus + 300;
   }
 
   function getLegitimateCosmeticSets(p) {
@@ -342,6 +346,7 @@
     const p = Object.assign({}, def, raw);
     p.factionWins = Object.assign({}, def.factionWins, raw.factionWins || {});
     p.campaignClears = Object.assign({}, def.campaignClears, raw.campaignClears || {});
+    p.expeditionUnlocks = Object.assign({}, def.expeditionUnlocks, raw.expeditionUnlocks || {});
     if (!Array.isArray(p.campaignClears.factionsCleared)) p.campaignClears.factionsCleared = [];
     if (!Array.isArray(p.campaignClears.rewardedRunIds)) p.campaignClears.rewardedRunIds = [];
     p.campaignClears.rewardedRunIds = p.campaignClears.rewardedRunIds.slice(-30);
@@ -757,17 +762,26 @@
     }
 
     if (settlement && settlement.totalCoins > 0) {
-      const safeCoins = Math.min(270, toSafeNonNegInt(settlement.totalCoins, 270));
+      const cap = (settlement.overtimeVictory) ? 1200 : 270;
+      const safeCoins = Math.min(cap, toSafeNonNegInt(settlement.totalCoins, cap));
       p.wallet.coins = (p.wallet.coins || 0) + safeCoins;
       p.wallet.totalEarned = (p.wallet.totalEarned || 0) + safeCoins;
     }
-    if (settlement && settlement.victory && run) {
+    if (settlement && (settlement.victory || settlement.clearedMain7) && run) {
       if (run.mode === 'CRUSADE') {
         p.campaignClears.normal = (p.campaignClears.normal || 0) + 1;
         unlockAchievement(p, 'campaign_normal', newlyUnlocked);
       } else {
         p.campaignClears.hard = (p.campaignClears.hard || 0) + 1;
+        p.expeditionUnlocks.clearedMain7 = true;
         unlockAchievement(p, 'campaign_hard', newlyUnlocked);
+        unlockAchievement(p, 'expedition_title_restore', newlyUnlocked);
+        if (settlement.overtimeVictory) {
+          p.campaignClears.overtime10 = (p.campaignClears.overtime10 || 0) + 1;
+          p.expeditionUnlocks.clearedOvertime10 = true;
+          p.expeditionUnlocks.legendaryStarterSeal = true;
+          unlockAchievement(p, 'expedition_clear_10', newlyUnlocked);
+        }
       }
       if (run.faction && !p.campaignClears.factionsCleared.includes(run.faction)) {
         p.campaignClears.factionsCleared.push(run.faction);
@@ -931,6 +945,11 @@
     return { ok: true, coins: p.wallet.coins };
   }
 
+  function hasLegendaryStarterSeal() {
+    const p = getActiveInternal();
+    return Boolean(p && p.expeditionUnlocks && p.expeditionUnlocks.legendaryStarterSeal);
+  }
+
   Sanguo.Profile = Object.freeze({
     CARD_BACKS,
     UNIT_FRAMES,
@@ -953,6 +972,7 @@
     purchaseCosmetic,
     awardMatchCoins,
     recordCampaignCompletion,
+    hasLegendaryStarterSeal,
     applyCosmeticsToDOM,
     exportSaveCode,
     importSaveCode,

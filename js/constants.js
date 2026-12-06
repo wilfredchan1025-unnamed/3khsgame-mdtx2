@@ -51,6 +51,66 @@
   const INITIAL_HP = 30;
   const DECK_SIZE = 30;
   const MAX_COPIES = 2;
+  const EXPEDITION_MIN_DECK_SIZE = 18;
+  const MAX_FORGE_MODS = 2;
+
+  const RARITY_ORDER = ['N', 'R', 'SR', 'SSR', 'CURSE', 'TOKEN'];
+  const RARITY_META = {
+    N: {
+      id: 'N',
+      label: '凡',
+      title: '凡（N）・牌庫骨幹',
+      refineCost: 30,
+      frameClass: 'rarity-N',
+      badgeClass: 'rarity-badge-N',
+      dropWeightsByStage: { 1: 55, 2: 45, 3: 25, 4: 15, 5: 10, 6: 5, 7: 5 }
+    },
+    R: {
+      id: 'R',
+      label: '良',
+      title: '良（R）・戰術元件',
+      refineCost: 45,
+      frameClass: 'rarity-R',
+      badgeClass: 'rarity-badge-R',
+      dropWeightsByStage: { 1: 35, 2: 40, 3: 35, 4: 35, 5: 25, 6: 15, 7: 10 }
+    },
+    SR: {
+      id: 'SR',
+      label: '奇',
+      title: '奇（SR）・流派引擎',
+      refineCost: 60,
+      frameClass: 'rarity-SR',
+      badgeClass: 'rarity-badge-SR',
+      dropWeightsByStage: { 1: 10, 2: 15, 3: 32, 4: 38, 5: 45, 6: 40, 7: 35 }
+    },
+    SSR: {
+      id: 'SSR',
+      label: '絕',
+      title: '絕（SSR）・規則改寫',
+      refineCost: 80,
+      frameClass: 'rarity-SSR',
+      badgeClass: 'rarity-badge-SSR',
+      dropWeightsByStage: { 1: 0, 2: 0, 3: 8, 4: 12, 5: 20, 6: 40, 7: 50 }
+    },
+    CURSE: {
+      id: 'CURSE',
+      label: '詛咒',
+      title: '詛咒（CURSE）・負面干擾',
+      refineCost: 0,
+      frameClass: 'rarity-CURSE',
+      badgeClass: 'rarity-badge-CURSE',
+      dropWeightsByStage: {}
+    },
+    TOKEN: {
+      id: 'TOKEN',
+      label: '衍生',
+      title: '衍生（TOKEN）・臨時支援',
+      refineCost: 0,
+      frameClass: 'rarity-TOKEN',
+      badgeClass: 'rarity-badge-TOKEN',
+      dropWeightsByStage: {}
+    }
+  };
 
   function getHandLimit(hp) {
     if (hp >= 21) return 8;
@@ -189,6 +249,10 @@
     INITIAL_HP,
     DECK_SIZE,
     MAX_COPIES,
+    EXPEDITION_MIN_DECK_SIZE,
+    MAX_FORGE_MODS,
+    RARITY_ORDER,
+    RARITY_META,
     getHandLimit,
     isCountering,
     DISCARD_CATEGORIES,

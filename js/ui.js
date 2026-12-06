@@ -7,13 +7,13 @@
   const {
     FACTIONS, FACTION_LIST, BOARD_SIZE, SLOT_NAMES,
     MAX_FOOD_CAP, MAX_RESERVE_FOOD, MAX_SUB_FACTION_CARDS, SUB_FACTION_MAX_COST,
-    DECK_SIZE, MAX_COPIES, getHandLimit, DISCARD_CATEGORIES, BATTLE_COMMS,
-    CARD_DB, buildBasicDeckForFaction, STARTER_DECKS, RECOMMENDED_DECKS,
+    DECK_SIZE, MAX_COPIES, EXPEDITION_MIN_DECK_SIZE, RARITY_META, getHandLimit, DISCARD_CATEGORIES, BATTLE_COMMS,
+    CARD_DB, getCardsForMode, buildBasicDeckForFaction, STARTER_DECKS, RECOMMENDED_DECKS,
     buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots,
     saveDeckToSlot, deleteDeckSlot, validateDeck, getDeckForFaction,
-    Sound, Stats, VFX, Profile, Tutorial, Campaign, Shop, Api,
+    Sound, Stats, VFX, Profile, Tutorial, Campaign, PostStage, ExpeditionStages, ExpeditionCards, Shop, Api,
     isUnitSilenced, getUnitAtk, getUnitMaxAttacks, unitHasGuard, unitHasSnipe,
-    isProtectedByAdjacentGuard, canUnitAttack, canUseActiveSkill, createGameState,
+    isProtectedByAdjacentGuard, canUnitAttack, canUseActiveSkill, createGameState, getEffectiveCardCost,
     getTotalFood, performMulligan, getValidAttackTargets, getValidTacticTargets,
     canPlayCard, playGeneral, playTactic, activateUnitSkill,
     resolvePendingPrompt, executeAttack, endTurn,
@@ -50,8 +50,22 @@
     none: '點擊施放',
     enemy_general: '指定敵將',
     enemy_adjacent_pair: '指定相鄰敵將',
-    ally_general: '指定友將'
+    ally_general: '指定友將',
+    ally_slot: '指定己方格位'
   };
+
+  function getRarityMeta(cardOrId) {
+    const def = typeof cardOrId === 'string'
+      ? CARD_DB[cardOrId]
+      : (cardOrId && (CARD_DB[cardOrId.cardId || cardOrId.id] || cardOrId));
+    const r = (def && def.rarity) || 'N';
+    return (RARITY_META && RARITY_META[r]) || { id: r, label: '凡', frameClass: 'rarity-N', badgeClass: 'rarity-badge-N', refineCost: 30 };
+  }
+
+  function renderRarityBadge(cardOrId) {
+    const m = getRarityMeta(cardOrId);
+    return `<span class="rarity-badge ${m.badgeClass}" title="${escapeHtml(m.title || m.label)}">${escapeHtml(m.label)}</span>`;
+  }
 
   const SHOP_TABS = [
     { id: 'ALL', label: '全部商品' },
@@ -233,7 +247,18 @@
     campaignSetupMode: 'EXPEDITION',
     campaignSetupFaction: 'SHU',
     campaignSetupPackId: null,
+    campaignSetupStarterSeal: 'relic_yushan',
     campaignRemovingCard: false,
+    campaignCampTab: 'FORTIFY',
+    campaignFortifySlot: 0,
+    campaignRefineTarget: null,
+    campaignImprintFrom: null,
+    campaignImprintMod: null,
+    campaignRoutePick: 'STEADY',
+    campaignDecreePick: null,
+    campaignCouncilChoice: null,
+    campaignEventPickOption: null,
+    intentTooltipOpen: false,
     onlineRole: null,
     onlineRoomCode: '',
     onlineInputCode: '',
@@ -337,21 +362,12 @@
       (Array.isArray(u.effects) && u.effects.some(e => e.type === 'shroud_buff'));
   }
 
-  // Mirror engine.js dynamic tactic cost discounts so hand badges & error toasts match canPlayCard()
   function getEffectiveCardCostUI(G, pIdx, card) {
     if (!card) return 0;
-    let cost = card.cost;
-    if (!G || !G.players || !G.players[pIdx]) return cost;
-    const p = G.players[pIdx];
-    if (card.type === 'TACTIC' && !p.tacticPlayedThisTurn) {
-      const hasMasu = p.board.some(u => u && u.id === 'shu_masu' && !isUnitSilenced(u));
-      if (hasMasu && cost > 1) cost = Math.max(1, cost - 1);
-      if (p.yueyingTacticDiscount) cost = Math.max(0, cost - 1);
-      if (G.mode === 'CAMPAIGN' && G.campaignCache && pIdx === 0 && G.campaignCache.firstTacticDiscount > 0) {
-        cost = Math.max(0, cost - G.campaignCache.firstTacticDiscount);
-      }
+    if (typeof getEffectiveCardCost === 'function' && G && G.players && G.players[pIdx]) {
+      return getEffectiveCardCost(G, pIdx, card, null);
     }
-    return cost;
+    return card.cost;
   }
 
   // Resolve a board click into a legal tactic targetSlot using engine's getValidTacticTargets
@@ -365,6 +381,9 @@
       return valid.slots.includes(clickedSlot) ? clickedSlot : null;
     }
     if (card.target === 'ally_general' && clickedOwner === viewIdx) {
+      return valid.slots.includes(clickedSlot) ? clickedSlot : null;
+    }
+    if (card.target === 'ally_slot' && clickedOwner === viewIdx) {
       return valid.slots.includes(clickedSlot) ? clickedSlot : null;
     }
     if (card.target === 'enemy_adjacent_pair' && clickedOwner !== viewIdx) {
@@ -2224,8 +2243,8 @@
     for (const id of UI.dbCards) counts[id] = (counts[id] || 0) + 1;
     const validation = validateDeck(fid, UI.dbCards, subFid);
 
-    const pool = Object.values(CARD_DB)
-      .filter(c => !c.token && (
+    const pool = (typeof getCardsForMode === 'function' ? getCardsForMode('1v1', false) : Object.values(CARD_DB).filter(c => !c.token))
+      .filter(c => (
         c.faction === fid ||
         c.faction === 'NEU' ||
         (subFid && c.faction === subFid && c.cost <= SUB_FACTION_MAX_COST)
@@ -2565,6 +2584,12 @@
     const activePackId = UI.campaignSetupPackId && packs.some(p => p.id === UI.campaignSetupPackId)
       ? UI.campaignSetupPackId
       : (packs[0] ? packs[0].id : null);
+    const hasStarterSeal = Boolean(Profile && typeof Profile.hasLegendaryStarterSeal === 'function' && Profile.hasLegendaryStarterSeal());
+    const starterSealChoices = [
+      { id: 'relic_yushan', name: '隆中羽扇印', desc: '每回合第 1 張錦囊費用 -1 並抽 1 張牌' },
+      { id: 'relic_hubao', name: '虎豹騎兵符', desc: '≤3 費友軍進場 +1 攻，首攻反擊上限 2' },
+      { id: 'relic_imperial_seal', name: '傳國玉璽（殘印）', desc: '多勢力開局多抽 1 牌；首張 ≥5 費回 2 糧' }
+    ];
 
     return `
       <div class="min-h-screen p-4 sm:p-6 flex justify-center items-start">
@@ -2575,7 +2600,7 @@
                 <h2 class="font-serif-tc text-xl font-bold ui-text-primary">北伐／討伐・出征點將台</h2>
                 <span class="seal-stamp seal-danger">單騎闖關</span>
               </div>
-              <p class="text-xs ui-text-muted mt-0.5">雙岔行軍抉擇・12+6 主題軍包開局・軍印加成與行腳商補給</p>
+              <p class="text-xs ui-text-muted mt-0.5">80/20 專屬卡池・陣地永久營造・7 關曹魏北伐＋第 8～10 關加時終章</p>
             </div>
             <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm">${uiIcon('back', 'ui-ico ui-ico-sm')}<span>返回大廳</span></button>
           </div>
@@ -2589,8 +2614,8 @@
                   <div class="text-xs ui-text-muted mt-1">約 15–20 分鐘・內建 2 次軍令重整容錯・通關加碼 +40 銅錢</div>
                 </button>
                 <button type="button" data-campaign-mode="EXPEDITION" class="ui-pick-card ${UI.campaignSetupMode === 'EXPEDITION' ? 'is-selected' : ''}">
-                  <div class="font-medium text-sm ui-text-primary">北伐模式（7 層・完整）</div>
-                  <div class="text-xs ui-text-muted mt-1">約 25–35 分鐘・內建 1 次軍令重整・直面終極呂布・通關加碼 +80 銅錢</div>
+                  <div class="font-medium text-sm ui-text-primary">北伐模式（7 關主線＋3 關逆天加時）</div>
+                  <div class="text-xs ui-text-muted mt-1">四階稀有度・陣地營造・雙詞綴拓印・意圖預告・加時挑戰司馬昭雙倍積分</div>
                 </button>
               </div>
             </div>
@@ -2604,7 +2629,7 @@
                     <button type="button" data-campaign-faction="${fid}" data-faction-card="${fid}" class="ui-pick-card flex flex-col items-center text-center gap-1.5 ${UI.campaignSetupFaction === fid ? 'is-selected' : ''}">
                       <span class="card-seal card-seal-lg ${f.badgeBg}">${f ? f.name : fid}</span>
                       <div class="font-serif-tc text-sm font-bold ui-text-primary">${f ? f.title : fid}</div>
-                      <div class="text-[11px] ui-text-muted">18 張初始軍容</div>
+                      <div class="text-[11px] ui-text-muted">18 張初始軍容（下限 18）</div>
                     </button>
                   `;
                 }).join('')}
@@ -2623,11 +2648,62 @@
               </div>
             </div>
 
+            ${UI.campaignSetupMode === 'EXPEDITION' && hasStarterSeal ? `
+              <div>
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="text-xs font-medium ui-text-accent">四、傳說級起始天命印璽（第 10 關解鎖）</span>
+                  <span class="seal-stamp seal-accent">武侯再世特權</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  ${starterSealChoices.map(s => `
+                    <button type="button" data-campaign-starter-seal="${s.id}" class="ui-pick-card ${UI.campaignSetupStarterSeal === s.id ? 'is-selected' : ''}">
+                      <div class="font-medium text-sm ui-text-accent">${escapeHtml(s.name)}</div>
+                      <div class="text-xs ui-text-muted mt-1 leading-snug">${escapeHtml(s.desc)}</div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
             <div class="pt-3 border-t ui-divider flex justify-end">
               <button type="button" data-action="campaign-start-run" class="ui-btn ui-btn-lg ui-btn-primary">${uiIcon('flag')}<span>誓師出征</span></button>
             </div>
           </div>
         </div>
+      </div>
+    `;
+  }
+
+  function renderExpeditionCardChip(entry, extraAttrs = '', showRefineCost = false) {
+    const def = CARD_DB[entry.cardId];
+    if (!def) return '';
+    const rMeta = getRarityMeta(def);
+    const modLabels = (entry.mods || []).map(mid => {
+      const m = (Campaign.FORGE_MODS || []).find(x => x.id === mid);
+      return m ? m.label : mid;
+    });
+    const baseAtk = (def.atk || 0) + (entry.atkBonus || 0) + (entry.baizhanKills || 0);
+    const baseHp = (def.hp || 0) + (entry.hpBonus || 0);
+    const effCost = Math.max(def.cost === 0 ? 0 : 1, def.cost + (entry.costDelta || 0) - (entry.mods && entry.mods.includes('lightweight') ? 1 : 0));
+    const refineCost = PostStage ? PostStage.getRarityRefineCost(entry.cardId) : 30;
+    return `
+      <div class="ui-panel p-2.5 space-y-1.5 ${rMeta.frameClass}" ${extraAttrs}>
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            ${renderCardSeal(def)}
+            <span class="font-serif-tc text-sm font-semibold ui-text-primary truncate">${escapeHtml(def.name)}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            ${renderRarityBadge(def)}
+            <span class="seal-stamp seal-accent num">${effCost}糧</span>
+          </div>
+        </div>
+        ${def.type === 'GENERAL' ? `
+          <div class="text-xs ui-text-secondary num">攻 ${baseAtk} / 血 ${baseHp}${def.armor ? ` / 甲 ${def.armor}` : ''}${entry.baizhanKills ? ` <span class="ui-text-accent">(百戰+${entry.baizhanKills})</span>` : ''}</div>
+        ` : `<div class="text-[11px] ui-text-muted">${escapeHtml(def.subType === 'CURSE' ? '負面詛咒卡' : def.subType === 'EQUIPMENT' ? '裝備計策' : '謀略卡')}</div>`}
+        ${modLabels.length > 0 ? `<div class="flex flex-wrap gap-1">${modLabels.map(l => `<span class="seal-stamp seal-danger">${escapeHtml(l)}</span>`).join('')}</div>` : ''}
+        <div class="text-[11px] ui-text-muted leading-snug">${escapeHtml(def.text)}</div>
+        ${showRefineCost && def.type === 'GENERAL' ? `<div class="text-[11px] ui-text-accent num">精煉單次費用：${refineCost} 軍資</div>` : ''}
       </div>
     `;
   }
@@ -2641,6 +2717,8 @@
             ${uiIcon(res.victory ? 'trophy' : 'scroll')}
           </div>
           <h3 class="font-serif-tc text-2xl font-semibold ui-text-primary">${escapeHtml(res.reason)}</h3>
+          ${res.overtimeVictory ? `<div class="flex justify-center gap-2 flex-wrap"><span class="seal-stamp seal-danger">稱號解鎖：克復中原</span><span class="seal-stamp seal-accent">稱號解鎖：武侯再世</span><span class="seal-stamp seal-pos">雙倍積分生效 &times;2</span></div>` : ''}
+          ${res.overtimeDefeatProtection ? `<div class="text-xs ui-text-accent">已啟動加時賽敗北保護：第 7 關通關紀錄與成就完整保留。</div>` : ''}
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
             <div class="ui-panel-soft p-3">
               <div class="text-xs ui-text-muted">通關層數</div>
@@ -2655,13 +2733,442 @@
               <div class="text-lg font-semibold ui-text-pos num mt-1">+${res.clearBonus + res.leftoverBonus}</div>
             </div>
             <div class="ui-panel-soft p-3 border-[var(--accent-border)]">
-              <div class="text-xs ui-text-accent">總計銅錢</div>
+              <div class="text-xs ui-text-accent">總計銅錢${res.multiplier > 1 ? ` (&times;${res.multiplier})` : ''}</div>
               <div class="text-lg font-semibold ui-text-accent num mt-1">${res.totalCoins}</div>
             </div>
           </div>
           <div class="flex justify-center gap-3 pt-2">
             <button type="button" data-action="campaign-abandon" class="ui-btn ui-btn-primary">再啟新征程</button>
             <button type="button" data-action="back-lobby" class="ui-btn">返回大廳</button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (run.phase === 'DECREE_AUDIT') {
+      const dr = run.lastDecreeResult;
+      return `
+        <div class="ui-panel p-5 space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h3 class="font-serif-tc text-xl font-bold ui-text-primary">軍令狀驗收與戰報結算</h3>
+            <span class="seal-stamp ${dr && dr.success ? 'seal-pos' : 'seal-danger'}">${dr && dr.success ? '軍令達成' : '軍令未成'}</span>
+          </div>
+          ${dr ? `
+            <div class="ui-panel-soft p-4 space-y-1.5">
+              <div class="font-medium text-sm ui-text-primary">${escapeHtml(dr.name)}</div>
+              <div class="text-xs ui-text-secondary">${escapeHtml(dr.desc)}</div>
+              <div class="text-xs font-semibold ${dr.success ? 'ui-text-pos' : 'ui-text-neg'} mt-1">結果：${escapeHtml(dr.rewardSummary)}</div>
+            </div>
+          ` : ''}
+          ${(run.lastStageNotices || []).map(n => `<div class="ui-panel-soft p-3 text-xs ui-text-accent">${escapeHtml(n)}</div>`).join('')}
+          <div class="flex justify-end">
+            <button type="button" data-action="exp-proceed-spoils" class="ui-btn ui-btn-primary">前往戰果處置（三選一）</button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (run.phase === 'SPOILS' && run.pendingSpoils) {
+      const spoils = run.pendingSpoils;
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-serif-tc text-lg font-semibold ui-text-primary">戰果處置（三選一）</h3>
+            <span class="ui-chip num">本戰已獲 ${spoils.earnedGold} 軍資</span>
+          </div>
+          ${(run.lastStageNotices || []).map(n => `<div class="ui-panel-soft p-2.5 text-xs ui-text-accent">${escapeHtml(n)}</div>`).join('')}
+          <div class="ui-panel p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="font-serif-tc font-semibold text-base ui-text-primary">① 收編降卒（選 1 張強卡＋塞入《軍心動搖》）</div>
+              <span class="seal-stamp seal-danger">含詛咒風險</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              ${(spoils.recruitCards || []).map((item, idx) => {
+                const c = CARD_DB[item.cardId];
+                const rMeta = getRarityMeta(c);
+                return `
+                  <button type="button" data-exp-recruit="${idx}" class="ui-pick-card ${rMeta.frameClass} space-y-2 text-left">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        ${c ? renderCardSeal(c) : ''}
+                        <span class="font-serif-tc font-semibold text-sm ui-text-primary truncate">${c ? escapeHtml(c.name) : escapeHtml(item.cardId)}</span>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        ${c ? renderRarityBadge(c) : ''}
+                        <span class="seal-stamp seal-accent num">${c ? c.cost : '?'}糧</span>
+                      </div>
+                    </div>
+                    ${item.modLabel ? `<div class="seal-stamp seal-danger">詞綴：${escapeHtml(item.modLabel)}</div><div class="text-[11px] ui-text-accent">${escapeHtml(item.modDesc)}</div>` : ''}
+                    <div class="text-xs ui-text-secondary leading-snug">${c ? escapeHtml(c.text) : ''}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" data-exp-spoils="SWAP" class="ui-pick-card p-4 space-y-1.5 text-left">
+              <div class="flex items-center justify-between">
+                <span class="font-serif-tc font-semibold text-base ui-text-primary">② 整軍換防（1 換 1 汰換）</span>
+                <span class="seal-stamp seal-pos">回血 25%</span>
+              </div>
+              <p class="text-xs ui-text-secondary">回復主將 25% 最大血量，並選 1 張舊卡立刻 3 選 1 同費或高一階新卡補回牌庫。</p>
+            </button>
+            <button type="button" data-exp-spoils="PLUNDER" class="ui-pick-card p-4 space-y-1.5 text-left">
+              <div class="flex items-center justify-between">
+                <span class="font-serif-tc font-semibold text-base ui-text-primary">③ 掠奪輜重</span>
+                <span class="seal-stamp seal-accent">雙倍軍資</span>
+              </div>
+              <p class="text-xs ui-text-secondary">放棄選卡，額外獲得 +${spoils.baseGold} 軍資（合計雙倍），且下場戰鬥初始儲備糧草 +1。</p>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (run.phase === 'SWAP_PICK' && run.pendingSwap) {
+      const swap = run.pendingSwap;
+      return `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif-tc text-lg font-semibold ui-text-primary">整軍換防（1 換 1 汰換・總張數不減）</h3>
+            <button type="button" data-action="exp-cancel-swap" class="ui-btn ui-btn-sm">略過換防</button>
+          </div>
+          ${swap.removedIndex < 0 ? `
+            <div class="text-xs ui-text-secondary">步驟 1：點選牌庫中 1 張非詛咒卡牌進行替換（將立刻生成 3 張同費或高一階新卡補回）：</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+              ${run.deck.map((entry, idx) => {
+                const isCurse = ExpeditionCards && ExpeditionCards.isCurseCard(entry);
+                if (isCurse) return '';
+                return `<button type="button" data-exp-swap-out="${idx}" class="text-left hover:opacity-95">${renderExpeditionCardChip(entry)}</button>`;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="text-xs ui-text-accent">步驟 2：已準備汰換【${escapeHtml(CARD_DB[swap.removedCard.cardId]?.name || swap.removedCard.cardId)}】，請 3 選 1 補入牌庫：</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              ${(swap.candidates || []).map((cand, idx) => `
+                <button type="button" data-exp-swap-in="${idx}" class="text-left">${renderExpeditionCardChip(cand)}</button>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    if (run.phase === 'EVENT' && run.pendingEvent) {
+      const evt = run.pendingEvent;
+      const needPickOpt = evt.options.find(o => o.id === UI.campaignEventPickOption && o.needsGeneralPick);
+      return `
+        <div class="ui-panel p-5 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">${evt.icon || '📜'}</span>
+            <div>
+              <h3 class="font-serif-tc text-xl font-bold ui-text-primary">${escapeHtml(evt.title)}</h3>
+              <div class="text-xs ui-text-muted">軍情奇遇事件</div>
+            </div>
+          </div>
+          <p class="text-sm ui-text-secondary leading-relaxed">${escapeHtml(evt.desc)}</p>
+          ${needPickOpt ? `
+            <div class="space-y-2 border-t ui-divider pt-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium ui-text-accent">請選擇 1 名詞綴未滿（&lt;2）的武將：</span>
+                <button type="button" data-action="exp-event-cancel-pick" class="ui-btn ui-btn-sm">返回選項</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 max-h-[300px] overflow-y-auto">
+                ${run.deck.map((entry, idx) => {
+                  const def = CARD_DB[entry.cardId];
+                  if (!def || def.type !== 'GENERAL' || (entry.mods || []).length >= 2) return '';
+                  return `<button type="button" data-exp-event-pick-idx="${idx}" class="text-left">${renderExpeditionCardChip(entry)}</button>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${evt.options.map(opt => `
+                <button type="button" data-exp-event-opt="${opt.id}" class="ui-pick-card p-3.5 text-left">
+                  <div class="font-medium text-sm ui-text-primary">${escapeHtml(opt.label)}</div>
+                </button>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    if (run.phase === 'CAMP') {
+      const nonCurseCnt = ExpeditionCards ? ExpeditionCards.getNonCurseCount(run.deck) : run.deck.length;
+      const curseEntries = run.deck.map((e, i) => ({ e, i })).filter(x => ExpeditionCards && ExpeditionCards.isCurseCard(x.e));
+      const tab = UI.campaignCampTab || 'FORTIFY';
+      const slotDefs = PostStage ? PostStage.SLOT_BUFF_DEFS : {};
+      const rmCost = Campaign.getRemoveCardCost(run);
+      const rfCost = Campaign.getShopRefreshCost(run);
+      const canRemove = run.shop && !run.shop.removedThisVisit && nonCurseCnt > (PostStage ? PostStage.MIN_DECK_SIZE : 18) && run.gold >= rmCost;
+
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-serif-tc text-lg font-semibold ui-text-primary">北伐整備中心</h3>
+              <div class="text-xs ui-text-muted num mt-0.5">軍資 ${run.gold} ・ 非詛咒牌 ${nonCurseCnt}/下限 ${PostStage ? PostStage.MIN_DECK_SIZE : 18} ・ 詛咒 ${curseEntries.length} 張${run.freeFortifyCharges ? ` ・ 免費築壘 ${run.freeFortifyCharges}` : ''}${run.freeImprintCharges ? ` ・ 免費拓印 ${run.freeImprintCharges}` : ''}${run.freeRefineCharges ? ` ・ 免費精煉 ${run.freeRefineCharges}` : ''}</div>
+            </div>
+            <button type="button" data-action="exp-leave-camp" class="ui-btn ui-btn-sm ui-btn-primary">完成整備・選擇下關路線</button>
+          </div>
+          ${run.lastNotice ? `<div class="ui-panel-soft px-3 py-2 text-xs ui-text-accent">${escapeHtml(run.lastNotice)}</div>` : ''}
+
+          <div class="flex flex-wrap gap-1.5 border-b ui-divider pb-2">
+            <button type="button" data-exp-camp-tab="FORTIFY" class="ui-btn ui-btn-sm ${tab === 'FORTIFY' ? 'ui-btn-active' : ''}">陣地營造</button>
+            <button type="button" data-exp-camp-tab="REFINE" class="ui-btn ui-btn-sm ${tab === 'REFINE' ? 'ui-btn-active' : ''}">兵法精煉＆拓印</button>
+            <button type="button" data-exp-camp-tab="SHOP" class="ui-btn ui-btn-sm ${tab === 'SHOP' ? 'ui-btn-active' : ''}">行腳商隊</button>
+            <button type="button" data-exp-camp-tab="PURIFY" class="ui-btn ui-btn-sm ${tab === 'PURIFY' ? 'ui-btn-active' : ''}">淨化詛咒 (${curseEntries.length})</button>
+          </div>
+
+          ${tab === 'FORTIFY' ? `
+            <div class="space-y-3">
+              <div class="text-xs ui-text-secondary">選擇要營造的戰場格位（1～5 號位永久強化，每格限 1 種）：</div>
+              <div class="grid grid-cols-5 gap-2">
+                ${(run.slotBuffs || [null, null, null, null, null]).map((sb, sIdx) => {
+                  const def = sb ? slotDefs[sb.type] : null;
+                  const isSel = UI.campaignFortifySlot === sIdx;
+                  return `
+                    <button type="button" data-exp-fortify-slot="${sIdx}" class="ui-pick-card p-2 text-center ${isSel ? 'is-selected' : ''}">
+                      <div class="text-[11px] ui-text-muted">${sIdx + 1}號位</div>
+                      <div class="text-sm font-medium ui-text-primary mt-1">${def ? `${def.icon} ${escapeHtml(def.name)}` : '空地'}</div>
+                      ${sb && sb.overloaded ? '<div class="text-[10px] ui-text-accent">超載&times;2</div>' : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${Object.values(slotDefs).map(def => `
+                  <div class="ui-panel p-3 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-medium text-sm ui-text-primary">${def.icon} ${escapeHtml(def.name)}</div>
+                      <div class="text-xs ui-text-muted mt-0.5">${escapeHtml(def.desc)}</div>
+                    </div>
+                    <div class="flex flex-col gap-1 shrink-0">
+                      <button type="button" data-exp-fortify-build="${def.id}" ${run.gold < def.price ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${def.price}軍資</button>
+                      ${run.freeFortifyCharges > 0 ? `<button type="button" data-exp-fortify-free="${def.id}" class="ui-btn ui-btn-sm">免費券</button>` : ''}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${tab === 'REFINE' ? `
+            <div class="space-y-4">
+              <div>
+                <div class="text-xs font-medium ui-text-secondary mb-2">一、兵法精煉（依稀有度 N=30 / R=45 / SR=60 / SSR=80 軍資提升 +1 攻／血）</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
+                  ${run.deck.map(entry => {
+                    const def = CARD_DB[entry.cardId];
+                    if (!def || def.type !== 'GENERAL') return '';
+                    const rCost = PostStage ? PostStage.getRarityRefineCost(entry.cardId) : 30;
+                    const canAfford = run.gold >= rCost || run.freeRefineCharges > 0;
+                    return `
+                      <div class="space-y-1">
+                        ${renderExpeditionCardChip(entry, '', true)}
+                        <div class="flex gap-1">
+                          <button type="button" data-exp-refine="atk:${entry.instanceId}" ${!canAfford ? 'disabled' : ''} class="ui-btn ui-btn-sm flex-1">+1攻 (${run.freeRefineCharges > 0 ? '免費' : rCost})</button>
+                          <button type="button" data-exp-refine="hp:${entry.instanceId}" ${!canAfford ? 'disabled' : ''} class="ui-btn ui-btn-sm flex-1">+1血 (${run.freeRefineCharges > 0 ? '免費' : rCost})</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+              <div class="border-t ui-divider pt-3 space-y-2">
+                <div class="text-xs font-medium ui-text-secondary">二、鍛造詞綴拓印（${run.freeImprintCharges > 0 ? '有免費拓印券' : `${PostStage ? PostStage.IMPRINT_COST : 85} 軍資`}｜A 卡不消失，B 卡上限 2 不重複詞綴）</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${run.deck.filter(e => Array.isArray(e.mods) && e.mods.length > 0).map(e => {
+                    const def = CARD_DB[e.cardId];
+                    return e.mods.map(mid => {
+                      const m = (Campaign.FORGE_MODS || []).find(x => x.id === mid);
+                      const isSel = UI.campaignImprintFrom === e.instanceId && UI.campaignImprintMod === mid;
+                      return `<button type="button" data-exp-imprint-src="${e.instanceId}:${mid}" class="ui-btn ui-btn-sm ${isSel ? 'ui-btn-active' : ''}">${escapeHtml(def ? def.name : e.cardId)}・【${escapeHtml(m ? m.label : mid)}】</button>`;
+                    }).join('');
+                  }).join('') || '<span class="text-xs ui-text-muted">目前牌庫尚無含詞綴卡牌</span>'}
+                </div>
+                ${UI.campaignImprintFrom ? (() => {
+                  const selModDef = (Campaign.FORGE_MODS || []).find(x => x.id === UI.campaignImprintMod);
+                  const dstList = run.deck.filter(e => {
+                    if (e.instanceId === UI.campaignImprintFrom) return false;
+                    if (ExpeditionCards && ExpeditionCards.isCurseCard(e)) return false;
+                    if ((e.mods || []).length >= 2 || (e.mods || []).includes(UI.campaignImprintMod)) return false;
+                    const def = CARD_DB[e.cardId];
+                    if (selModDef && selModDef.generalOnly && (!def || def.type !== 'GENERAL')) return false;
+                    return true;
+                  });
+                  return `
+                    <div class="text-xs ui-text-accent">選擇欲拓印目標卡（B 卡）：</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${dstList.map(e => {
+                        const def = CARD_DB[e.cardId];
+                        return `<button type="button" data-exp-imprint-dst="${e.instanceId}" class="ui-btn ui-btn-sm ui-btn-primary">${escapeHtml(def ? def.name : e.cardId)} (${(e.mods || []).length}/2)</button>`;
+                      }).join('') || '<span class="text-xs ui-text-muted">無符合此詞綴類型的可用目標卡</span>'}
+                    </div>
+                  `;
+                })() : ''}
+              </div>
+            </div>
+          ` : ''}
+
+          ${tab === 'SHOP' && run.shop ? `
+            <div class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                ${[...run.shop.generals, ...run.shop.tactics].map(item => {
+                  const c = CARD_DB[item.cardId];
+                  const rMeta = getRarityMeta(c);
+                  return `
+                    <div class="ui-panel ${rMeta.frameClass} p-3 flex flex-col justify-between gap-2">
+                      <div>
+                        <div class="flex items-center justify-between gap-1">
+                          <span class="font-medium text-sm ui-text-primary truncate">${c ? escapeHtml(c.name) : escapeHtml(item.cardId)}</span>
+                          ${c ? renderRarityBadge(c) : ''}
+                        </div>
+                        <div class="text-[11px] ui-text-muted mt-1">${c ? escapeHtml(c.text) : ''}</div>
+                      </div>
+                      <button type="button" data-shop-buy-card="${item.uid}" ${item.sold || run.gold < item.price ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${item.sold ? '已售罄' : `${item.price} 軍資`}</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${(run.shop.relics || []).map(item => {
+                  const r = Campaign.RELICS.find(x => x.id === item.relicId);
+                  return `
+                    <div class="ui-panel p-2.5 flex items-center justify-between gap-2">
+                      <div><div class="text-sm font-medium ui-text-primary">${r ? escapeHtml(r.name) : ''}</div><div class="text-[11px] ui-text-muted">${r ? escapeHtml(r.desc) : ''}</div></div>
+                      <button type="button" data-shop-buy-relic="${item.relicId}" ${item.sold || run.gold < item.price || run.relics.length >= Campaign.MAX_RELICS ? 'disabled' : ''} class="ui-btn ui-btn-sm shrink-0">${item.sold ? '已購' : `${item.price}`}</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <div class="flex flex-wrap gap-2 pt-2 border-t ui-divider">
+                <button type="button" data-action="campaign-shop-heal" ${run.shop.healedThisVisit || run.hp >= run.maxHp || run.gold < 30 ? 'disabled' : ''} class="ui-btn ui-btn-sm">醫官回血 45% (30)</button>
+                <button type="button" data-action="campaign-shop-refresh" ${run.gold < rfCost ? 'disabled' : ''} class="ui-btn ui-btn-sm">刷新貨架 (${rfCost})</button>
+                <button type="button" data-action="campaign-shop-toggle-remove" ${!canRemove ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-danger">裁撤非詛咒卡 (${rmCost}・下限 18)</button>
+              </div>
+              ${UI.campaignRemovingCard ? `
+                <div class="flex flex-wrap gap-1.5 pt-2">
+                  ${run.deck.map((entry, idx) => {
+                    if (ExpeditionCards && ExpeditionCards.isCurseCard(entry)) return '';
+                    const c = CARD_DB[entry.cardId];
+                    return `<button type="button" data-shop-remove-idx="${idx}" class="ui-btn ui-btn-sm">${c ? `${escapeHtml(c.name)}(${c.cost})` : entry.cardId}</button>`;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          ${tab === 'PURIFY' ? `
+            <div class="space-y-3">
+              <div class="text-xs ui-text-secondary">淨化負面詛咒卡（每張 45 軍資，不受最低編制 18 張下限限制）：</div>
+              ${curseEntries.length === 0 ? `<div class="ui-panel-soft p-4 text-center text-xs ui-text-pos">目前牌庫潔淨無任何詛咒卡！</div>` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${curseEntries.map(({ e, i }) => `
+                    <div class="space-y-1.5">
+                      ${renderExpeditionCardChip(e)}
+                      <button type="button" data-exp-purify-idx="${i}" ${run.gold < (PostStage ? PostStage.PURIFY_COST : 45) ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-danger w-full">花費 45 軍資淨化此詛咒</button>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    if (run.phase === 'ROUTE_SELECT' && run.pendingRoute) {
+      const pr = run.pendingRoute;
+      return `
+        <div class="space-y-4">
+          <h3 class="font-serif-tc text-lg font-semibold ui-text-primary">下關行軍路線二選一與軍令狀接取</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${(pr.routes || []).map(rt => `
+              <button type="button" data-exp-route-pick="${rt.type}" class="ui-pick-card p-4 text-left ${(UI.campaignRoutePick || 'STEADY') === rt.type ? 'is-selected' : ''}">
+                <div class="flex items-center justify-between">
+                  <span class="font-serif-tc font-semibold text-base ui-text-primary">${escapeHtml(rt.title)}</span>
+                  <span class="seal-stamp ${rt.type === 'AMBUSH' ? 'seal-danger' : 'seal-pos'}">${escapeHtml(rt.tag)}</span>
+                </div>
+                <p class="text-xs ui-text-secondary mt-1.5">${escapeHtml(rt.desc)}</p>
+              </button>
+            `).join('')}
+          </div>
+          <div>
+            <div class="text-xs font-medium ui-text-secondary mb-2">選接軍令狀懸賞（可不接或任選 1 項高難度懸賞）：</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              ${(pr.decrees || []).map(d => `
+                <button type="button" data-exp-decree-pick="${d.id}" class="ui-pick-card p-3 text-left ${UI.campaignDecreePick === d.id ? 'is-selected' : ''}">
+                  <div class="font-medium text-sm ui-text-primary">${escapeHtml(d.name)}</div>
+                  <div class="text-xs ui-text-secondary mt-1">${escapeHtml(d.desc)}</div>
+                  <div class="text-[11px] ui-text-accent mt-1">報酬：${escapeHtml(d.rewardText)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" data-action="exp-confirm-route" class="ui-btn ui-btn-lg ui-btn-primary">確認路線・前往備戰</button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (run.phase === 'OVERTIME_CHOICE') {
+      return `
+        <div class="ui-panel p-5 space-y-4">
+          <div class="text-center space-y-1.5">
+            <span class="seal-stamp seal-accent">五丈原・司馬懿已破</span>
+            <h3 class="font-serif-tc text-2xl font-bold ui-text-primary">第 7 關克復！選擇北伐最終走向</h3>
+            <p class="text-xs ui-text-secondary">可選擇立即「凱旋班師」鎖定勝果，或燃點七星燈挑戰《星落不滅・逆天改命》第 8～10 關終章！</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button type="button" data-exp-overtime="false" class="ui-pick-card p-4 text-left space-y-2">
+              <div class="flex items-center justify-between"><span class="font-serif-tc font-bold text-base ui-text-primary">凱旋班師</span><span class="seal-stamp seal-pos">鎖定勝果</span></div>
+              <p class="text-xs ui-text-secondary">立即以第 7 關勝利結算全部銅錢與「克復中原」稱號，無任何失敗風險。</p>
+            </button>
+            <button type="button" data-exp-overtime="true" class="ui-pick-card p-4 text-left space-y-2 border-[var(--accent-border)]">
+              <div class="flex items-center justify-between"><span class="font-serif-tc font-bold text-base ui-text-accent">燃燈續命・直搗洛陽</span><span class="seal-stamp seal-danger">8～10 關加時</span></div>
+              <p class="text-xs ui-text-secondary">僅回復 30% 最大血量並獲 0 費《薪火相傳》保底；勝則獲雙倍積分、「武侯再世」稱號與傳說起始印璽；敗北亦保留第 7 關通關紀錄！</p>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (run.phase === 'OVERTIME_COUNCIL') {
+      const upgradedSlots = (run.slotBuffs || []).map((sb, i) => (sb && !sb.overloaded ? { sb, i } : null)).filter(Boolean);
+      const strengthenedCards = run.deck.filter(e => !(ExpeditionCards && ExpeditionCards.isCurseCard(e)) && ((e.mods || []).length > 0 || (e.atkBonus || 0) > 0 || (e.hpBonus || 0) > 0));
+      const copyPool = strengthenedCards.length > 0 ? strengthenedCards : run.deck.filter(e => !(ExpeditionCards && ExpeditionCards.isCurseCard(e)));
+
+      return `
+        <div class="ui-panel p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif-tc text-xl font-bold ui-text-accent">加時專屬間歇【背水軍議】（三選一）</h3>
+            <span class="seal-stamp seal-danger">孤軍深入・無卡包掉落</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="ui-panel-soft p-3 space-y-2">
+              <div class="font-medium text-sm ui-text-primary">① 【拓印兵法】</div>
+              <div class="text-xs ui-text-secondary">複製牌庫中 1 張已強化核心卡（含詞綴與精煉）加入牌庫。</div>
+              <div class="max-h-[150px] overflow-y-auto space-y-1">
+                ${copyPool.slice(0, 8).map(e => `<button type="button" data-exp-council-copy="${e.instanceId}" class="ui-btn ui-btn-sm w-full text-left">${escapeHtml(CARD_DB[e.cardId]?.name || e.cardId)}</button>`).join('')}
+              </div>
+            </div>
+            <div class="ui-panel-soft p-3 flex flex-col justify-between gap-2">
+              <div>
+                <div class="font-medium text-sm ui-text-primary">② 【焚舟淨化】</div>
+                <div class="text-xs ui-text-secondary mt-1">永久移除最多 2 張詛咒牌並回復 35% 最大血量。</div>
+              </div>
+              <button type="button" data-exp-council="BURN_PURIFY" class="ui-btn ui-btn-sm ui-btn-primary w-full">執行焚舟淨化</button>
+            </div>
+            <div class="ui-panel-soft p-3 space-y-2">
+              <div class="font-medium text-sm ui-text-primary">③ 【陣地超載】</div>
+              <div class="text-xs ui-text-secondary">使 1 個已升級陣地效果永久翻倍，代價是當前與最大血量永久減 15%。</div>
+              <div class="space-y-1">
+                ${upgradedSlots.map(({ sb, i }) => `<button type="button" data-exp-council-slot="${i}" class="ui-btn ui-btn-sm ui-btn-danger w-full">超載 ${i + 1} 號位【${escapeHtml(PostStage?.SLOT_BUFF_DEFS[sb.type]?.name || sb.type)}】</button>`).join('') || '<div class="text-[11px] ui-text-muted">尚無未超載之已升級陣地</div>'}
+              </div>
+            </div>
           </div>
         </div>
       `;
@@ -2806,16 +3313,18 @@
     return `
       <div class="space-y-4">
         ${run.lastNotice ? `<div class="ui-panel-soft px-3 py-2 text-xs ui-text-primary">${escapeHtml(run.lastNotice)}</div>` : ''}
+        ${run.activeDecree ? `<div class="ui-panel-soft px-3 py-2 text-xs ui-text-accent">已接軍令狀：<strong>${escapeHtml(run.activeDecree.name)}</strong>（${escapeHtml(run.activeDecree.desc)}｜報酬：${escapeHtml(run.activeDecree.rewardText)}）</div>` : ''}
         ${nextBoss ? `
           <div class="ui-panel p-4 border-[var(--accent-border)] space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 flex-wrap">
                 <h3 class="font-serif-tc text-xl font-bold ui-text-primary">${escapeHtml(nextBoss.name)}</h3>
-                <span class="seal-stamp seal-accent">第 ${run.stageIdx + 1}/${route.length} 層軍情</span>
+                <span class="seal-stamp seal-accent">第 ${run.stageIdx + 1}/${route.length} 關軍情</span>
+                ${run.routeType === 'AMBUSH' ? '<span class="seal-stamp seal-danger">奇襲險道</span>' : ''}
               </div>
               <div class="text-right text-xs ui-text-secondary space-y-0.5">
                 <div>主題：<span class="ui-text-primary font-medium">${escapeHtml(nextBoss.theme)}</span></div>
-                <div class="num">國力 ${nextBoss.hp + (run.eliteBoostNext ? 4 : 0)} ・ AI ${escapeHtml(nextBoss.aiDifficulty)}</div>
+                <div class="num">國力 ${nextBoss.hp + (run.eliteBoostNext ? 4 : 0) + (run.routeType === 'AMBUSH' ? 3 : 0)} ・ AI ${escapeHtml(nextBoss.aiDifficulty)}</div>
               </div>
             </div>
             <div class="ui-panel-soft p-3 text-xs ui-text-secondary">
@@ -2831,12 +3340,12 @@
           ${route.map((st, idx) => {
             const isCleared = idx < run.stageIdx;
             const isCurrent = idx === run.stageIdx;
-            const status = isCleared ? '已破' : isCurrent ? '當前' : '待戰';
+            const status = isCleared ? '已破' : isCurrent ? '當前' : (st.isOvertime ? '加時' : '待戰');
             const cls = isCleared ? 'is-cleared' : isCurrent ? 'is-current' : 'opacity-75';
             return `
               <div class="campaign-node ${cls}">
                 <div class="text-[11px] ${isCurrent ? 'ui-text-accent font-semibold' : isCleared ? 'ui-text-pos' : 'ui-text-muted'} num flex items-center justify-center gap-1">
-                  ${isCleared ? uiIcon('check', 'w-3 h-3') : ''}<span>第 ${idx + 1} 層・${status}</span>
+                  ${isCleared ? uiIcon('check', 'w-3 h-3') : ''}<span>第 ${idx + 1} 關・${status}</span>
                 </div>
                 <div class="text-xs font-medium ui-text-primary truncate mt-1">${escapeHtml(st.name.split('・').pop())}</div>
               </div>
@@ -2861,12 +3370,23 @@
         }).join('')
       : '<span class="text-xs ui-text-muted">尚未獲得軍印（上限 5 枚）</span>';
 
+    const slotDefs = PostStage ? PostStage.SLOT_BUFF_DEFS : {};
+    const slotBuffStrip = run.mode === 'EXPEDITION' && Array.isArray(run.slotBuffs)
+      ? `<div class="px-5 py-2 border-b ui-divider flex flex-wrap items-center gap-2 text-xs">
+          <span class="ui-text-secondary font-medium">戰場陣地：</span>
+          ${run.slotBuffs.map((sb, i) => {
+            const d = sb && slotDefs[sb.type];
+            return `<span class="slot-pill ${sb && sb.overloaded ? 'slot-pill-overload' : ''}">${i + 1}號:${d ? `${d.icon}${escapeHtml(d.name)}${sb.overloaded ? '×2' : ''}` : '空'}</span>`;
+          }).join('')}
+        </div>`
+      : '';
+
     return `
       <div class="min-h-screen p-4 sm:p-6 flex justify-center items-start">
         <div class="w-full max-w-5xl ui-shell overflow-hidden">
           <div class="px-5 py-4 border-b ui-divider flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="font-serif-tc text-xl font-semibold ui-text-primary">${run.mode === 'CRUSADE' ? '討伐模式（5 層）' : '北伐模式（7 層）'}</h2>
+              <h2 class="font-serif-tc text-xl font-semibold ui-text-primary">${run.mode === 'CRUSADE' ? '討伐模式（5 層）' : (run.isOvertime ? '北伐終章・星落不滅（8～10 關加時）' : '北伐模式（7 關主線 + 3 關加時）')}</h2>
               <div class="flex flex-wrap items-center gap-3 text-xs ui-text-secondary num mt-1">
                 <span>國力 ${run.hp}/${run.maxHp}</span>
                 <span>軍資 ${run.gold}</span>
@@ -2884,6 +3404,7 @@
             <span class="text-xs font-medium ui-text-secondary">已攜帶軍印：</span>
             ${relicHtml}
           </div>
+          ${slotBuffStrip}
 
           <div class="p-5">${renderCampaignRunBody(run, route, nextBoss)}</div>
         </div>
@@ -2969,15 +3490,23 @@
       return `<span class="kw-badge ${cls} num">${escapeHtml(e.label)} ${e.turns || Math.ceil((e.halfTurns || 1) / 2)}t</span>`;
     }).join('');
 
+    const rMeta = getRarityMeta(u);
+    const unitModsHtml = [
+      u.campaignModLabel ? `<span class="kw-badge kw-accent">${escapeHtml(u.campaignModLabel)}</span>` : '',
+      u.baizhanKills ? `<span class="kw-badge kw-offense num">百戰+${u.baizhanKills}</span>` : '',
+      u.qinglongEquipped ? `<span class="kw-badge kw-rush">🌙青龍偃月</span>` : ''
+    ].filter(Boolean).join('');
+
     return `
       <div data-unit-click="${ownerIdx}:${slotIdx}"
-        class="ink-card-unit card-type-general relative w-full h-full min-h-[114px] sm:min-h-[120px] unit-card-frame p-2 sm:p-2.5 flex flex-col justify-between select-none ${stateClasses} ${animClasses}">
+        class="ink-card-unit card-type-general ${rMeta.frameClass} relative w-full h-full min-h-[114px] sm:min-h-[120px] unit-card-frame p-2 sm:p-2.5 flex flex-col justify-between select-none ${stateClasses} ${animClasses}">
         <div class="flex items-start justify-between gap-1">
           <div class="flex items-center gap-1.5 min-w-0">
             ${renderCardSeal(u)}
             <span class="unit-name-text font-serif-tc font-bold text-xs sm:text-sm ui-text-primary truncate">${escapeHtml(u.name)}</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
+            ${renderRarityBadge(u)}
             <button type="button" data-inspect-unit="${ownerIdx}:${slotIdx}" title="查看完整說明" class="unit-info-btn w-5 h-5 rounded flex items-center justify-center bg-[var(--bg-raised)] hover:border-[var(--accent-border)] border border-[var(--border-hairline)] ui-text-muted">${uiIcon('info', 'w-3 h-3')}</button>
             <span class="unit-faction-pill seal-stamp ${f.badgeBg}">${f.name}</span>
           </div>
@@ -2991,6 +3520,7 @@
           ${u.frozenNextTurn ? `<span class="kw-badge kw-guard">緩兵</span>` : ''}
           ${canActive ? `<span class="kw-badge kw-accent">主動</span>` : ''}
           ${u.id === 'wei_simayi' && !silencedNow && !(u.activeUsesTotal > 0) ? `<span class="kw-badge kw-accent num">權謀 ${u.quanmou || 0}/3</span>` : ''}
+          ${unitModsHtml}
           ${u.keywords.map(keywordBadgeHtml).join('')}
           ${effectsHtml}
         </div>
@@ -3010,6 +3540,36 @@
     `;
   }
 
+  function renderSlotStatusStrip(G, ownerIdx, slotIdx, isOpponentSide) {
+    const p = G.players[ownerIdx];
+    const pills = [];
+    const sb = p.slotBuffs && p.slotBuffs[slotIdx];
+    const slotDefs = PostStage ? PostStage.SLOT_BUFF_DEFS : {};
+    if (sb && slotDefs[sb.type]) {
+      const def = slotDefs[sb.type];
+      pills.push(`<span class="slot-pill ${sb.overloaded ? 'slot-pill-overload' : ''}" title="${escapeHtml(sb.overloaded ? def.overloadDesc : def.desc)}">${def.icon}${escapeHtml(def.name)}${sb.overloaded ? '×2' : ''}</span>`);
+    }
+    if (p.barricades && p.barricades[slotIdx] > 0) {
+      pills.push(`<span class="slot-pill slot-pill-barricade" title="下回合無法在此格部署武將">🚧路障</span>`);
+    }
+    if (Array.isArray(p.arrowRainSlots) && p.arrowRainSlots.includes(slotIdx)) {
+      pills.push(`<span class="slot-pill slot-pill-arrow" title="回合結束停留此格受 2 點穿甲傷">🎯箭雨-2</span>`);
+    }
+    if (p.sevenStarSlots && p.sevenStarSlots[slotIdx]) {
+      pills.push(`<span class="slot-pill slot-pill-lamp" title="下一次於此格陣亡時滿血復活並 +2/+2">🕯️續命燈</span>`);
+    }
+    if (p.zhonghuiSealedSlot === slotIdx) {
+      pills.push(`<span class="slot-pill slot-pill-sealed" title="鍾會在場時封印此格首詞綴與陣地效果">🔒鍾會封印</span>`);
+    }
+    if (isOpponentSide && G.enemyIntent && Array.isArray(G.enemyIntent.unitIntents)) {
+      const uiIntent = G.enemyIntent.unitIntents[slotIdx];
+      if (uiIntent) {
+        pills.push(`<span class="unit-intent-tag" title="${escapeHtml(uiIntent.notes || '')}">⚔️${uiIntent.targetType === 'HOLD' ? '禁攻' : (uiIntent.targetType === 'HERO' ? `打主將${uiIntent.expectedDmg}` : `攻${uiIntent.targetSlot + 1}號(${uiIntent.expectedDmg})`)}</span>`);
+      }
+    }
+    return pills.length > 0 ? `<div class="slot-status-strip">${pills.join('')}</div>` : '';
+  }
+
   function renderBoardRow(ownerIdx, isOpponentSide) {
     const G = UI.G;
     const viewIdx = getViewingPlayerIdx();
@@ -3018,12 +3578,14 @@
       ? G.players[viewIdx].hand.find(c => c.uid === UI.selectedHandUid)
       : null;
     const isDeployingGeneral = Boolean(!isOpponentSide && selectedCard && selectedCard.type === 'GENERAL');
+    const isSelectingAllySlot = Boolean(!isOpponentSide && selectedCard && selectedCard.type === 'TACTIC' && selectedCard.target === 'ally_slot');
 
     return `
       <div class="board-row-scroll no-scrollbar w-full">
         <div class="board-grid-5 grid grid-cols-5 gap-2 sm:gap-2.5 w-full">
           ${Array.from({ length: BOARD_SIZE }, (_, slotIdx) => {
-            const u = G.players[ownerIdx].board[slotIdx];
+            const p = G.players[ownerIdx];
+            const u = p.board[slotIdx];
             const slotKey = `unit-${ownerIdx}-${slotIdx}`;
             const vfx = G.vfxEvents.filter(v => v.targetKey === slotKey);
             const vfxHtml = vfx.map(v => `<div class="float-dmg text-sm sm:text-base ${v.colorClass}">${escapeHtml(v.text)}</div>`).join('');
@@ -3034,19 +3596,27 @@
                 <span class="text-[11px] font-medium ui-text-neg mt-1">陣亡</span>
               </div>
             ` : '';
+            const isArrowRain = Array.isArray(p.arrowRainSlots) && p.arrowRainSlots.includes(slotIdx);
+            const isBarricaded = p.barricades && p.barricades[slotIdx] > 0;
+            const statusStrip = renderSlotStatusStrip(G, ownerIdx, slotIdx, isOpponentSide);
+            const alertClass = [isArrowRain ? 'slot-arrow-rain-alert' : '', isSelectingAllySlot ? 'slot-target-lamp' : ''].filter(Boolean).join(' ');
 
             if (u) {
-              const guarded = isProtectedByAdjacentGuard(G.players[ownerIdx].board, slotIdx);
+              const guarded = isProtectedByAdjacentGuard(p.board, slotIdx);
               const guardRing = guarded ? `<span class="absolute -top-2 right-1.5 z-10 seal-stamp kw-guard">受護衛</span>` : '';
-              return `<div class="relative">${guardRing}${renderBoardUnit(u, ownerIdx, slotIdx, isOpponentSide)}${vfxHtml}</div>`;
+              return `<div class="flex flex-col"><div class="relative flex-1 ${alertClass}">${statusStrip}${guardRing}${renderBoardUnit(u, ownerIdx, slotIdx, isOpponentSide)}${vfxHtml}</div></div>`;
             }
+            const canDeployHere = isDeployingGeneral && !isBarricaded;
             return `
-              <div data-empty-slot="${ownerIdx}:${slotIdx}"
-                class="empty-slot-mobile empty-slot-cell relative ${isDeployingGeneral ? 'slot-deployable' : ''}">
-                <span class="slot-label-text text-[11px] font-medium">${SLOT_NAMES[slotIdx]}</span>
-                ${isDeployingGeneral ? `<span class="mt-2 seal-stamp seal-accent">點擊上陣</span>` : ''}
-                ${deathGhostHtml}
-                ${vfxHtml}
+              <div class="flex flex-col">
+                ${statusStrip}
+                <div data-empty-slot="${ownerIdx}:${slotIdx}"
+                  class="empty-slot-mobile empty-slot-cell relative flex-1 ${canDeployHere ? 'slot-deployable' : ''} ${isBarricaded ? 'slot-barricade-blocked' : ''} ${alertClass}">
+                  <span class="slot-label-text text-[11px] font-medium">${SLOT_NAMES[slotIdx]}</span>
+                  ${isBarricaded ? `<span class="mt-1 seal-stamp seal-danger">🚧封鎖中</span>` : (canDeployHere ? `<span class="mt-2 seal-stamp seal-accent">點擊上陣</span>` : (isSelectingAllySlot ? `<span class="mt-2 seal-stamp seal-pos">🕯️標記此格</span>` : ''))}
+                  ${deathGhostHtml}
+                  ${vfxHtml}
+                </div>
               </div>
             `;
           }).join('')}
@@ -3466,9 +4036,12 @@
               ? 'is-discount'
               : '';
 
+          const rMeta = getRarityMeta(c);
+          const handModBadge = c.campaignModLabel ? `<span class="seal-stamp seal-danger">${escapeHtml(c.campaignModLabel)}</span>` : '';
+
           return `
             <div data-hand-card="${c.uid}" role="button" tabindex="0"
-              class="hand-card ink-card-hand ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} text-left w-[144px] sm:w-[152px] shrink-0 p-2.5 flex flex-col justify-between cursor-pointer ${selected
+              class="hand-card ink-card-hand ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} ${rMeta.frameClass} text-left w-[144px] sm:w-[152px] shrink-0 p-2.5 flex flex-col justify-between cursor-pointer ${selected
                 ? 'selected'
                 : playable
                 ? 'is-playable'
@@ -3480,6 +4053,7 @@
                     ${playable ? `<span class="playable-pill" title="目前可出牌"><span class="playable-pill-dot"></span>可出</span>` : ''}
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
+                    ${renderRarityBadge(c)}
                     <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
                     <button type="button" data-inspect-hand="${c.uid}" title="點擊查看完整說明" class="hand-info-btn w-5 h-5 rounded flex items-center justify-center bg-[var(--bg-raised)] border border-[var(--border-hairline)] ui-text-muted hover:border-[var(--accent-border)]">${uiIcon('info', 'w-3 h-3')}</button>
                   </div>
@@ -3488,7 +4062,7 @@
                   ${renderCardSeal(c)}
                   <span class="hand-card-name font-serif-tc font-bold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
                 </div>
-                ${c.keywords.length > 0 ? `<div class="flex flex-wrap gap-1 mt-1.5">${c.keywords.map(keywordBadgeHtml).join('')}</div>` : ''}
+                ${(c.keywords.length > 0 || handModBadge) ? `<div class="flex flex-wrap gap-1 mt-1.5">${handModBadge}${c.keywords.map(keywordBadgeHtml).join('')}</div>` : ''}
               </div>
               <div class="hand-stats-row unit-stat-bar mt-2">
                 ${c.type === 'GENERAL'
@@ -3977,6 +4551,7 @@
         if (card.target === 'enemy_general') return `已選謀略【${card.name}】— 點擊合法敵方武將（無視護衛，不可指帷幕）`;
         if (card.target === 'enemy_adjacent_pair') return `已選謀略【${card.name}】— 點擊一對相鄰非帷幕敵將中的任一位`;
         if (card.target === 'ally_general') return `已選謀略【${card.name}】— 點擊一名合法友方武將`;
+        if (card.target === 'ally_slot') return `已選謀略【${card.name}】— 點擊己方任意 1 個戰場格位（1～5 號位）進行標記`;
         return `已選謀略【${card.name}】— 再次點擊此牌或按「確認施放」生效`;
       }
     }
@@ -4043,6 +4618,36 @@
     `;
   }
 
+  function renderEnemyIntentBanner(G) {
+    if (!G || G.mode !== 'CAMPAIGN' || !G.enemyIntent || !G.enemyIntent.bossAction) return '';
+    const ba = G.enemyIntent.bossAction;
+    const dangerCls = ba.dangerLevel === 'lethal' ? 'is-lethal' : (ba.dangerLevel === 'warn' ? 'is-warn' : '');
+    const slotText = Array.isArray(ba.targetSlots) && ba.targetSlots.length > 0
+      ? `目標格：${ba.targetSlots.map(s => `${s + 1}號`).join('、')}`
+      : '';
+    return `
+      <div class="intent-banner ${dangerCls}" data-action="toggle-intent-tooltip" role="button" tabindex="0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-sm">${ba.icon || '⚠️'}</span>
+            <span class="text-xs font-semibold ui-text-accent">敵方意圖預告</span>
+            <span class="font-serif-tc text-xs sm:text-sm font-bold ui-text-primary">${escapeHtml(ba.title)}</span>
+            <span class="text-xs ui-text-secondary truncate">${escapeHtml(ba.summary)}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${slotText ? `<span class="seal-stamp seal-danger">${escapeHtml(slotText)}</span>` : ''}
+            <span class="text-[11px] ui-text-muted underline">${UI.intentTooltipOpen ? '收起詳情' : '點擊詳情'}</span>
+          </div>
+        </div>
+        ${UI.intentTooltipOpen ? `
+          <div class="intent-tooltip-panel">
+            <div>${escapeHtml(ba.detail)}</div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
   function renderGame() {
     const G = UI.G;
     const viewIdx = getViewingPlayerIdx();
@@ -4078,6 +4683,7 @@
           <div class="flex-1 flex flex-col gap-2.5 min-w-0 battle-ink-bg war-corners p-2.5 sm:p-3">
             ${(G.isTutorial && Tutorial) ? Tutorial.renderCoachBanner(Tutorial.getCurrentStep(G, UI)) : ''}
             ${renderPlayerBar(oppIdx, true)}
+            ${renderEnemyIntentBanner(G)}
             ${renderBoardRow(oppIdx, true)}
 
             <div class="mobile-action-bar battle-command-bar px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
@@ -4585,7 +5191,8 @@
       UI.campaignRun = Campaign.startNewRun({
         mode: UI.campaignSetupMode,
         faction: UI.campaignSetupFaction,
-        packId
+        packId,
+        starterSealId: UI.campaignSetupStarterSeal
       });
       if (Api && typeof Api.isAuthenticated === 'function' && Api.isAuthenticated()) {
         const runRef = UI.campaignRun;
@@ -4648,6 +5255,37 @@
     'campaign-shop-toggle-remove': () => {
       UI.campaignRemovingCard = !UI.campaignRemovingCard;
       render();
+    },
+    'toggle-intent-tooltip': () => {
+      UI.intentTooltipOpen = !UI.intentTooltipOpen;
+      render();
+    },
+    'exp-proceed-spoils': () => {
+      if (PostStage && UI.campaignRun) { PostStage.proceedFromDecreeAudit(UI.campaignRun); render(); }
+    },
+    'exp-cancel-swap': () => {
+      if (PostStage && UI.campaignRun) { PostStage.cancelSwapToCamp(UI.campaignRun); render(); }
+    },
+    'exp-event-cancel-pick': () => {
+      UI.campaignEventPickOption = null;
+      render();
+    },
+    'exp-leave-camp': () => {
+      if (PostStage && UI.campaignRun) {
+        UI.campaignRemovingCard = false;
+        UI.campaignImprintFrom = null;
+        UI.campaignImprintMod = null;
+        UI.campaignRoutePick = 'STEADY';
+        UI.campaignDecreePick = null;
+        PostStage.leaveCamp(UI.campaignRun);
+        render();
+      }
+    },
+    'exp-confirm-route': () => {
+      if (PostStage && UI.campaignRun) {
+        PostStage.confirmRouteAndDecree(UI.campaignRun, UI.campaignRoutePick || 'STEADY', UI.campaignDecreePick || null);
+        render();
+      }
     },
     'export-profile': () => {
       if (!Profile) return;
@@ -4793,6 +5431,119 @@
     ['data-campaign-mode', (_el, val) => { UI.campaignSetupMode = val; render(); }],
     ['data-campaign-faction', (_el, val) => { UI.campaignSetupFaction = val; UI.campaignSetupPackId = null; render(); }],
     ['data-campaign-pack', (_el, val) => { UI.campaignSetupPackId = val; render(); }],
+    ['data-campaign-starter-seal', (_el, val) => { UI.campaignSetupStarterSeal = val; render(); }],
+    ['data-exp-recruit', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      const r = PostStage.chooseSpoils(UI.campaignRun, 'RECRUIT', Number(val));
+      showToast(r.ok ? '已收編降卒強卡（含《軍心動搖》）' : r.msg, r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-spoils', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      const r = PostStage.chooseSpoils(UI.campaignRun, val, 0);
+      showToast(r.ok ? (val === 'PLUNDER' ? '掠奪輜重成功：雙倍軍資＋下戰初始糧 +1' : '進入整軍換防') : r.msg, r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-swap-out', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      const r = PostStage.selectSwapOutCard(UI.campaignRun, Number(val));
+      if (!r.ok) showToast(r.msg, 'error');
+      render();
+    }],
+    ['data-exp-swap-in', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      const r = PostStage.confirmSwapInCard(UI.campaignRun, Number(val));
+      showToast(r.ok ? '整軍換防完成，牌庫總張數不變' : r.msg, r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-event-opt', (_el, val) => {
+      if (!PostStage || !UI.campaignRun || !UI.campaignRun.pendingEvent) return;
+      const opt = (UI.campaignRun.pendingEvent.options || []).find(o => o.id === val);
+      if (opt && opt.needsGeneralPick) {
+        UI.campaignEventPickOption = val;
+        render();
+        return;
+      }
+      const r = PostStage.resolveEventChoice(UI.campaignRun, val, -1);
+      showToast(r.ok ? (r.msg || '事件處理完成') : r.msg, r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-event-pick-idx', (_el, val) => {
+      if (!PostStage || !UI.campaignRun || !UI.campaignEventPickOption) return;
+      const optId = UI.campaignEventPickOption;
+      const r = PostStage.resolveEventChoice(UI.campaignRun, optId, Number(val));
+      if (r.ok) UI.campaignEventPickOption = null;
+      showToast(r.ok ? '已賦予武將進階詞綴' : r.msg, r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-camp-tab', (_el, val) => { UI.campaignCampTab = val || 'FORTIFY'; render(); }],
+    ['data-exp-fortify-slot', (_el, val) => { UI.campaignFortifySlot = Number(val); render(); }],
+    ['data-exp-fortify-build', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      const r = PostStage.fortifySlot(UI.campaignRun, UI.campaignFortifySlot || 0, val, false);
+      showToast(r.msg || (r.ok ? '陣地營造完成' : '失敗'), r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-fortify-free', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      const r = PostStage.fortifySlot(UI.campaignRun, UI.campaignFortifySlot || 0, val, true);
+      showToast(r.msg || (r.ok ? '陣地免費升級完成' : '失敗'), r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-refine', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      const [statType, instId] = val.split(':');
+      const r = PostStage.refineCard(UI.campaignRun, instId, statType, (UI.campaignRun.freeRefineCharges || 0) > 0);
+      showToast(r.msg || (r.ok ? '精煉完成' : '失敗'), r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-imprint-src', (_el, val) => {
+      const [instId, modId] = val.split(':');
+      if (UI.campaignImprintFrom === instId && UI.campaignImprintMod === modId) {
+        UI.campaignImprintFrom = null; UI.campaignImprintMod = null;
+      } else {
+        UI.campaignImprintFrom = instId; UI.campaignImprintMod = modId;
+      }
+      render();
+    }],
+    ['data-exp-imprint-dst', (_el, val) => {
+      if (!PostStage || !UI.campaignRun || !UI.campaignImprintFrom || !UI.campaignImprintMod) return;
+      const r = PostStage.imprintMod(UI.campaignRun, UI.campaignImprintFrom, UI.campaignImprintMod, val, (UI.campaignRun.freeImprintCharges || 0) > 0);
+      if (r.ok) { UI.campaignImprintFrom = null; UI.campaignImprintMod = null; }
+      showToast(r.msg || (r.ok ? '詞綴拓印完成' : '失敗'), r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-purify-idx', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      const r = PostStage.purifyCurse(UI.campaignRun, Number(val));
+      showToast(r.msg || (r.ok ? '已淨化詛咒' : '失敗'), r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-route-pick', (_el, val) => { UI.campaignRoutePick = val; render(); }],
+    ['data-exp-decree-pick', (_el, val) => { UI.campaignDecreePick = UI.campaignDecreePick === val ? null : val; render(); }],
+    ['data-exp-overtime', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      PostStage.chooseOvertimeBranch(UI.campaignRun, val === 'true');
+      render();
+    }],
+    ['data-exp-council-copy', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      const r = PostStage.chooseOvertimeCouncil(UI.campaignRun, 'IMPRINT_COPY', val);
+      showToast(r.ok ? '已拓印核心強化卡至牌庫' : r.msg, r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-council', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      const r = PostStage.chooseOvertimeCouncil(UI.campaignRun, val, null);
+      showToast(r.ok ? '背水軍議執行完成' : r.msg, r.ok ? 'success' : 'error');
+      render();
+    }],
+    ['data-exp-council-slot', (_el, val) => {
+      if (!PostStage || !UI.campaignRun) return;
+      const r = PostStage.chooseOvertimeCouncil(UI.campaignRun, 'SLOT_OVERLOAD', Number(val));
+      showToast(r.ok ? '陣地超載完成（效果永久翻倍）' : r.msg, r.ok ? 'success' : 'error');
+      render();
+    }],
     ['data-campaign-reward', (_el, val) => {
       if (Campaign && UI.campaignRun) { Campaign.pickRewardCard(UI.campaignRun, Number(val)); render(); }
     }],
@@ -5064,10 +5815,21 @@
       if (owner === viewIdx) {
         const card = G.players[viewIdx].hand.find(c => c.uid === UI.selectedHandUid);
         if (card && card.type === 'GENERAL') {
+          if (G.players[viewIdx].barricades && G.players[viewIdx].barricades[slot] > 0) {
+            Sound.playError();
+            showToast('此格已被【糧道被截／路障】封鎖，本回合無法部署武將', 'error');
+            return;
+          }
           const cardUid = card.uid;
           UI.selectedHandUid = null;
           dispatchGameAction('PLAY_GENERAL', { cardUid, slotIdx: slot }, state =>
             playGeneral(state, viewIdx, cardUid, slot)
+          );
+        } else if (card && card.type === 'TACTIC' && card.target === 'ally_slot') {
+          const cardUid = card.uid;
+          UI.selectedHandUid = null;
+          dispatchGameAction('PLAY_TACTIC', { cardUid, targetSlot: slot }, state =>
+            playTactic(state, viewIdx, cardUid, slot)
           );
         }
       }
