@@ -30,9 +30,32 @@ body.theme-light {
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  z-index: 65;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+.vfx-canvas-ink {
+  z-index: 65;
+  mix-blend-mode: normal;
+}
+
+body.theme-light .vfx-canvas-ink {
+  mix-blend-mode: multiply;
+}
+
+.vfx-canvas-accent {
+  z-index: 66;
+  mix-blend-mode: normal;
+}
+
+.vfx-hitstop-paused,
+.vfx-hitstop-paused * {
+  animation-play-state: paused !important;
+}
+
+.vfx-woodblock-stamp {
+  filter: contrast(1.4) sepia(0.3) !important;
+  transition: none !important;
 }
 
 @keyframes vfxShakeNormal {
@@ -62,8 +85,13 @@ body.theme-light {
 }
 
 @keyframes vfxHitFlash {
-  0% { filter: brightness(1.25); }
+  0% { filter: brightness(1.18); }
   100% { filter: brightness(1); }
+}
+
+@keyframes vfxHitFlashWoodblock {
+  0% { filter: contrast(1.25) sepia(0.2); }
+  100% { filter: contrast(1) sepia(0); }
 }
 
 @keyframes vfxBurnFlash {
@@ -92,6 +120,7 @@ body.theme-light {
 }
 
 .vfx-hit-flash { animation: vfxHitFlash 220ms ease-out; }
+body.theme-light .vfx-hit-flash { animation: vfxHitFlashWoodblock 220ms ease-out; }
 .vfx-burn-flash { animation: vfxBurnFlash 380ms ease-out; }
 .vfx-ink-flash { animation: vfxInkFlash 380ms ease-out; }
 .vfx-buff-flash { animation: vfxBuffFlash 460ms cubic-bezier(0.22, 1, 0.36, 1); }

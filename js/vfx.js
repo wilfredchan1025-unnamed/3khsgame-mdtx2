@@ -1,128 +1,152 @@
 /* ============================================================================
- * 《三國·謀定天下》— PixelFX 戰鬥視覺特效系統
+ * 《三國·謀定天下》— PixelFX 水墨木刻版畫戰鬥視覺特效系統
  *
- * 基於 window.PixelFX 實時逐幀光柵化核心，搭配三國礦物色盤（墨黑深卷／宣紙淺卷）
- * 區分：普攻斬擊（單弧刀光）、破甲重斬（雙斬頓幀）、直擊國力（朱砂星爆衝擊）
- * 並涵蓋部署、護盾格擋／破盾、火燒連營、回復、增益、陣亡、毒傷、亂武／完殺與國力防線。
+ * 架構設計：
+ *  1. 雙層獨立透明畫布（bg = null）：
+ *     - #vfx-layer-ink（墨色與煙塵層）：宣紙主題啟用 mix-blend-mode: multiply
+ *     - #vfx-layer-accent（朱砂火攻與泥金錦囊層）：維持 mix-blend-mode: normal
+ *  2. 參數與色盤統一由 window.Sanguo.VFX_CONFIG 提供，宣紙模式下強制低 lightK 並禁用純白
+ *  3. 邏輯解析度下限 128×128 / 160×160（大特效保留完整畫幅不裁切）
+ *  4. 單軸方向性 easeOutExpo 震動（鎖定 .battle-ink-bg）+ 65–85ms 受擊頓幀（Hit-Stop）＋ 1 幀木刻拓印濾鏡
+ *  5. 輕量前端視覺輸入鎖（含最大安全上限與 clear() 自動釋放）
  * ============================================================================ */
 (function () {
   'use strict';
 
   window.Sanguo = window.Sanguo || {};
 
-  let canvas = null;
-  let ctx = null;
+  const FALLBACK_CFG = {
+    CANVAS: { minLogicalSize: 128, largeLogicalSize: 160, defaultScale: 1.0, maxDpr: 2 },
+    EFFECT_MAP: {
+      slash: 'melee/sword-slash',
+      thrust: 'melee/thrust',
+      doubleSlash: 'melee/double-slash',
+      critHit: 'impacts/crit-hit',
+      hitSpark: 'impacts/hit-spark',
+      deployLanding: 'impacts/heavy-landing',
+      bluntHit: 'impacts/blunt-hit',
+      shieldBlock: 'impacts/shield-block',
+      parry: 'impacts/parry',
+      shieldBreak: 'ice/ice-shatter',
+      fireRing: 'fire/fire-ring',
+      fireFlame: 'fire/flame-pillar',
+      fireExplosion: 'explosions/small-explosion',
+      smokePuff: 'spawn/poof',
+      smokeCloud: 'explosions/smoke-bomb',
+      dustBurst: 'impacts/blunt-hit',
+      inkSplash: 'explosions/implosion',
+      tacticSigil: 'shadow/hex-sigil',
+      tacticCircle: 'arcane/magic-circle-cast',
+      tacticBurst: 'arcane/mana-burst',
+      tacticRing: 'holy/smite',
+      heal: 'holy/heal-aoe',
+      buff: 'pickups/collect-burst',
+      death: 'spawn/poof',
+      poison: 'nature/acid-splash'
+    },
+    VISUAL_CENTERS: {},
+    THEMES: { light: {}, dark: {} },
+    SHAKE: {
+      normal: { amplitude: 4, crossJitter: 1, durationMs: 130 },
+      heavy: { amplitude: 6.5, crossJitter: 1, durationMs: 145 },
+      crit: { amplitude: 8, crossJitter: 1, durationMs: 160 },
+      oscillations: 2.25
+    },
+    HITSTOP: { normalMs: 65, heavyMs: 85, stampFallbackMs: 28 },
+    QUEUE: { attackLockMs: 180, heavyLockMs: 230, fireLockMs: 210, tacticLockMs: 185, maxLockCeilingMs: 450 }
+  };
+
+  function getCfg() {
+    return window.Sanguo.VFX_CONFIG || FALLBACK_CFG;
+  }
+
+  let inkCanvas = null;
+  let inkCtx = null;
+  let accentCanvas = null;
+  let accentCtx = null;
   let rafId = null;
   let lastTs = 0;
   let seedCounter = 101;
   let activeEffects = [];
   let projectiles = [];
   let pendingTimers = [];
+  let shakeState = null;
+  let hitStopState = null;
+  let inputLockUntil = 0;
+  let inputLockTimer = null;
   const bufferPool = Object.create(null);
 
-  const VISUAL_CENTERS = {
-    'melee/sword-slash': [64, 54],
-    'melee/double-slash': [81, 62],
-    'impacts/crit-hit': [105, 72],
-    'impacts/hit-spark': [70, 47],
-    'impacts/heavy-landing': [85, 53],
-    'impacts/shield-block': [77, 68],
-    'impacts/parry': [96, 62],
-    'ice/ice-shatter': [114, 56],
-    'fire/fire-ring': [112, 68],
-    'explosions/small-explosion': [145, 132],
-    'explosions/implosion': [103, 93],
-    'holy/heal-aoe': [128, 78],
-    'pickups/collect-burst': [58, 57],
-    'spawn/poof': [52, 46],
-    'nature/acid-splash': [94, 71]
-  };
-
-  const PALETTES = {
-    dark: {
-      normalSlash: ['#242830', '#4b5563', '#7e8999', '#b6bec8', '#dee4ec', '#f5f7fa', '#ffffff'],
-      normalSparks: ['#fff0b3', '#ffd266', '#e88b3a', '#c95224'],
-      pierceSlash: ['#330a0a', '#721614', '#ad261e', '#d84a2a', '#ef7e3a', '#f5c166', '#fff2cf'],
-      pierceSparks: ['#fff6cc', '#ffd85c', '#f07828', '#c82818'],
-      heroImpact: ['#2a0808', '#60120e', '#9e1e16', '#cf3422', '#eb6728', '#f6ae3c', '#fce398', '#ffffff'],
-      hitSpark: ['#4a1712', '#b8281e', '#e04f24', '#f28a30', '#ffd258', '#fff0a8', '#ffffff'],
-      deploy: ['#1a1714', '#2e2923', '#494239', '#6e6456', '#988c79', '#c7baa2', '#ece3d2'],
-      deployStone: '#5a5042',
-      shieldBlock: ['#2a1d0b', '#4d3612', '#7a581c', '#a87e28', '#d4a842', '#edd07c', '#f7e6ad', '#fff8de'],
-      shieldBreak: ['#1a1714', '#362f26', '#5a4e3d', '#847256', '#ae9872', '#d3be96', '#ead8b6', '#f8efd8'],
-      fire: ['#42130e', '#7c1c14', '#ba2c1a', '#e35522', '#f7882c', '#ffc247', '#ffe278', '#fff3b8', '#ffffff'],
-      fireStone: '#4a3d33',
-      heal: ['#10261d', '#1a4232', '#27654a', '#3b8c66', '#5bb686', '#8fd7ab', '#c8efcf', '#eefaf0'],
-      buff: ['#2e1e08', '#5d3c0f', '#8f5e18', '#c48928', '#e5b44c', '#f4d37c', '#faebc0', '#fff8e2'],
-      killBonus: ['#330d0a', '#6b1b14', '#a32c1d', '#d44c26', '#ed8938', '#f5c25c', '#fae6a8', '#ffffff'],
-      death: ['#221f1c', '#453f39', '#70685e', '#9e9588', '#ccc2b4', '#f0e8da'],
-      deathStars: ['#f5c65c', '#fae8aa', '#ffffff'],
-      inkSplash: ['#0e0c14', '#1f192b', '#382e4d', '#574878', '#7c6ca4', '#aca0cf', '#ded8ee'],
-      silence: ['#101824', '#1f3046', '#334d6e', '#4d7098', '#7398bf', '#a8c4de', '#e2edf7'],
-      poison: ['#0f1c12', '#1b3820', '#2b5830', '#3d7b40', '#57a252', '#86c66a', '#c3e896', '#e8f6cc'],
-      defenseLine: ['#2a1a08', '#6a4410', '#b07a1a', '#e8b030', '#ffe066', '#fff6c4', '#ffffff']
-    },
-    light: {
-      normalSlash: ['#101318', '#1e242c', '#384250', '#5c687a', '#8fa0b2', '#d5dde6', '#eef2f6'],
-      normalSparks: ['#8f5212', '#bf741b', '#de9932', '#f3cf76'],
-      pierceSlash: ['#2b0908', '#5a1310', '#8e1f18', '#bd3022', '#d95432', '#e78b4a', '#f5cf9a'],
-      pierceSparks: ['#7a1e12', '#ad3618', '#d96926', '#f2bd58'],
-      heroImpact: ['#260707', '#54100d', '#881b14', '#b32c1e', '#cf5522', '#da8928', '#e6bd56', '#f8e5b2'],
-      hitSpark: ['#3a100c', '#8f1f16', '#b83c1c', '#d16b22', '#df9f32', '#ebd07c', '#faf0cc'],
-      deploy: ['#181410', '#2d261e', '#473d31', '#655747', '#877662', '#a8967f', '#cfc1ab'],
-      deployStone: '#453b2f',
-      shieldBlock: ['#221606', '#422c0c', '#6b4914', '#94681c', '#b9892a', '#d3a948', '#e5c976', '#f7e9ba'],
-      shieldBreak: ['#161310', '#2e271f', '#4d4133', '#705e48', '#947e60', '#b7a07d', '#d3bf9c', '#eadcc2'],
-      fire: ['#360d09', '#66150e', '#992114', '#bf3c1a', '#d86622', '#e39632', '#ebc15c', '#f5df96', '#fbf2d4'],
-      fireStone: '#3c3128',
-      heal: ['#0b1e16', '#143627', '#1e543c', '#2a7552', '#3c966b', '#5fb389', '#92cfad', '#d1ecd8'],
-      buff: ['#261806', '#4f320a', '#7d5012', '#a66e1b', '#c68f2c', '#dab14d', '#e8cf80', '#f7ecc4'],
-      killBonus: ['#2a0907', '#58130e', '#892016', '#b3381e', '#cf6726', '#df9b3c', '#ecc77a', '#f7e6b8'],
-      death: ['#1b1815', '#342e28', '#544c43', '#766b5f', '#9c9080', '#c7baa8'],
-      deathStars: ['#b87e22', '#deb04a', '#f5dfa0'],
-      inkSplash: ['#0a080f', '#181322', '#2d243f', '#463861', '#635385', '#8b7aad', '#beb4d4'],
-      silence: ['#0b121c', '#162538', '#253e5c', '#395a80', '#547aa3', '#7ba0c4', '#b8cee3'],
-      poison: ['#0b160d', '#142b18', '#204524', '#2e6330', '#41823e', '#61a152', '#8ec274', '#cce3b3'],
-      defenseLine: ['#261706', '#56360c', '#8e5e14', '#b8831f', '#d4a738', '#e8cb6e', '#f7eab5']
-    }
-  };
-
   function isLightTheme() {
-    return document.documentElement && document.documentElement.dataset.theme === 'light';
+    if (document.body && document.body.classList.contains('theme-light')) return true;
+    return Boolean(document.documentElement && document.documentElement.dataset.theme === 'light');
   }
 
-  function themePalette() {
-    return isLightTheme() ? PALETTES.light : PALETTES.dark;
+  function prefersReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
-  function ensureCanvas() {
-    if (canvas && canvas.isConnected) return true;
-    canvas = document.getElementById('vfx-layer');
-    if (!canvas) {
-      canvas = document.createElement('canvas');
-      canvas.id = 'vfx-layer';
-      canvas.className = 'vfx-canvas-layer';
-      document.body.appendChild(canvas);
+  function themePreset(key) {
+    const cfg = getCfg();
+    const bucket = isLightTheme() ? cfg.THEMES.light : cfg.THEMES.dark;
+    return (bucket && bucket[key]) || (cfg.THEMES.light && cfg.THEMES.light[key]) || null;
+  }
+
+  function resolveEffectId(keyOrId) {
+    const map = getCfg().EFFECT_MAP || {};
+    return map[keyOrId] || keyOrId;
+  }
+
+  function ensureCanvasPair() {
+    const legacy = document.getElementById('vfx-layer');
+    if (legacy && legacy.parentNode) legacy.parentNode.removeChild(legacy);
+
+    if (!inkCanvas || !inkCanvas.isConnected) {
+      inkCanvas = document.getElementById('vfx-layer-ink');
+      if (!inkCanvas) {
+        inkCanvas = document.createElement('canvas');
+        inkCanvas.id = 'vfx-layer-ink';
+        inkCanvas.className = 'vfx-canvas-layer vfx-canvas-ink';
+        document.body.appendChild(inkCanvas);
+      }
+      inkCtx = inkCanvas.getContext('2d');
     }
-    ctx = canvas.getContext('2d');
-    if (!ctx) return false;
-    resizeCanvas();
+
+    if (!accentCanvas || !accentCanvas.isConnected) {
+      accentCanvas = document.getElementById('vfx-layer-accent');
+      if (!accentCanvas) {
+        accentCanvas = document.createElement('canvas');
+        accentCanvas.id = 'vfx-layer-accent';
+        accentCanvas.className = 'vfx-canvas-layer vfx-canvas-accent';
+        document.body.appendChild(accentCanvas);
+      }
+      accentCtx = accentCanvas.getContext('2d');
+    }
+
+    if (!inkCtx || !accentCtx) return false;
+    resizeCanvases();
     return true;
   }
 
-  function resizeCanvas() {
-    if (!canvas || !ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resizeSingleCanvas(cv, context, dpr, pw, ph) {
+    if (!cv || !context) return;
+    if (cv.width !== pw || cv.height !== ph) {
+      cv.width = pw;
+      cv.height = ph;
+    }
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    context.imageSmoothingEnabled = false;
+  }
+
+  function resizeCanvases() {
+    if (!inkCanvas && !accentCanvas) return;
+    const maxDpr = (getCfg().CANVAS && getCfg().CANVAS.maxDpr) || 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
     const pw = Math.round(w * dpr);
     const ph = Math.round(h * dpr);
-    if (canvas.width !== pw || canvas.height !== ph) {
-      canvas.width = pw;
-      canvas.height = ph;
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = false;
+    resizeSingleCanvas(inkCanvas, inkCtx, dpr, pw, ph);
+    resizeSingleCanvas(accentCanvas, accentCtx, dpr, pw, ph);
   }
 
   function acquireBuffer(w, h) {
@@ -155,7 +179,7 @@
   function releaseBuffer(entry) {
     if (!entry) return;
     if (!bufferPool[entry.key]) bufferPool[entry.key] = [];
-    if (bufferPool[entry.key].length < 16) {
+    if (bufferPool[entry.key].length < 20) {
       bufferPool[entry.key].push(entry);
     }
   }
@@ -166,36 +190,286 @@
     rafId = requestAnimationFrame(tick);
   }
 
+  // ---- Hit-Stop 與木刻拓印閃幀 --------------------------------------------
+
+  function clearWoodblockStamp() {
+    if (!hitStopState || hitStopState.stampCleared) return;
+    hitStopState.stampCleared = true;
+    const el = hitStopState.stampEl;
+    if (el && el.classList) {
+      el.classList.remove('vfx-woodblock-stamp');
+    }
+  }
+
+  function endHitStop() {
+    if (!hitStopState) return;
+    clearWoodblockStamp();
+    if (hitStopState.stampRafId != null) {
+      cancelAnimationFrame(hitStopState.stampRafId);
+    }
+    if (hitStopState.stampTimerId != null) {
+      clearTimeout(hitStopState.stampTimerId);
+    }
+    const paused = hitStopState.pausedEls || [];
+    for (let i = 0; i < paused.length; i++) {
+      const el = paused[i];
+      if (el && el.classList) el.classList.remove('vfx-hitstop-paused');
+    }
+    hitStopState = null;
+  }
+
+  function triggerHitStop(opts) {
+    const o = opts || {};
+    const cfg = getCfg().HITSTOP || FALLBACK_CFG.HITSTOP;
+    const durationMs = Math.max(0, Math.min(120, Number(o.durationMs) || cfg.normalMs));
+    if (durationMs <= 0) return;
+
+    endHitStop();
+
+    const pausedEls = [];
+    if (o.targetEl && o.targetEl.classList) {
+      o.targetEl.classList.add('vfx-hitstop-paused');
+      pausedEls.push(o.targetEl);
+    }
+    if (o.attackerEl && o.attackerEl !== o.targetEl && o.attackerEl.classList) {
+      o.attackerEl.classList.add('vfx-hitstop-paused');
+      pausedEls.push(o.attackerEl);
+    }
+
+    let stampEl = null;
+    if (o.targetEl && o.targetEl.classList) {
+      stampEl = o.targetEl;
+      stampEl.classList.add('vfx-woodblock-stamp');
+    }
+
+    const state = {
+      remainingMs: durationMs,
+      pausedEls,
+      stampEl,
+      stampCleared: false,
+      stampRafId: null,
+      stampTimerId: null
+    };
+    hitStopState = state;
+
+    if (stampEl) {
+      state.stampRafId = requestAnimationFrame(() => {
+        if (hitStopState === state) clearWoodblockStamp();
+      });
+      state.stampTimerId = setTimeout(() => {
+        if (hitStopState === state) clearWoodblockStamp();
+      }, cfg.stampFallbackMs || 28);
+    }
+
+    scheduleLoop();
+  }
+
+  // ---- 單軸方向性螢幕震動（easeOutExpo） ------------------------------------
+
+  function clearShakeTransform() {
+    if (!shakeState) return;
+    const el = shakeState.targetEl;
+    if (el && el.style) {
+      el.style.transform = '';
+      el.style.willChange = '';
+    }
+    shakeState = null;
+  }
+
+  function resolveDirectionalVector(opts) {
+    const o = opts || {};
+    if (o.fromEl && o.toEl) {
+      const a = getCenter(o.fromEl);
+      const b = getCenter(o.toEl);
+      if (a && b) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len > 4) return { ux: dx / len, uy: dy / len };
+      }
+    }
+    if (typeof o.dx === 'number' || typeof o.dy === 'number') {
+      const dx = Number(o.dx) || 0;
+      const dy = Number(o.dy) || 0;
+      const len = Math.hypot(dx, dy);
+      if (len > 0.001) return { ux: dx / len, uy: dy / len };
+    }
+    if (typeof o.attackerOwner === 'number' && typeof o.viewIdx === 'number') {
+      return o.attackerOwner === o.viewIdx ? { ux: 0, uy: -1 } : { ux: 0, uy: 1 };
+    }
+    return { ux: 0, uy: 1 };
+  }
+
+  function shakeBoard(intensityOrOpts) {
+    if (prefersReducedMotion()) return;
+    const o = typeof intensityOrOpts === 'string'
+      ? { intensity: intensityOrOpts }
+      : (intensityOrOpts || {});
+    const targetEl = document.querySelector('.battle-ink-bg') || document.getElementById('app');
+    if (!targetEl) return;
+
+    const shakeCfg = getCfg().SHAKE || FALLBACK_CFG.SHAKE;
+    const level = o.intensity === 'crit' ? 'crit' : (o.intensity === 'heavy' ? 'heavy' : 'normal');
+    const params = shakeCfg[level] || shakeCfg.normal;
+    const vec = resolveDirectionalVector(o);
+    const primaryIsY = Math.abs(vec.uy) >= Math.abs(vec.ux);
+    const primaryDir = primaryIsY ? (vec.uy >= 0 ? 1 : -1) : (vec.ux >= 0 ? 1 : -1);
+    const crossSign = (seedCounter % 2 === 0) ? 1 : -1;
+
+    clearShakeTransform();
+    targetEl.style.willChange = 'transform';
+
+    shakeState = {
+      targetEl,
+      elapsedMs: 0,
+      durationMs: Math.max(120, Math.min(160, Number(params.durationMs) || 140)),
+      amplitude: Math.min(8, Math.max(2, Number(params.amplitude) || 4)),
+      crossJitter: Math.min(1, Math.max(0, Number(params.crossJitter) || 1)),
+      oscillations: shakeCfg.oscillations || 2.25,
+      primaryIsY,
+      primaryDir,
+      crossSign
+    };
+
+    scheduleLoop();
+  }
+
+  function updateShake(dtMs) {
+    if (!shakeState) return;
+    const s = shakeState;
+    if (!s.targetEl || !s.targetEl.isConnected) {
+      shakeState = null;
+      return;
+    }
+
+    s.elapsedMs += dtMs;
+    const p = Math.min(1, s.elapsedMs / s.durationMs);
+    if (p >= 1) {
+      clearShakeTransform();
+      return;
+    }
+
+    // easeOutExpo 快速指數衰減（首幀衝擊最大，120–160ms 內迅速收斂）
+    const decay = Math.pow(2, -10 * p);
+    const primaryWave = Math.cos(p * Math.PI * 2 * s.oscillations);
+    const crossWave = Math.sin(p * Math.PI * 3);
+
+    const mainOffset = s.primaryDir * s.amplitude * decay * primaryWave;
+    const crossOffset = s.crossSign * s.crossJitter * decay * crossWave;
+
+    const tx = s.primaryIsY ? crossOffset : mainOffset;
+    const ty = s.primaryIsY ? mainOffset : crossOffset;
+    s.targetEl.style.transform = 'translate3d(' + tx.toFixed(2) + 'px, ' + ty.toFixed(2) + 'px, 0)';
+  }
+
+  // ---- 結算前端視覺鎖 -------------------------------------------------------
+
+  function releaseInputLock() {
+    inputLockUntil = 0;
+    if (inputLockTimer != null) {
+      clearTimeout(inputLockTimer);
+      inputLockTimer = null;
+    }
+  }
+
+  function lockInput(durationMs) {
+    const queueCfg = getCfg().QUEUE || FALLBACK_CFG.QUEUE;
+    const ceiling = queueCfg.maxLockCeilingMs || 450;
+    const ms = Math.max(0, Math.min(ceiling, Number(durationMs) || 0));
+    if (ms <= 0) return;
+
+    const now = performance.now();
+    const nextUntil = Math.min(now + ceiling, Math.max(inputLockUntil, now + ms));
+    inputLockUntil = nextUntil;
+
+    if (inputLockTimer != null) clearTimeout(inputLockTimer);
+    inputLockTimer = setTimeout(() => {
+      inputLockTimer = null;
+      if (performance.now() >= inputLockUntil) {
+        inputLockUntil = 0;
+      }
+    }, Math.max(10, Math.ceil(nextUntil - now) + 8));
+  }
+
+  function isInputLocked() {
+    if (inputLockUntil <= 0) return false;
+    if (performance.now() >= inputLockUntil) {
+      releaseInputLock();
+      return false;
+    }
+    return true;
+  }
+
+  function getLockRemainingMs() {
+    if (!isInputLocked()) return 0;
+    return Math.max(0, Math.ceil(inputLockUntil - performance.now()));
+  }
+
+  function enqueueResolution(steps) {
+    if (!Array.isArray(steps) || steps.length === 0) return;
+    let accum = 0;
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i];
+      if (!step || typeof step.run !== 'function') continue;
+      accum += Math.max(0, Number(step.delayMs) || 0);
+      if (accum === 0) {
+        step.run();
+      } else {
+        const id = setTimeout(() => step.run(), accum);
+        pendingTimers.push(id);
+      }
+    }
+  }
+
+  // ---- 主渲染迴圈 -----------------------------------------------------------
+
   function tick(ts) {
     rafId = null;
-    if (!ensureCanvas()) return;
+    if (!ensureCanvasPair()) return;
+
     const rawDt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    const dtMs = rawDt * 1000;
     lastTs = ts;
 
-    resizeCanvas();
-    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-    ctx.imageSmoothingEnabled = false;
+    resizeCanvases();
+    inkCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    accentCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    inkCtx.imageSmoothingEnabled = false;
+    accentCtx.imageSmoothingEnabled = false;
+
+    const hitStopActive = Boolean(hitStopState && hitStopState.remainingMs > 0);
+    if (hitStopState) {
+      hitStopState.remainingMs -= dtMs;
+      if (hitStopState.remainingMs <= 0) {
+        endHitStop();
+      }
+    }
+
+    updateShake(dtMs);
 
     const PFX = window.PixelFX;
-    const lightK = isLightTheme() ? 0.18 : 0.55;
 
-    // 1. Update & draw active PixelFX instances
+    // 1. 更新並繪製 PixelFX 實例（依層級寫入 ink / accent 透明畫布）
     const nextEffects = [];
     for (let i = 0; i < activeEffects.length; i++) {
       const inst = activeEffects[i];
       if (inst.delayMs > 0) {
-        inst.delayMs -= rawDt * 1000;
+        inst.delayMs -= dtMs;
         nextEffects.push(inst);
         continue;
       }
 
-      if (inst.freezeRemainingMs > 0) {
-        inst.freezeRemainingMs -= rawDt * 1000;
-      } else {
-        inst.fx.update(rawDt * inst.speed);
-        if (inst.freezeMs > 0 && !inst.frozenDone && inst.fx.t >= 0.05) {
-          inst.frozenDone = true;
-          inst.freezeRemainingMs = inst.freezeMs;
+      const frozenByHitStop = hitStopActive && inst.affectedByHitStop && inst.fx.t >= inst.hitStopTriggerT;
+
+      if (!frozenByHitStop) {
+        if (inst.freezeRemainingMs > 0) {
+          inst.freezeRemainingMs -= dtMs;
+        } else {
+          inst.fx.update(rawDt * inst.speed);
+          if (inst.freezeMs > 0 && !inst.frozenDone && inst.fx.t >= 0.05) {
+            inst.frozenDone = true;
+            inst.freezeRemainingMs = inst.freezeMs;
+          }
         }
       }
 
@@ -208,28 +482,32 @@
       PFX.clearFrame(buf.frame);
       inst.fx.draw(buf.frame);
       buf.out.fill(0);
-      PFX.composite(buf.frame, buf.out, null, lightK);
+      // 背景參數強制為 null，輸出純透明背景並只套用一次 lightK
+      PFX.composite(buf.frame, buf.out, null, inst.lightK);
       buf.ctx.putImageData(buf.imgData, 0, 0);
 
       const drawW = Math.round(inst.w * inst.scale);
       const drawH = Math.round(inst.h * inst.scale);
       const drawX = Math.round(inst.x - inst.drawCx * inst.scale);
       const drawY = Math.round(inst.y - inst.drawCy * inst.scale);
+      const targetCtx = inst.layer === 'ink' ? inkCtx : accentCtx;
 
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(buf.canvas, drawX, drawY, drawW, drawH);
-      ctx.restore();
+      targetCtx.save();
+      targetCtx.imageSmoothingEnabled = false;
+      targetCtx.drawImage(buf.canvas, drawX, drawY, drawW, drawH);
+      targetCtx.restore();
 
       nextEffects.push(inst);
     }
     activeEffects = nextEffects;
 
-    // 2. Update & draw crisp pixel ember projectiles (used by playFireStream)
+    // 2. 更新並繪製火箭／火攻余燼拋射軌跡（繪製於 accent 層）
     const nextProjectiles = [];
     for (let i = 0; i < projectiles.length; i++) {
       const pr = projectiles[i];
-      pr.elapsed += rawDt * 1000;
+      if (!hitStopActive) {
+        pr.elapsed += dtMs;
+      }
       if (pr.elapsed < 0) {
         nextProjectiles.push(pr);
         continue;
@@ -239,18 +517,20 @@
       const x = inv * inv * pr.x0 + 2 * inv * p * pr.cx + p * p * pr.x1;
       const y = inv * inv * pr.y0 + 2 * inv * p * pr.cy + p * p * pr.y1;
 
-      pr.trail.push({ x, y });
-      if (pr.trail.length > 7) pr.trail.shift();
+      if (!hitStopActive) {
+        pr.trail.push({ x, y });
+        if (pr.trail.length > 7) pr.trail.shift();
+      }
 
       for (let k = 0; k < pr.trail.length; k++) {
         const pt = pr.trail[k];
         const frac = (k + 1) / pr.trail.length;
-        const size = Math.max(2, Math.round(frac * 5)) * 2;
-        ctx.fillStyle = frac > 0.7 ? pr.coreColor : pr.tailColor;
-        ctx.globalAlpha = frac * 0.9;
-        ctx.fillRect(Math.round(pt.x - size / 2), Math.round(pt.y - size / 2), size, size);
+        const size = Math.max(2, Math.round(frac * 4)) * 2;
+        accentCtx.fillStyle = frac > 0.7 ? pr.coreColor : pr.tailColor;
+        accentCtx.globalAlpha = frac * 0.85;
+        accentCtx.fillRect(Math.round(pt.x - size / 2), Math.round(pt.y - size / 2), size, size);
       }
-      ctx.globalAlpha = 1;
+      accentCtx.globalAlpha = 1;
 
       if (p >= 1) {
         if (typeof pr.onArrive === 'function') pr.onArrive();
@@ -260,7 +540,7 @@
     }
     projectiles = nextProjectiles;
 
-    if (activeEffects.length > 0 || projectiles.length > 0) {
+    if (activeEffects.length > 0 || projectiles.length > 0 || shakeState || hitStopState) {
       scheduleLoop();
     }
   }
@@ -287,28 +567,63 @@
     pendingTimers.push(id);
   }
 
-  function spawnPixelFx(effectId, x, y, opts) {
+  function buildFxOptionsFromPreset(preset, extra) {
+    const out = {};
+    if (preset) {
+      if (preset.palette) out.palette = preset.palette;
+      if (preset.sparks) out.sparks = preset.sparks;
+      if (preset.stone) out.stone = preset.stone;
+      if (preset.dust) out.dust = preset.dust;
+      if (preset.clod) out.clod = preset.clod;
+      if (preset.stars) out.stars = preset.stars;
+    }
+    if (extra) Object.assign(out, extra);
+    return out;
+  }
+
+  function spawnPixelFx(effectKeyOrId, x, y, opts) {
     const PFX = window.PixelFX;
+    const effectId = resolveEffectId(effectKeyOrId);
     if (!PFX || !PFX.FX || !PFX.FX[effectId]) return null;
-    if (!ensureCanvas()) return null;
+    if (!ensureCanvasPair()) return null;
 
+    const cfg = getCfg();
     const o = opts || {};
+    const preset = o.presetKey ? themePreset(o.presetKey) : null;
     const mod = PFX.FX[effectId];
-    const size = mod.meta.size || [128, 128];
-    const origin = mod.meta.origin || [size[0] >> 1, size[1] >> 1];
-    const center = VISUAL_CENTERS[effectId] || [size[0] >> 1, size[1] >> 1];
-    const w = size[0];
-    const h = size[1];
-    const flip = Boolean(o.flip);
-    const localX = flip ? (w - origin[0]) : origin[0];
-    const localY = origin[1];
+    const nativeSize = mod.meta.size || [128, 128];
+    const nativeW = nativeSize[0];
+    const nativeH = nativeSize[1];
+    const origin = mod.meta.origin || [nativeW >> 1, nativeH >> 1];
+    const centers = cfg.VISUAL_CENTERS || {};
+    const center = centers[effectId] || [nativeW >> 1, nativeH >> 1];
 
-    const fxOpts = Object.assign({}, o.fxOptions || {}, {
-      x: localX,
-      y: localY,
-      flip,
-      seed: o.seed != null ? o.seed : (++seedCounter * 17)
-    });
+    // 確保邏輯畫布不低於 128×128（或 160×160），同時完整容納大型特效不裁切
+    const minLogical = o.logicalSize || (cfg.CANVAS && cfg.CANVAS.minLogicalSize) || 128;
+    const w = Math.max(minLogical, nativeW);
+    const h = Math.max(minLogical, nativeH);
+    const padX = Math.floor((w - nativeW) / 2);
+    const padY = Math.floor((h - nativeH) / 2);
+
+    const flip = Boolean(o.flip);
+    const localX = (flip ? (nativeW - origin[0]) : origin[0]) + padX;
+    const localY = origin[1] + padY;
+
+    const lightK = Math.max(0, o.light != null ? Number(o.light) : (preset && preset.light != null ? Number(preset.light) : 0.1));
+    const layer = o.layer || (preset && preset.layer) || 'accent';
+
+    // createFx 的 opts.light 與 composite(..., lightK) 會相乘：
+    // 此處將 opts.light 固定為 0（徹底關閉光暈）或 1，僅於 composite() 套用一次精確的 lightK。
+    const fxOpts = Object.assign(
+      buildFxOptionsFromPreset(preset, o.fxOptions),
+      {
+        x: localX,
+        y: localY,
+        flip,
+        light: lightK <= 0 ? 0 : 1,
+        seed: o.seed != null ? o.seed : (++seedCounter * 17)
+      }
+    );
 
     const fx = PFX.createFx(mod, fxOpts);
     const buf = acquireBuffer(w, h);
@@ -320,14 +635,18 @@
       h,
       x,
       y,
-      drawCx: flip ? (w - center[0]) : center[0],
-      drawCy: center[1],
-      scale: o.scale != null ? o.scale : 1.5,
+      drawCx: (flip ? (nativeW - center[0]) : center[0]) + padX,
+      drawCy: center[1] + padY,
+      scale: o.scale != null ? o.scale : ((cfg.CANVAS && cfg.CANVAS.defaultScale) || 1.0),
       speed: o.speed != null ? o.speed : 1,
       delayMs: o.delayMs || 0,
       freezeMs: o.freezeMs || 0,
       freezeRemainingMs: 0,
-      frozenDone: false
+      frozenDone: false,
+      affectedByHitStop: Boolean(o.affectedByHitStop),
+      hitStopTriggerT: o.hitStopTriggerT != null ? o.hitStopTriggerT : 0.02,
+      lightK,
+      layer
     };
 
     activeEffects.push(inst);
@@ -335,11 +654,11 @@
     return inst;
   }
 
-  function spawnOnElement(effectId, targetEl, opts) {
+  function spawnOnElement(effectKeyOrId, targetEl, opts) {
     const pos = getCenter(targetEl);
     const x = pos ? pos.x : window.innerWidth * 0.5;
     const y = pos ? pos.y + ((opts && opts.yRatio != null) ? pos.rect.height * opts.yRatio : 0) : window.innerHeight * 0.45;
-    return spawnPixelFx(effectId, x, y, opts);
+    return spawnPixelFx(effectKeyOrId, x, y, opts);
   }
 
   // ---- 公開 API -------------------------------------------------------------
@@ -358,23 +677,17 @@
       clearTimeout(pendingTimers[i]);
     }
     pendingTimers = [];
-    if (ctx && canvas) {
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    clearShakeTransform();
+    endHitStop();
+    releaseInputLock();
+    if (inkCtx && inkCanvas) {
+      inkCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+    if (accentCtx && accentCanvas) {
+      accentCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     }
     const calloutHost = document.getElementById('vfx-callout-host');
     if (calloutHost) calloutHost.innerHTML = '';
-  }
-
-  function shakeBoard(intensity) {
-    const container = document.getElementById('game-container') || document.body;
-    const cls = intensity === 'heavy' ? 'vfx-shake-heavy' : 'vfx-shake-normal';
-    container.classList.remove('vfx-shake-normal', 'vfx-shake-heavy');
-    void container.offsetWidth;
-    container.classList.add(cls);
-    const id = setTimeout(() => {
-      container.classList.remove(cls);
-    }, intensity === 'heavy' ? 440 : 280);
-    pendingTimers.push(id);
   }
 
   function showCallout(text, opts) {
@@ -398,104 +711,159 @@
 
   function triggerDeploy(unitEl) {
     if (!unitEl) return;
-    const pal = themePalette();
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
     triggerElFlash(unitEl, 'vfx-deploy-pop', 420);
-    spawnOnElement('impacts/heavy-landing', unitEl, {
+    spawnOnElement('deployLanding', unitEl, {
+      presetKey: 'deploy',
+      logicalSize: cfg.minLogicalSize,
       yRatio: 0.24,
-      scale: 1.45,
-      speed: 1.35,
-      fxOptions: {
-        palette: pal.deploy,
-        stone: pal.deployStone
-      }
+      scale: 0.95,
+      speed: 1.35
+    });
+    spawnOnElement('dustBurst', unitEl, {
+      presetKey: 'smoke',
+      logicalSize: cfg.minLogicalSize,
+      yRatio: 0.22,
+      scale: 0.85,
+      speed: 1.25
     });
   }
 
   function playSlashSpark(targetEl, opts) {
     const o = opts || {};
-    const pal = themePalette();
+    const cfg = getCfg();
+    const largeSize = (cfg.CANVAS && cfg.CANVAS.largeLogicalSize) || 160;
+    const minSize = (cfg.CANVAS && cfg.CANVAS.minLogicalSize) || 128;
+    const hitStopCfg = cfg.HITSTOP || FALLBACK_CFG.HITSTOP;
+
     const isHero = Boolean(o.isHero);
     const isPierce = Boolean(o.pierce);
-    const isHeavy = Boolean(o.heavy) || isPierce || isHero;
+    const isLethal = Boolean(o.lethal);
+    const isHeavy = Boolean(o.heavy) || isPierce || isHero || isLethal;
     const flip = o.slashDir === 2 || (o.slashDir == null && (seedCounter % 2 === 1));
 
-    triggerElFlash(targetEl, 'vfx-hit-flash', isHeavy ? 520 : 380);
+    triggerElFlash(targetEl, 'vfx-hit-flash', isHeavy ? 420 : 280);
+    triggerHitStop({
+      durationMs: isHeavy ? hitStopCfg.heavyMs : hitStopCfg.normalMs,
+      targetEl,
+      attackerEl: o.attackerEl
+    });
 
-    if (isHero) {
-      // 直擊國力：朱砂星爆衝擊 + 頓幀 + 交叉雙斬
-      spawnOnElement('impacts/crit-hit', targetEl, {
-        scale: 1.6,
+    if (isHero || isLethal) {
+      spawnOnElement('critHit', targetEl, {
+        presetKey: 'heroImpact',
+        logicalSize: largeSize,
+        scale: 1.0,
         speed: 1.15,
-        freezeMs: 55,
-        flip,
-        fxOptions: { palette: pal.heroImpact }
+        affectedByHitStop: true,
+        flip
       });
-      spawnOnElement('melee/double-slash', targetEl, {
-        scale: 1.6,
+      spawnOnElement('doubleSlash', targetEl, {
+        presetKey: 'pierceSlash',
+        logicalSize: largeSize,
+        scale: 1.05,
         speed: 1.1,
-        delayMs: 25,
-        flip: !flip,
-        fxOptions: {
-          palette: pal.pierceSlash,
-          sparks: pal.pierceSparks
-        }
+        delayMs: 20,
+        affectedByHitStop: true,
+        flip: !flip
+      });
+      spawnOnElement('dustBurst', targetEl, {
+        presetKey: 'smoke',
+        logicalSize: minSize,
+        scale: 0.95,
+        speed: 1.2,
+        delayMs: 30
       });
     } else if (isPierce) {
-      // 破甲重斬：交叉雙斬 + 頓幀 + 火花
-      spawnOnElement('melee/double-slash', targetEl, {
-        scale: 1.65,
-        speed: 1.05,
-        freezeMs: 50,
-        flip,
-        fxOptions: {
-          palette: pal.pierceSlash,
-          sparks: pal.pierceSparks
-        }
-      });
-      spawnOnElement('impacts/hit-spark', targetEl, {
-        scale: 1.45,
+      spawnOnElement('thrust', targetEl, {
+        presetKey: 'thrust',
+        logicalSize: largeSize,
+        scale: 1.0,
         speed: 1.1,
-        delayMs: 40,
-        flip: !flip,
-        fxOptions: { palette: pal.hitSpark }
+        affectedByHitStop: true,
+        flip
+      });
+      spawnOnElement('doubleSlash', targetEl, {
+        presetKey: 'pierceSlash',
+        logicalSize: largeSize,
+        scale: 1.0,
+        speed: 1.1,
+        delayMs: 24,
+        affectedByHitStop: true,
+        flip: !flip
+      });
+      spawnOnElement('dustBurst', targetEl, {
+        presetKey: 'smoke',
+        logicalSize: minSize,
+        scale: 0.85,
+        speed: 1.25,
+        delayMs: 36
       });
     } else {
-      // 普攻斬擊：清脆單弧鋼刀光 + 輕 Spark
-      spawnOnElement('melee/sword-slash', targetEl, {
-        scale: 1.55,
+      spawnOnElement('slash', targetEl, {
+        presetKey: 'slash',
+        logicalSize: largeSize,
+        scale: 1.05,
         speed: 1.15,
-        flip,
-        fxOptions: {
-          palette: pal.normalSlash,
-          sparks: pal.normalSparks
-        }
+        affectedByHitStop: true,
+        flip
       });
-      spawnOnElement('impacts/hit-spark', targetEl, {
-        scale: 1.2,
+      spawnOnElement('hitSpark', targetEl, {
+        presetKey: 'hitSpark',
+        logicalSize: minSize,
+        scale: 0.9,
         speed: 1.2,
-        delayMs: 35,
-        flip,
-        fxOptions: { palette: pal.hitSpark }
+        delayMs: 28,
+        affectedByHitStop: true,
+        flip
       });
     }
   }
 
   function playBurn(targetEl, opts) {
-    const pal = themePalette();
     const o = opts || {};
-    triggerElFlash(targetEl, 'vfx-burn-flash', 520);
-    spawnOnElement(o.ring ? 'fire/fire-ring' : 'explosions/small-explosion', targetEl, {
-      scale: o.ring ? 1.3 : 1.1,
-      speed: o.ring ? 2.1 : 2.5,
-      yRatio: o.ring ? 0.2 : 0,
-      fxOptions: o.ring
-        ? { palette: pal.fire, reach: 72 }
-        : { palette: pal.fire, stone: pal.fireStone, size: 0.72 }
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
+    triggerElFlash(targetEl, 'vfx-burn-flash', 480);
+
+    if (o.ring) {
+      spawnOnElement('fireRing', targetEl, {
+        presetKey: 'fire',
+        logicalSize: cfg.largeLogicalSize,
+        scale: 0.95,
+        speed: 2.1,
+        yRatio: 0.2,
+        fxOptions: { reach: 68 }
+      });
+    } else if (o.pillar) {
+      spawnOnElement('fireFlame', targetEl, {
+        presetKey: 'fire',
+        logicalSize: cfg.largeLogicalSize,
+        scale: 0.82,
+        speed: 3.0,
+        yRatio: 0.22,
+        fxOptions: { height: 110 }
+      });
+    } else {
+      spawnOnElement('fireExplosion', targetEl, {
+        presetKey: 'fire',
+        logicalSize: cfg.largeLogicalSize,
+        scale: 0.8,
+        speed: 2.5,
+        fxOptions: { size: 0.68 }
+      });
+    }
+
+    spawnOnElement('smokePuff', targetEl, {
+      presetKey: 'smoke',
+      logicalSize: cfg.minLogicalSize,
+      scale: 0.9,
+      speed: 1.4,
+      delayMs: 90
     });
   }
 
   function playFireStream(fromEl, targetEls, opts) {
-    const pal = themePalette();
+    const firePreset = themePreset('fire') || { palette: ['#1f1412', '#6e2219', '#b83b28', '#d98a3c'] };
     const o = opts || {};
     const targets = Array.isArray(targetEls) ? targetEls.filter(Boolean) : [targetEls].filter(Boolean);
     const origin = getCenter(fromEl);
@@ -508,14 +876,15 @@
     const useRing = targets.length > 1;
     const staggerMs = o.staggerMs != null ? o.staggerMs : 80;
 
-    if (!origin || !ensureCanvas()) {
+    if (!origin || !ensureCanvasPair()) {
       targets.forEach((t, idx) => {
-        const id = setTimeout(() => playBurn(t, { ring: useRing }), idx * staggerMs);
+        const id = setTimeout(() => playBurn(t, { ring: useRing, pillar: !useRing }), idx * staggerMs);
         pendingTimers.push(id);
       });
       return;
     }
 
+    const pal = firePreset.palette;
     targets.forEach((t, idx) => {
       const dest = getCenter(t);
       if (!dest) return;
@@ -531,107 +900,123 @@
         elapsed: -(idx * staggerMs),
         duration: 240,
         trail: [],
-        coreColor: pal.fire[pal.fire.length - 2],
-        tailColor: pal.fire[3],
-        onArrive: () => playBurn(t, { ring: useRing })
+        coreColor: pal[pal.length - 1],
+        tailColor: pal[Math.max(1, pal.length - 2)],
+        onArrive: () => playBurn(t, { ring: useRing, pillar: !useRing && idx === 0 })
       });
     });
     scheduleLoop();
   }
 
+  function playTacticSigil(targetEl, opts) {
+    if (!targetEl) return;
+    const o = opts || {};
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
+    const isRing = o.mode === 'ring' || (o.card && o.card.target === 'none');
+    triggerElFlash(targetEl, 'vfx-ink-flash', 420);
+
+    spawnOnElement(isRing ? 'tacticCircle' : 'tacticSigil', targetEl, {
+      presetKey: 'tactic',
+      logicalSize: cfg.largeLogicalSize,
+      scale: isRing ? 0.78 : 0.9,
+      speed: isRing ? 2.2 : 2.3,
+      yRatio: isRing ? 0.18 : 0.08
+    });
+
+    if (isRing) {
+      spawnOnElement('tacticBurst', targetEl, {
+        presetKey: 'tactic',
+        logicalSize: cfg.largeLogicalSize,
+        scale: 0.75,
+        speed: 1.5,
+        delayMs: 60
+      });
+    }
+  }
+
   function playShieldBlock(targetEl) {
-    const pal = themePalette();
-    spawnOnElement('impacts/shield-block', targetEl, {
-      scale: 1.5,
-      speed: 1.25,
-      fxOptions: {
-        palette: pal.shieldBlock,
-        sparks: pal.pierceSparks
-      }
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
+    spawnOnElement('shieldBlock', targetEl, {
+      presetKey: 'shieldBlock',
+      logicalSize: cfg.largeLogicalSize,
+      scale: 0.72,
+      speed: 1.35
     });
   }
 
   function playShieldBreak(targetEl) {
-    const pal = themePalette();
-    triggerElFlash(targetEl, 'vfx-hit-flash', 460);
-    spawnOnElement('ice/ice-shatter', targetEl, {
-      scale: 1.35,
-      speed: 1.85,
-      fxOptions: {
-        palette: pal.shieldBreak
-      }
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
+    triggerElFlash(targetEl, 'vfx-hit-flash', 380);
+    spawnOnElement('shieldBreak', targetEl, {
+      presetKey: 'shieldBreak',
+      logicalSize: cfg.largeLogicalSize,
+      scale: 0.9,
+      speed: 1.85
     });
   }
 
   function playHeal(targetEl) {
-    const pal = themePalette();
-    spawnOnElement('holy/heal-aoe', targetEl, {
-      scale: 1.2,
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
+    spawnOnElement('heal', targetEl, {
+      presetKey: 'heal',
+      logicalSize: cfg.largeLogicalSize,
+      scale: 0.85,
       speed: 1.8,
       yRatio: 0.16,
-      fxOptions: {
-        palette: pal.heal,
-        reach: 76
-      }
+      fxOptions: { reach: 68 }
     });
   }
 
   function playBuff(targetEl) {
-    const pal = themePalette();
-    triggerElFlash(targetEl, 'vfx-buff-flash', 480);
-    spawnOnElement('pickups/collect-burst', targetEl, {
-      scale: 1.45,
-      speed: 1.25,
-      fxOptions: {
-        palette: pal.buff
-      }
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
+    triggerElFlash(targetEl, 'vfx-buff-flash', 460);
+    spawnOnElement('buff', targetEl, {
+      presetKey: 'buff',
+      logicalSize: cfg.minLogicalSize,
+      scale: 1.0,
+      speed: 1.25
     });
   }
 
   function playUnyielding(targetEl) {
-    const pal = themePalette();
-    triggerElFlash(targetEl, 'vfx-unyielding-flash', 580);
-    spawnOnElement('impacts/parry', targetEl, {
-      scale: 1.45,
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
+    triggerElFlash(targetEl, 'vfx-unyielding-flash', 520);
+    spawnOnElement('parry', targetEl, {
+      presetKey: 'defenseLine',
+      logicalSize: cfg.largeLogicalSize,
+      scale: 0.95,
       speed: 1.25,
-      freezeMs: 45,
-      fxOptions: {
-        palette: pal.defenseLine
-      }
+      freezeMs: 45
     });
   }
 
   function playSkillSupply(targetEl, opts) {
-    const pal = themePalette();
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
     const o = opts || {};
-    triggerElFlash(targetEl, 'vfx-supply-flash', 500);
+    triggerElFlash(targetEl, 'vfx-supply-flash', 480);
     if (o.summon) {
-      spawnOnElement('spawn/poof', targetEl, {
-        scale: 1.4,
-        speed: 1.35,
-        fxOptions: {
-          palette: pal.buff,
-          stars: pal.deathStars
-        }
+      spawnOnElement('smokePuff', targetEl, {
+        presetKey: 'buff',
+        logicalSize: cfg.minLogicalSize,
+        scale: 1.0,
+        speed: 1.35
       });
       return;
     }
-    spawnOnElement('holy/heal-aoe', targetEl, {
-      scale: 1.1,
+    spawnOnElement('heal', targetEl, {
+      presetKey: 'heal',
+      logicalSize: cfg.largeLogicalSize,
+      scale: 0.8,
       speed: 1.9,
       yRatio: 0.18,
-      fxOptions: {
-        palette: pal.heal,
-        reach: 64
-      }
+      fxOptions: { reach: 60 }
     });
-    spawnOnElement('pickups/collect-burst', targetEl, {
-      scale: 1.25,
+    spawnOnElement('buff', targetEl, {
+      presetKey: 'buff',
+      logicalSize: cfg.minLogicalSize,
+      scale: 0.9,
       speed: 1.35,
-      delayMs: 50,
-      fxOptions: {
-        palette: pal.buff
-      }
+      delayMs: 50
     });
   }
 
@@ -641,44 +1026,48 @@
   }
 
   function playKillBonus(targetEl) {
-    const pal = themePalette();
-    spawnOnElement('pickups/collect-burst', targetEl, {
-      scale: 1.55,
-      speed: 1.2,
-      fxOptions: {
-        palette: pal.killBonus
-      }
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
+    spawnOnElement('buff', targetEl, {
+      presetKey: 'killBonus',
+      logicalSize: cfg.minLogicalSize,
+      scale: 1.05,
+      speed: 1.2
     });
-    spawnOnElement('impacts/hit-spark', targetEl, {
-      scale: 1.25,
+    spawnOnElement('hitSpark', targetEl, {
+      presetKey: 'hitSpark',
+      logicalSize: cfg.minLogicalSize,
+      scale: 0.9,
       speed: 1.2,
-      delayMs: 60,
-      fxOptions: { palette: pal.hitSpark }
+      delayMs: 55
     });
   }
 
   function playDeath(slotEl) {
-    const pal = themePalette();
-    spawnOnElement('spawn/poof', slotEl, {
-      scale: 1.5,
-      speed: 1.3,
-      fxOptions: {
-        palette: pal.death,
-        stars: pal.deathStars
-      }
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
+    spawnOnElement('smokePuff', slotEl, {
+      presetKey: 'death',
+      logicalSize: cfg.minLogicalSize,
+      scale: 1.05,
+      speed: 1.3
+    });
+    spawnOnElement('smokeCloud', slotEl, {
+      presetKey: 'smoke',
+      logicalSize: cfg.largeLogicalSize,
+      scale: 0.65,
+      speed: 2.6,
+      yRatio: 0.15
     });
   }
 
   function playInkSplash(targetEl, opts) {
-    const pal = themePalette();
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
     const o = opts || {};
-    triggerElFlash(targetEl, 'vfx-ink-flash', 540);
-    spawnOnElement('explosions/implosion', targetEl, {
-      scale: 1.3,
-      speed: 1.35,
-      fxOptions: {
-        palette: o.mode === 'silence' ? pal.silence : pal.inkSplash
-      }
+    triggerElFlash(targetEl, 'vfx-ink-flash', 500);
+    spawnOnElement('inkSplash', targetEl, {
+      presetKey: o.mode === 'silence' ? 'silence' : 'inkSplash',
+      logicalSize: cfg.largeLogicalSize,
+      scale: 0.88,
+      speed: 1.35
     });
   }
 
@@ -687,14 +1076,13 @@
   }
 
   function playPoison(targetEl) {
-    const pal = themePalette();
-    spawnOnElement('nature/acid-splash', targetEl, {
-      scale: 1.25,
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
+    spawnOnElement('poison', targetEl, {
+      presetKey: 'poison',
+      logicalSize: cfg.largeLogicalSize,
+      scale: 0.85,
       speed: 1.75,
-      yRatio: 0.15,
-      fxOptions: {
-        palette: pal.poison
-      }
+      yRatio: 0.15
     });
   }
 
@@ -704,35 +1092,47 @@
       const id = setTimeout(() => playInkSplash(el, { mode: 'luanwu' }), idx * 75);
       pendingTimers.push(id);
     });
-    shakeBoard('heavy');
+    shakeBoard({ intensity: 'heavy', dx: 0, dy: -1 });
     showCallout('亂武・群雄混戰！', { tone: 'ink' });
   }
 
   function triggerDefenseLine(heroEl) {
-    const pal = themePalette();
+    const cfg = getCfg().CANVAS || FALLBACK_CFG.CANVAS;
     const target = heroEl || document.querySelector('[data-hero-click="0"]') || document.querySelector('[data-hero-click]');
-    spawnOnElement('impacts/parry', target, {
-      scale: 1.6,
+    spawnOnElement('parry', target, {
+      presetKey: 'defenseLine',
+      logicalSize: cfg.largeLogicalSize,
+      scale: 1.0,
       speed: 1.25,
-      freezeMs: 55,
-      fxOptions: {
-        palette: pal.defenseLine
-      }
+      freezeMs: 55
     });
-    shakeBoard('heavy');
+    spawnOnElement('tacticRing', target, {
+      presetKey: 'tactic',
+      logicalSize: cfg.largeLogicalSize,
+      scale: 0.78,
+      speed: 2.1
+    });
+    shakeBoard({ intensity: 'heavy', dx: 0, dy: 1 });
     showCallout('觸發國力防線！', { tone: 'gold' });
   }
 
-  window.addEventListener('resize', resizeCanvas, { passive: true });
+  window.addEventListener('resize', resizeCanvases, { passive: true });
 
-  Sanguo.VFX = {
+  window.Sanguo.VFX = {
     clear,
     shakeBoard,
+    triggerHitStop,
+    lockInput,
+    isInputLocked,
+    getLockRemainingMs,
+    releaseInputLock,
+    enqueueResolution,
     showCallout,
     triggerDeploy,
     playSlashSpark,
     playFireStream,
     playBurn,
+    playTacticSigil,
     playShieldBlock,
     playShieldBreak,
     playHeal,

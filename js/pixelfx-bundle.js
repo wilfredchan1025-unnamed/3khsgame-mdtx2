@@ -1,22 +1,22 @@
 /**
  * pixelfx bundled runtime for 《三國·謀定天下》
- * Generated from patch-gg/pixelfx (selected 15 combat/skill effects + core runtime).
+ * Generated from patch-gg/pixelfx (selected 23 combat/skill/tactic effects + core runtime).
  *
  * MIT License
- * 
+ *
  * Copyright (c) 2026 Patch
  * Copyright (c) 2026 Hugo Duprez
- * 
+ *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
  * in the Software without restriction, including without limitation the rights
  * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
  * copies of the Software, and to permit persons to whom the Software is
  * furnished to do so, subject to the following conditions:
- * 
+ *
  * The above copyright notice and this permission notice shall be included in all
  * copies or substantial portions of the Software.
- * 
+ *
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
  * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
  * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -194,6 +194,7 @@ function loopNoise(phase, radius = 1, seed = 0) {
   return noise2(Math.cos(a) * radius + 50, Math.sin(a) * radius + 50, seed);
 }
 
+
 exports.TAU = TAU;
 exports.clamp = clamp;
 exports.lerp = lerp;
@@ -218,12 +219,12 @@ exports.fbm = fbm;
 exports.tileNoise = tileNoise;
 exports.tileFbm = tileFbm;
 exports.loopNoise = loopNoise;
-
   };
 
   __factories["core/color.js"] = function (exports, __req) {
 // Colors are 32-bit integers laid out like ImageData bytes (R, G, B, A in memory),
 // so a frame's color buffer can be shown with new ImageData(new Uint8ClampedArray(buf.buffer), w, h).
+
 const { clamp } = __req("core/math.js");
 
 const rgb = (r, g, b) => (255 << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
@@ -309,6 +310,7 @@ const BLACK = hex("#000000");
 const INK = hex("#0b0a10");
 const PATCH = hex("#f53cd1");
 
+
 exports.rgb = rgb;
 exports.red = red;
 exports.green = green;
@@ -328,12 +330,12 @@ exports.WHITE = WHITE;
 exports.BLACK = BLACK;
 exports.INK = INK;
 exports.PATCH = PATCH;
-
   };
 
   __factories["core/particles.js"] = function (exports, __req) {
 // Particles without a simulation: each one's position is a closed-form function of its age, so an effect
 // can be drawn at any time t, scrubbed, looped and rendered to a sprite sheet frame by frame.
+
 const { rng, clamp } = __req("core/math.js");
 
 /**
@@ -424,17 +426,18 @@ class Particles {
   }
 }
 
+
 exports.fly = fly;
 exports.flyV = flyV;
 exports.burst = burst;
 exports.cycle = cycle;
 exports.stream = stream;
 exports.Particles = Particles;
-
   };
 
   __factories["core/shapes.js"] = function (exports, __req) {
 // Point lists for shapes effects keep reaching for: lightning paths, stars, polygons, trails.
+
 const { TAU } = __req("core/math.js");
 
 /**
@@ -489,12 +492,12 @@ function trail(pos, t, n, dt) {
   return out;
 }
 
+
 exports.bolt = bolt;
 exports.forks = forks;
 exports.star = star;
 exports.ngon = ngon;
 exports.trail = trail;
-
   };
 
   __factories["core/sim.js"] = function (exports, __req) {
@@ -503,6 +506,7 @@ exports.trail = trail;
 // Adapted from Sprite Fusion's open-source pixel art VFX (https://www.spritefusion.com/pixel-art-vfx),
 // MIT License, Copyright (c) 2026 Hugo Duprez. Units here are art pixels and seconds; draw through a Painter,
 // so effects stay in local space and mirror or rotate like any other.
+
 const { Rng, clamp, TAU } = __req("core/math.js");
 const { hex, scale, mix, rgb, WHITE } = __req("core/color.js");
 
@@ -940,6 +944,7 @@ function crystal(p, x, base, h, w, lean, ramp, opts = {}) {
     }
 }
 
+
 exports.GRAVITY = GRAVITY;
 exports.FIRE_RAMP = FIRE_RAMP;
 exports.SMOKE_RAMP = SMOKE_RAMP;
@@ -954,7 +959,6 @@ exports.sparkle = sparkle;
 exports.flare = flare;
 exports.band = band;
 exports.crystal = crystal;
-
   };
 
   __factories["core/font.js"] = function (exports, __req) {
@@ -1047,16 +1051,17 @@ function rasterText(str, font, plot) {
   }
 }
 
+
 exports.FONTS = FONTS;
 exports.textWidth = textWidth;
 exports.rasterText = rasterText;
-
   };
 
   __factories["core/painter.js"] = function (exports, __req) {
 // The painter draws into a frame's two buffers: `color` (opaque pixels, faded with ordered dither, never
 // blended) and `light` (additive glow, composited on top). Effects draw in local coordinates around their
 // origin; the painter places, mirrors and rotates them, so an effect never needs to know where it is.
+
 const { clamp } = __req("core/math.js");
 const { hex } = __req("core/color.js");
 const { rasterText, textWidth, FONTS } = __req("core/font.js");
@@ -1407,8 +1412,8 @@ class Painter {
   }
 }
 
-exports.Painter = Painter;
 
+exports.Painter = Painter;
   };
 
   __factories["core/actor.js"] = function (exports, __req) {
@@ -1527,16 +1532,21 @@ function drawActor(p, actor = stockActor(), a = 1) {
 }
 /** How visible an effect wants the stand-in character at time t (effects may export actorAlpha). */
 const actorAlphaOf = (mod, t, o) => (typeof mod.actorAlpha === "function" ? mod.actorAlpha(t, o) : 1);
-exports.HERO = HERO; exports.HERO2 = HERO2; exports.HERO_PAL = HERO_PAL; exports.DUMMY_PAL = DUMMY_PAL;
+
+
 
 exports.stockActor = stockActor;
 exports.drawActor = drawActor;
 exports.actorAlphaOf = actorAlphaOf;
-
+exports.HERO = HERO;
+exports.HERO2 = HERO2;
+exports.HERO_PAL = HERO_PAL;
+exports.DUMMY_PAL = DUMMY_PAL;
   };
 
   __factories["core/fx.js"] = function (exports, __req) {
 // Frames and live effect instances.
+
 const { Painter } = __req("core/painter.js");
 const { clamp } = __req("core/math.js");
 const { stockActor } = __req("core/actor.js");
@@ -1667,17 +1677,18 @@ function composite(f, out, bg = null, lightK = 1) {
   return out;
 }
 
+
 exports.createFrame = createFrame;
 exports.clearFrame = clearFrame;
 exports.painterFor = painterFor;
 exports.resolveOptions = resolveOptions;
 exports.createFx = createFx;
 exports.composite = composite;
-
   };
 
   __factories["core/scene.js"] = function (exports, __req) {
 // Preview backdrops: what the tools and the gallery draw behind an effect. Sprite sheets stay transparent.
+
 const { hex, mix } = __req("core/color.js");
 const { rand } = __req("core/math.js");
 
@@ -1718,9 +1729,9 @@ function backdrop(kind, w, h, groundY = h) {
   return out;
 }
 
+
 exports.BACKDROPS = BACKDROPS;
 exports.backdrop = backdrop;
-
   };
 
   __factories["core/rig.js"] = function (exports, __req) {
@@ -1734,6 +1745,7 @@ exports.backdrop = backdrop;
 //
 // A rendered pose also knows, for each of its pixels, which pixel of the standing character it came from (`src`). That
 // is what lets an effect drawn on the standing body (frost, poison, a scan line) follow the body wherever it goes.
+
 const { hex } = __req("core/color.js");
 const { DUMMY_PAL } = __req("core/actor.js");
 
@@ -2240,13 +2252,13 @@ function posedParts(pose) {
   return out;
 }
 
+
 exports.STAND = STAND;
 exports.WEAPONS = WEAPONS;
 exports.shortfall = shortfall;
 exports.posed = posed;
 exports.skeleton = skeleton;
 exports.posedParts = posedParts;
-
   };
 
   __factories["core/act.js"] = function (exports, __req) {
@@ -2254,12 +2266,13 @@ exports.posedParts = posedParts;
 // freezes for a moment on contact. Effects describe it as data (`export const act`), so a game with its own character
 // can read the same timing. The freeze, the shake, the springy target and poses held on 12 fps steps are how Hollow Crown
 // plays its skills (https://github.com/rehan-remade/hollow-crown), MIT License, Copyright (c) 2026 rehan-remade.
+
 const { Rng, clamp } = __req("core/math.js");
 const { hex, mix } = __req("core/color.js");
 const { createFrame, clearFrame, createFx, painterFor } = __req("core/fx.js");
 const { stockActor, drawActor, actorAlphaOf, HERO2, DUMMY_PAL } = __req("core/actor.js");
 const { posed, STAND } = __req("core/rig.js");
-exports.STAND = STAND; exports.posed = posed;
+
 
 // ---- poses over time
 const lerp = (a, b, u) => a + (b - a) * u;
@@ -2735,6 +2748,9 @@ function actBounds(mod) {
   return { x0, y0, x1, y1 };
 }
 
+
+exports.STAND = STAND;
+exports.posed = posed;
 exports.lerpPose = lerpPose;
 exports.poseAt = poseAt;
 exports.SKINS = SKINS;
@@ -2743,7 +2759,6 @@ exports.actSpan = actSpan;
 exports.createAct = createAct;
 exports.actTiming = actTiming;
 exports.actBounds = actBounds;
-
   };
 
   __factories["core/poses.js"] = function (exports, __req) {
@@ -2772,13 +2787,14 @@ exports.actBounds = actBounds;
 
 const READY = { crouch: 3, fx: 11, fy: -21, bx: 9, by: -21, ffx: 7, fbx: -7 };
 
-exports.READY = READY;
 
+exports.READY = READY;
   };
 
   __factories["core/chain.js"] = function (exports, __req) {
 // Moves: several effects played as one. A cue says which effect, when, where and for how long; a projectile is just an
 // effect whose x is a function of time. It's an ordinary effect from the outside: it plays, recolors and exports.
+
 const { createFx } = __req("core/fx.js");
 
 /**
@@ -2823,14 +2839,15 @@ const shiftKeys = (keys, dt, { dx = 0, ...over } = {}) => keys.map(([t, pose, ho
 /** The same for hits. */
 const shiftHits = (hits, dt) => hits.map((h) => ({ ...h, t: h.t + dt }));
 
+
 exports.chain = chain;
 exports.shiftKeys = shiftKeys;
 exports.shiftHits = shiftHits;
-
   };
 
   __factories["core/index.js"] = function (exports, __req) {
 // pixelfx core: everything an effect imports comes from here.
+
 Object.assign(exports, __req("core/math.js"));
 Object.assign(exports, __req("core/color.js"));
 Object.assign(exports, __req("core/particles.js"));
@@ -2848,157 +2865,12 @@ Object.assign(exports, __req("core/shapes.js"));
 
   };
 
-  __factories["fx/melee/sword-slash.js"] = function (exports, __req) {
-// The crescent, echo, trail, glint and spark recipe is adapted from Sprite Fusion's open-source slash
-// (https://www.spritefusion.com/pixel-art-vfx/slash), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, P, Rng, fit, sparkle, clamp, smooth, ease, TAU, READY } = __req("core/index.js");
-
-const meta = {
-  name: "Sword slash",
-  desc: "A tilted crescent whips round in two frames, cools from white to deep blue as it trails off, glints at the tip and throws sparks.",
-  tags: ["melee", "slash", "sword", "combat", "directional", "one-shot"],
-  size: [136, 104],
-  origin: [44, 92],
-  duration: 0.75,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  actor: 2,
-  options: {
-    palette: ["#212f6b", "#2c58aa", "#3a8bd8", "#62c8f4", "#b8c9e8", "#e8f1ff", "#ffffff"],
-    sparks: ["#fff3a6", "#ffe26b", "#ff8a2a", "#f2561d"],
-    radius: 42,
-    seed: 2,
-  },
-};
-
-const GUARD = { ...READY, weapon: "sword", fx: 12, fy: -21, sa: -0.85 };
-// the blade goes back past his head, then lags behind the hand on the way through, so the wrist breaks and it whips
-const WIND = { ...GUARD, x: -8, crouch: 4, lean: -4, fx: -7, fy: -35, sa: -2.65, bx: 9, by: -25, armsFront: true, ffx: 9, fbx: -8 };
-const CUT = { ...GUARD, x: 0, crouch: 2, lean: 3, fx: 16, fy: -37, sa: -1.45, bx: -7, by: -24, ffx: 11, fbx: -10, ghost: 1 };
-const DOWN = { ...GUARD, x: 2, crouch: 5, lean: 5, fx: 20, fy: -21, sa: 0.62, bx: -9, by: -24, ffx: 13, fbx: -10, toeB: true };
-const act = {
-  target: { x: 58 },
-  poses: [
-    [-0.55, { ...GUARD, x: -8 }],
-    [-0.3, WIND],
-    [-0.08, { ...WIND, crouch: 5, lean: -5 }],
-    [0, CUT, "snap"],
-    [0.06, DOWN, "snap"],
-    [0.3, { ...DOWN, x: 3, crouch: 6 }],
-    [0.58, { ...GUARD, x: 1, crouch: 3, fx: 15, fy: -21, sa: 0.1, bx: -5, by: -21, ffx: 9, fbx: -7 }],
-    [0.86, { ...GUARD, x: -8 }],
-  ],
-  hits: [{ t: 0.06, stop: 0.14, shake: 0.18, amp: 2, push: 2.8, straw: 18 }],
-  dust: [{ t: 0.06, x: 16, n: 7, dir: 1 }, { t: 0.06, x: -11, n: 4, dir: -1 }],
-};
-
-// a point on the slash's tilted ellipse
-function onArc(s, r, a) {
-  const lx = Math.cos(a) * r, ly = Math.sin(a) * r * s.sy, c = Math.cos(s.rot), n = Math.sin(s.rot);
-  return [s.cx + lx * c - ly * n, s.cy + lx * n + ly * c];
-}
-
-// the smear: thickest just behind the leading edge, tapering to a hair at the tail, white on the outer rim,
-// cooling down the ramp with age and towards the tail; the tail dissolves through the dither
-function crescent(p, s, ta, L, W, age) {
-  if (Math.abs(L) < 0.02 || W < 0.3) return;
-  const R = s.ramp, n = R.length, dir = Math.sign(L), span = Math.abs(L), c = Math.cos(s.rot), sn = Math.sin(s.rot), B = s.R + 2;
-  p.shade(s.cx - B, s.cy - B, s.cx + B, s.cy + B, (x, y, out) => {
-    const dx = x - s.cx, dy = y - s.cy, lx = dx * c + dy * sn, ly = (-dx * sn + dy * c) / s.sy, r = Math.hypot(lx, ly);
-    if (r > s.R + 0.5 || r < s.R - W - 1) return;
-    let u = (dir * (Math.atan2(ly, lx) - ta)) % TAU;
-    if (u < 0) u += TAU;
-    if (u > span) return;
-    const v = u / span, w = W * Math.pow(Math.sin(Math.PI * Math.pow(v, 2.2)), 0.6);
-    if (w < 0.35) return;
-    const q = (s.R - r) / w;
-    if (q < 0 || q > 1) return;
-    // brightest step at the rim while it's young, then darker steps inward, with age and towards the tail
-    const ci = q < 0.22 && age < 0.5 ? 0 : Math.round(q * (n - 1) * 0.75 + age * 2.4 - v * 0.8 + 0.4);
-    out.c = R[n - 1 - clamp(ci, 0, n - 1)];
-    out.a = Math.min(1, v / 0.4);
-  });
-  for (let u = 0; u <= span; u += 0.3) {
-    const [x, y] = onArc(s, s.R - W * 0.4, ta + dir * u);
-    p.glow(x, y, 5 + W, R[n - 3], 0.22 * (1 - age) * (u / span));
-  }
-}
-
-function drawSlash(p, s, t) {
-  const u = t - s.t0;
-  if (u < 0) return;
-  const span = s.a1 - s.a0, head = ease.outExpo(clamp(u / s.sweep)), tail = smooth(s.sweep + s.hold, s.sweep + s.hold + s.trail, u);
-  const age = clamp(u / (s.sweep + s.hold + s.trail));
-  if (tail < 1) crescent(p, s, s.a0 + span * tail, span * (head - tail), s.W * (1 - tail * 0.55), age);
-  // a dotted trace of the blade's path lingers where the smear has already gone
-  const th = 0.7 * (1 - clamp((u - s.sweep - s.hold) / (s.trail + 0.2)));
-  if (tail > 0.02 && th > 0)
-    for (let k = 0; k <= tail; k += 0.6 / (Math.abs(span) * s.R)) {
-      const [x, y] = onArc(s, s.R - 0.5, s.a0 + span * k);
-      p.dot(x, y, s.ramp[1], th * (0.4 + 0.6 * k));
-    }
-}
-
-function tipOf(s) {
-  const [x, y] = onArc(s, s.R - s.W * 0.3, s.a1), [x2, y2] = onArc(s, s.R - s.W * 0.3, s.a1 + Math.sign(s.a1 - s.a0) * 0.05);
-  const l = Math.hypot(x2 - x, y2 - y) || 1;
-  return { x, y, dx: (x2 - x) / l, dy: (y2 - y) / l };
-}
-
-function create(o) {
-  const C = fit(o.palette, 7), Rg = new Rng(o.seed), ps = new Particles({ rng: Rg, ground: () => 0, sparks: o.sparks });
-  const R0 = o.radius, a0 = -2.55, a1 = 0.95;
-  // the main smear, and a thinner echo just inside it a beat behind
-  const A = { cx: 6, cy: -26, R: R0, sy: 0.6, rot: -0.38, a0, a1, W: 12, t0: 0, sweep: 0.06, hold: 0.06, trail: 0.24, ramp: C };
-  const E = { ...A, R: R0 * (33 / 42), W: R0 * (4.5 / 42), a0: a0 + (a1 - a0) * 0.1, a1: a1 - (a1 - a0) * (0.15 / 3.5), t0: 0.017, hold: 0.03, trail: 0.2, ramp: C.slice(0, 6) };
-  const tip = tipOf(A);
-  let t = 0, landed = false;
-  return {
-    update(dt) {
-      t += dt;
-      if (!landed && t >= A.sweep) {
-        landed = true;
-        // sparks off the edge where it stops, and bright shavings flung off the arc
-        for (let i = 0; i < 10; i++) {
-          const a = Math.atan2(tip.dy, tip.dx) + Rg.range(-0.5, 0.5), sp = Rg.range(150, 400);
-          ps.spawn(P.SPARK, tip.x, tip.y, Math.cos(a) * sp, Math.sin(a) * sp, Rg.range(0.12, 0.35));
-        }
-        for (let i = 0; i < 16; i++) {
-          const a = a0 + (a1 - a0) * Rg.range(0.3, 1), [x, y] = onArc(A, A.R, a);
-          const ox = x - A.cx, oy = y - A.cy, l = Math.hypot(ox, oy) || 1, sp = Rg.range(30, 100);
-          ps.spawn(P.MOTE, x, y, (ox / l) * sp, (oy / l) * sp - 10, Rg.range(0.25, 0.55), C[4 + Rg.int(0, 1)], 0.6);
-        }
-      }
-      ps.update(dt);
-    },
-    draw(p) {
-      drawSlash(p, E, t);
-      drawSlash(p, A, t);
-      // the tip glints as the edge arrives
-      const g = t - A.sweep * 0.6;
-      if (g > 0 && g < 0.22) sparkle(p, tip.x, tip.y, 9 * ease.outBack(Math.min(1, g / 0.05)) * (1 - g / 0.22), C[5], C[3], 0.6);
-      // light rides the head of the swing
-      if (t < 0.3) {
-        const [x, y] = onArc(A, A.R - 4, A.a0 + (A.a1 - A.a0) * ease.outExpo(clamp(t / A.sweep)));
-        p.glow(x, y, 40, C[3], 0.5 * (1 - t / 0.3));
-      }
-      ps.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.act = act;
-exports.create = create;
-
-  };
-
   __factories["fx/melee/_lib.js"] = function (exports, __req) {
 // Shared by the melee effects: swings on a tilted circle (the smear, its dotted trace), floor cracks, rocks.
 // The crescent and trace recipe is adapted from Sprite Fusion's open-source slash
 // (https://www.spritefusion.com/pixel-art-vfx/slash), MIT License, Copyright (c) 2026 Hugo Duprez.
 // Files starting with _ are helpers, not effects.
+
 const { P, clamp, smooth, ease, hex, mix, scale, rgb, WHITE, TAU } = __req("core/index.js");
 
 /**
@@ -3205,6 +3077,7 @@ function along(pts, len, fn) {
 }
 
 
+
 exports.swing = swing;
 exports.through = through;
 exports.onSwing = onSwing;
@@ -3222,137 +3095,6 @@ exports.cracks = cracks;
 exports.star = star;
 exports.sliver = sliver;
 exports.along = along;
-
-  };
-
-  __factories["fx/melee/double-slash.js"] = function (exports, __req) {
-// The crescent, trace, glint and spark recipe is adapted from Sprite Fusion's open-source slash
-// (https://www.spritefusion.com/pixel-art-vfx/slash), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, Lights, P, Rng, fit, sparkle, flare, clamp, ease, WHITE, READY } = __req("core/index.js");
-const { through, slash, slashEnd, shavings, sliver } = __req("fx/melee/_lib.js");
-
-const meta = {
-  name: "Double slash",
-  desc: "A down cut, then an up cut that crosses it: the moment the X closes both strokes flash white, the crossing bursts with light and sparks, and a dotted X lingers.",
-  tags: ["melee", "slash", "combo", "sword", "cross", "combat", "directional", "one-shot"],
-  size: [164, 108],
-  origin: [44, 92],
-  duration: 0.8,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  actor: 2,
-  options: {
-    palette: ["#2a0a22", "#5e1238", "#a01f4e", "#e0386a", "#ff86a6", "#ffd2dd", "#ffffff"],
-    sparks: ["#fff3a6", "#ffe26b", "#ff8a2a", "#f2561d"],
-    seed: 6,
-  },
-};
-
-const STANCE = { ...READY, weapon: "sword", fx: 12, fy: -21, sa: -0.85 };
-const HIGH = { ...STANCE, x: -7, crouch: 4, lean: -4, fx: -7, fy: -35, sa: -2.65, bx: 9, by: -25, armsFront: true, ffx: 9, fbx: -8 };
-const LOW = { ...STANCE, x: 3, crouch: 6, lean: 6, fx: 22, fy: -20, sa: 0.62, bx: -8, by: -24, ffx: 13, fbx: -10, toeB: true };
-const act = {
-  target: { x: 62 },
-  poses: [
-    [-0.42, { ...STANCE, x: -7 }],
-    [-0.18, HIGH],
-    [-0.04, { ...HIGH, crouch: 5 }],
-    [0, { ...STANCE, x: 0, crouch: 2, lean: 3, fx: 16, fy: -37, sa: -1.45, bx: -7, by: -24, ffx: 11, fbx: -9, ghost: 1 }, "snap"],
-    [0.06, LOW, "snap"],
-    [0.14, { ...LOW, x: 4, crouch: 6, lean: 5, fx: 20, fy: -17, sa: 0.85, ghost: 1 }],
-    [0.17, { ...LOW, x: 5, crouch: 3, lean: 5, fx: 22, fy: -28, sa: 0.1, by: -18, toeB: true, ghost: 1 }, "snap"],
-    [0.21, { ...LOW, x: 6, crouch: 1, lean: 6, fx: 19, fy: -37, sa: -0.95, by: -18, ffx: 13, fby: -6 }, "snap"],
-    [0.5, { ...LOW, x: 6, crouch: 3, lean: 3, fx: 18, fy: -36, sa: -1.05, by: -19, ffx: 12 }],
-    [0.92, { ...STANCE, x: -7 }],
-  ],
-  hits: [
-    { t: 0.06, stop: 0.05, shake: 0.08, amp: 1, push: 1.4, straw: 8 },
-    { t: 0.16, stop: 0.14, shake: 0.2, amp: 2, push: 2.8, straw: 18, y: -28 },
-  ],
-  dust: [{ t: 0.06, x: 16, n: 5, dir: 1 }, { t: 0.17, x: -8, n: 4, dir: -1 }],
-};
-
-const UP = 0.14; // the second cut starts
-const R0 = 62;
-
-const cut = (x, y, th, dir, span, extra) => through(x, y, th, dir, R0, span, 0.55, extra);
-
-function create(o) {
-  const C = fit(o.palette, 7), Rg = new Rng(o.seed), ps = new Particles({ rng: Rg, ground: () => 0, sparks: o.sparks }), lights = new Lights();
-  const X = 34, Y = -23;
-  const down = cut(X, Y, 0.72, 1, 0.84, { W: 10, t0: 0, sweep: 0.06, hold: 0.07, trail: 0.24, ramp: C, lens: true });
-  const up = cut(X, Y, -0.66, -1, 0.84, { W: 11, t0: UP, sweep: 0.06, hold: 0.06, trail: 0.26, ramp: C, lens: true });
-  const ends = [slashEnd(down), slashEnd(up)], slivers = [-2.4, -1.1, 0.2, 1.6].map((a) => ({ a: a + Rg.range(-0.2, 0.2), r: Rg.range(5, 8), v: Rg.range(70, 120), arc: Rg.range(0.4, 0.7) }));
-  const CLOSE = UP + 0.012;
-  let t = 0, cut1 = false, cut2 = false, closed = false;
-  return {
-    update(dt) {
-      t += dt;
-      if (!cut1 && t >= down.sweep) {
-        cut1 = true;
-        shavings(ps, Rg, down, 10, [C[4], C[5]]);
-        for (let i = 0; i < 6; i++) {
-          const a = Math.atan2(ends[0].dy, ends[0].dx) + Rg.range(-0.5, 0.5), sp = Rg.range(120, 300);
-          ps.spawn(P.SPARK, ends[0].x, ends[0].y, Math.cos(a) * sp, Math.sin(a) * sp, Rg.range(0.12, 0.3));
-        }
-      }
-      if (!closed && t >= CLOSE) {
-        closed = true;
-        lights.add(X, Y, 56, C[3], 0.45, 0.4);
-        lights.add(X, Y, 18, WHITE, 0.6, 0.08);
-        for (let i = 0; i < 18; i++) {
-          const a = Rg.range(-Math.PI, Math.PI) * 0.8, sp = Rg.range(140, 360);
-          ps.spawn(P.SPARK, X, Y, Math.cos(a) * sp, Math.sin(a) * sp - 40, Rg.range(0.14, 0.4));
-        }
-        for (let i = 0; i < 5; i++) ps.spawn(P.STAR, X + Rg.range(-14, 14), Y + Rg.range(-12, 12), 0, -4, Rg.range(0.2, 0.4), Rg.chance(0.5) ? C[5] : WHITE, Rg.range(1, 2.2), Rg.range(0.05, 0.2));
-      }
-      if (!cut2 && t >= UP + up.sweep) {
-        cut2 = true;
-        shavings(ps, Rg, up, 12, [C[4], C[5]]);
-      }
-      ps.update(dt);
-      lights.update(dt);
-    },
-    draw(p) {
-      // both strokes flash white for two frames when the X closes
-      const flash = t >= CLOSE && t < CLOSE + 0.07 ? 1 : 0;
-      down.hot = up.hot = flash;
-      slash(p, down, t);
-      slash(p, up, t);
-      // glints at the ends of the strokes
-      for (const [s, e] of [[down, ends[0]], [up, ends[1]]]) {
-        const g = t - s.t0 - s.sweep * 0.6;
-        if (g > 0 && g < 0.2) sparkle(p, e.x, e.y, 7 * ease.outBack(Math.min(1, g / 0.05)) * (1 - g / 0.2), C[5], C[3], 0.5);
-      }
-      // the crossing: a flare, slivers flying off it, light
-      const q = t - CLOSE;
-      if (q >= 0 && q < 0.26) {
-        const k = q / 0.26;
-        flare(p, X, Y, 22 * Math.pow(1 - k, 1.4), 1 - k, C);
-        p.glow(X, Y, 34, C[4], 0.35 * (1 - k));
-      }
-      if (q >= 0.03 && q < 0.15) {
-        const k = (q - 0.03) / 0.12;
-        for (const s of slivers) sliver(p, X, Y, s.a, s.r + s.v * (q - 0.03), s.arc * (1 - 0.4 * k), k < 0.4 ? C[6] : k < 0.7 ? C[5] : C[4], 1 - k);
-      }
-      // light rides each edge as it goes
-      for (const s of [down, up]) {
-        const u = t - s.t0;
-        if (u <= 0 || u >= 0.25) continue;
-        const e = slashEnd({ ...s, span: s.span * ease.outExpo(clamp(u / s.sweep)) });
-        p.glow(e.x, e.y, 40, C[3], 0.5 * (1 - u / 0.25));
-      }
-      ps.draw(p);
-      lights.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.act = act;
-exports.create = create;
-
   };
 
   __factories["fx/impacts/_lib.js"] = function (exports, __req) {
@@ -3362,6 +3104,7 @@ exports.create = create;
 // (https://www.spritefusion.com/pixel-art-vfx/impact), and the stone colors from its explosion
 // (https://www.spritefusion.com/pixel-art-vfx/explosion), MIT License, Copyright (c) 2026 Hugo Duprez.
 // Files starting with _ are helpers, not effects.
+
 const { clamp, rand, TAU, hex, mix, scale, rgb, WHITE } = __req("core/index.js");
 
 const SOOT = hex("#0d0a12");
@@ -3553,6 +3296,7 @@ function rock(p, b, st) {
   });
 }
 
+
 exports.SOOT = SOOT;
 exports.OUTLINE = OUTLINE;
 exports.stone = stone;
@@ -3565,582 +3309,6 @@ exports.frontCrescent = frontCrescent;
 exports.dustRing = dustRing;
 exports.rockShape = rockShape;
 exports.rock = rock;
-
-  };
-
-  __factories["fx/impacts/crit-hit.js"] = function (exports, __req) {
-// The star, its key frames and the spark spray are adapted from Sprite Fusion's open-source impact
-// (https://www.spritefusion.com/pixel-art-vfx/impact), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, Bits, Lights, P, B, Rng, fit, clamp, smooth, ease, TAU, WHITE } = __req("core/index.js");
-const { spikes, star, brokenRing } = __req("fx/impacts/_lib.js");
-
-const meta = {
-  name: "Critical hit",
-  desc: "A critical hit: a jagged starburst slams in white and overshoots, a ring breaks into flying arcs, sparks streak off, shards tumble to the floor under a big flare.",
-  tags: ["impact", "hit", "crit", "critical", "combat", "directional", "one-shot"],
-  size: [216, 136],
-  origin: [84, 106],
-  duration: 0.9,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  options: { palette: ["#2a0510", "#5c0a1c", "#a3142a", "#e0302c", "#ff7a2a", "#ffc23d", "#fff09a", "#ffffff"], height: 26, aim: 0.12, seed: 3 },
-};
-
-// the star's key frames: [from t, scale, thickness, alpha, colors (rim, body, inner, core) as steps of the ramp]
-const KEYS = [
-  [0, 1, 1, 1, [6, 7, 7, 7]],
-  [0.025, 1.3, 1, 1, [2, 5, 6, 7]],
-  [0.058, 1.05, 0.72, 1, [2, 4, 5, 6]],
-  [0.092, 1.22, 0.3, 1, [1, 2, 3, 4]],
-  [0.125],
-];
-
-// a lens flare: a long level streak, thick and white at the heart, a shorter upright one, on a bed of light
-function flare(p, x, y, L, k, C) {
-  for (const [dx, dy, len] of [[1, 0, L], [0, 1, L * 0.45], [0.7, 0.7, L * 0.16], [0.7, -0.7, L * 0.16]])
-    for (const s of [-1, 1])
-      for (let d = 1; d <= len; d++) {
-        const u = d / len, a = u < 0.7 ? 1 : k * (1.6 - u);
-        p.dot(x + s * dx * d, y + s * dy * d, u < 0.35 ? WHITE : u < 0.7 ? C[6] : C[5], a);
-        if (dy === 0 && u < 0.42) for (const e of [-1, 1]) p.dot(x + s * d, y + e, u < 0.2 ? C[6] : C[5], u < 0.3 ? 1 : k);
-      }
-  p.glowLine(x - L, y, x + L, y, 6, C[6], 0.5 * k);
-  p.glowLine(x, y - L * 0.45, x, y + L * 0.45, 4, C[6], 0.3 * k);
-}
-
-function create(o) {
-  const C = fit(o.palette, 8), R = new Rng(o.seed), X = 0, Y = -o.height, A = o.aim, floor = () => 0;
-  const ps = new Particles({ rng: R, ground: floor, sparks: [C[7], C[6], C[5], C[3]] });
-  const bits = new Bits({ ground: floor }), lights = new Lights();
-  const sp = spikes(R, 14, A, { len: [11, 15], w: [1.8, 2.5], fwd: 1.4, back: 0.6, jag: 0.5 });
-  [...sp].sort((a, b) => b.len - a.len).slice(0, 2).forEach((s) => (s.len *= 1.3));
-  const segs = Array.from({ length: 7 }, (_, i) => {
-    const a = A + (i / 7) * TAU;
-    return { a, gap: R.range(0.55, 0.85), dr: R.range(0.08, 0.4) + 0.15 * Math.max(0, Math.cos(a - A)), w: 0.7 + 0.5 * Math.max(0, Math.cos(a - A)) };
-  });
-
-  lights.add(X, Y, 84, C[5], 0.6, 0.5);
-  lights.add(X, Y, 30, WHITE, 0.7, 0.1);
-  lights.add(X, -4, 44, C[4], 0.3, 0.45);
-  // sparks: most sprayed on along the blow, a few kicked back
-  for (let i = 0; i < 36; i++) {
-    const back = R.chance(0.22), a = (back ? A + Math.PI : A) + R.range(-1, 1) * (back ? 0.6 : 0.8), v = R.range(170, 430) * (back ? 0.6 : 1);
-    ps.spawn(P.SPARK, X, Y, Math.cos(a) * v, Math.sin(a) * v - 50, R.range(0.15, 0.5), WHITE, 1, R.chance(0.3) ? R.range(0, 0.04) : 0);
-  }
-  // shards: bright splinters that tumble down, bounce and settle
-  for (let i = 0; i < 10; i++) {
-    const a = A + R.range(-1, 1) * 1.1 - 0.35, v = R.range(110, 280);
-    bits.add({ kind: B.SHARD, x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 0.8, drag: 0.7, bounce: 0.35, life: R.range(0.55, 0.85), a: R.range(0, TAU), va: R.range(-25, 25), s: R.range(2, 4.5), c: R.pick([C[7], C[6], C[6], C[5]]) });
-  }
-  // embers of light drifting up and off, and glints that pop round the ring after the hit
-  for (let i = 0; i < 12; i++) {
-    const a = A - Math.PI / 2 + R.range(-1.4, 1.4), v = R.range(35, 110);
-    ps.spawn(P.MOTE, X + Math.cos(a) * 4, Y + Math.sin(a) * 4, Math.cos(a) * v, Math.sin(a) * v - 15, R.range(0.35, 0.7), R.pick([C[6], C[5], C[5]]), 0.6, R.range(0, 0.05));
-  }
-  for (let i = 0; i < 5; i++) {
-    const a = R.range(0, TAU), d = R.range(14, 34);
-    ps.spawn(P.STAR, X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.8, 0, -4, R.range(0.22, 0.38), R.chance(0.5) ? C[6] : WHITE, R.range(1.6, 3), R.range(0.08, 0.32));
-  }
-
-  let t = 0;
-  return {
-    update(dt) {
-      t += dt;
-      ps.update(dt);
-      bits.update(dt);
-      lights.update(dt);
-    },
-    draw(p) {
-      // the ring: it swells off the star, then breaks into arcs that fly on and cool
-      const u = clamp((t - 0.03) / 0.37);
-      if (t >= 0.03 && u < 1) {
-        const r = 10 + 30 * ease.outCubic(u), brk = smooth(0.12, 0.6, u), th = Math.max(1, 3.6 * Math.pow(1 - u, 1.2));
-        const i = u < 0.12 ? 7 : u < 0.3 ? 6 : u < 0.5 ? 5 : u < 0.75 ? 4 : 3;
-        brokenRing(p, X, Y, r, th, segs, brk, C[i], C[Math.max(2, i - 2)], u < 0.6 ? 1 : (1 - u) / 0.4, 1, 0);
-        if (u < 0.6) p.glowRing(X, Y, r, 6, C[5], 0.35 * Math.pow(1 - u / 0.6, 2));
-      }
-      bits.draw(p);
-      ps.draw(p);
-      // the flare blooms as the star collapses
-      const f = (t - 0.04) / 0.28;
-      if (f > 0 && f < 1) {
-        flare(p, X, Y, 64 * Math.pow(1 - f, 1.3), 1 - f, C);
-        p.glow(X, Y, 56, C[5], 0.4 * (1 - f));
-      }
-      // the starburst slams in: a white frame, an overshoot, a settle, then it breaks up
-      for (let i = 0; i < KEYS.length - 1; i++)
-        if (t >= KEYS[i][0] && t < KEYS[i + 1][0]) {
-          const [, sc, th, a, cols] = KEYS[i];
-          star(p, X, Y, sp, sc, th, cols.map((j) => C[j]), a, 2.6);
-        }
-      const pop = Math.exp(-t / 0.05);
-      if (pop > 0.02) {
-        p.glow(X, Y, 44, C[5], 0.4 * pop);
-        p.glow(X, Y, 12, WHITE, 0.6 * pop);
-      }
-      lights.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.create = create;
-
-  };
-
-  __factories["fx/impacts/hit-spark.js"] = function (exports, __req) {
-// The two-tone spark spray and the light pop are adapted from Sprite Fusion's open-source impact
-// (https://www.spritefusion.com/pixel-art-vfx/impact), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, Lights, P, Rng, fit, WHITE } = __req("core/index.js");
-
-const meta = {
-  name: "Hit spark",
-  desc: "The everyday hit: a sharp, lopsided cross flare with one long ray along the blow round a white diamond core, then a cone of sparks and hot chips that fall and bounce.",
-  tags: ["impact", "hit", "spark", "combat", "directional", "one-shot"],
-  size: [136, 80],
-  origin: [44, 64],
-  duration: 0.5,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  options: { palette: ["#4a1712", "#c9281f", "#f2561d", "#ff8a2a", "#ffe26b", "#fff3a6", "#ffffff"], height: 20, aim: 0.1, seed: 4 },
-};
-
-// one ray of the cross: fat at the root, a hair at the tip, white cooling outward; from..to draws a stretch of it
-function ray(p, x, y, a, L, w, C, from = 0) {
-  const c = Math.cos(a), s = Math.sin(a);
-  for (let d = from * L; d <= L; d += 0.5) {
-    const u = d / L, hw = w * Math.pow(1 - u, 1.6);
-    const col = u < 0.3 ? WHITE : u < 0.62 ? C[5] : u < 0.88 ? C[4] : C[3];
-    p.px(x + c * d, y + s * d, col);
-    if (hw > 0.45) for (let o = 0.5; o <= hw; o += 0.5) for (const e of [-o, o]) p.px(x + c * d - s * e, y + s * d + c * e, u < 0.3 && o < 1 ? C[5] : C[4]);
-  }
-}
-
-// the core: a crisp white diamond with a pale rim
-function diamond(p, x, y, r, C) {
-  for (let dy = -r - 1; dy <= r + 1; dy++)
-    for (let dx = -r - 1; dx <= r + 1; dx++) {
-      const m = Math.abs(dx) + Math.abs(dy);
-      if (m <= r) p.px(x + dx, y + dy, WHITE);
-      else if (m === r + 1) p.px(x + dx, y + dy, C[3]);
-    }
-}
-
-function create(o) {
-  const C = fit(o.palette, 7), R = new Rng(o.seed), X = 0, Y = -o.height, A = o.aim, floor = () => 0;
-  const ps = new Particles({ rng: R, ground: floor, sparks: [C[6], C[5], C[4], C[2]] });
-  const lights = new Lights();
-  // the cross: a long thin ray along the blow, a stub behind, two unequal arms across, and a glint between
-  const tilt = R.range(-0.08, 0.08);
-  const rays = [
-    { a: A + tilt, L: R.range(33, 37), w: 2.2 },
-    { a: A + Math.PI + tilt, L: R.range(8, 10), w: 2.2 },
-    { a: A - Math.PI / 2 + tilt, L: R.range(15, 18), w: 2.6 },
-    { a: A + Math.PI / 2 + tilt, L: R.range(10, 12), w: 2.3 },
-    { a: A - Math.PI / 4 + tilt, L: R.range(5, 7), w: 1 },
-  ];
-
-  lights.add(X, Y, 38, C[4], 0.35, 0.18);
-  lights.add(X + Math.cos(A) * 10, Y + Math.sin(A) * 10, 22, C[5], 0.45, 0.1);
-  lights.add(X, -2, 26, C[3], 0.22, 0.22);
-  // a cone of sparks sprayed on along the blow: they fall, bounce off the floor and die
-  for (let i = 0; i < 9; i++) {
-    const a = A + R.range(-0.6, 0.6) - 0.15, v = R.range(170, 360);
-    ps.spawn(P.SPARK, X + 1, Y, Math.cos(a) * v, Math.sin(a) * v - 40, R.range(0.25, 0.45), WHITE, 1, i > 6 ? R.range(0.01, 0.03) : 0);
-  }
-  // hot pixel chips knocked off, tumbling down to tick off the floor
-  for (let i = 0; i < 6; i++) {
-    const a = A + R.range(-1.1, 0.5) - 0.3, v = R.range(70, 170);
-    ps.spawn(P.GRIT, X + 1, Y, Math.cos(a) * v, Math.sin(a) * v - R.range(30, 80), R.range(0.35, 0.45), R.pick([C[5], C[4], C[4], C[3]]), 1);
-  }
-
-  let t = 0;
-  return {
-    update(dt) {
-      t += dt;
-      ps.update(dt);
-      lights.update(dt);
-    },
-    draw(p) {
-      ps.draw(p);
-      if (t < 0.025) {
-        // the flash: the whole cross round the diamond
-        for (const r of rays) ray(p, X, Y, r.a, r.L, r.w, C);
-        diamond(p, X, Y, 4, C);
-      } else if (t < 0.058) {
-        // reaching further and thinning, the diamond still crisp
-        for (const r of rays) ray(p, X, Y, r.a, r.L * 1.2, r.w * 0.55, C, 0.12);
-        diamond(p, X, Y, 3, C);
-      } else if (t < 0.092) {
-        // only the long ray lingers, its root burning away
-        const r = rays[0];
-        ray(p, X, Y, r.a, r.L * 1.3, 0.6, [C[0], C[1], C[2], C[3], C[3], C[4]], 0.4);
-      }
-      const pop = Math.exp(-t / 0.045);
-      if (pop > 0.02) {
-        p.glow(X, Y, 22, C[4], 0.3 * pop);
-        p.glow(X, Y, 7, WHITE, 0.15 * pop);
-        p.glowLine(X, Y, X + Math.cos(A) * 26, Y + Math.sin(A) * 26, 4, C[5], 0.25 * pop);
-      }
-      lights.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.create = create;
-
-  };
-
-  __factories["fx/impacts/heavy-landing.js"] = function (exports, __req) {
-// The rocks, grit and dust are adapted from Sprite Fusion's open-source explosion
-// (https://www.spritefusion.com/pixel-art-vfx/explosion), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, Bits, P, B, Rng, fit, band, clamp, smooth, ease, TAU, WHITE, mix, hex, READY } = __req("core/index.js");
-const { stone, makeCracks, drawCracks, dustRing, rock, rockShape, SOOT } = __req("fx/impacts/_lib.js");
-
-const meta = {
-  name: "Heavy landing",
-  desc: "A character lands hard: the floor dents and cracks under their feet, two rings of dust roll out along the floor one after the other, and pebbles hop away.",
-  tags: ["impact", "landing", "ground", "stomp", "dust", "rocks", "actor", "one-shot"],
-  size: [176, 80],
-  origin: [88, 60],
-  duration: 1.6,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  actor: 2,
-  options: { palette: ["#1c1a24", "#2f2a3a", "#4a4258", "#6b6280", "#9088a4", "#bdb6cc", "#e6e1ee"], stone: "#4a3f69", seed: 14 },
-};
-
-const FALL = { turn: 0.8, y: -46, crouch: -1, lean: -1, fx: -9, fy: -42, bx: 10, by: -42, ffx: 6, ffy: -8, fbx: -3, fby: -3, toeB: true, ghost: 1 };
-const HERO_ = { y: 0, crouch: 8, lean: 5, fx: 13, fy: -8, bx: -6, by: -23, ffx: 11, fbx: -10 };
-const act = {
-  poses: [
-    [-0.26, FALL],
-    [-0.01, { ...FALL, y: -6 }, "in"],
-    [0, HERO_, "snap"],
-    [0.55, { ...HERO_, crouch: 7 }],
-    [0.95, { ...HERO_, crouch: 5, lean: 3, fx: 13, fy: -15, bx: -5, by: -20 }],
-    [1.3, READY],
-    [1.6, READY],
-  ],
-  hits: [{ t: 0.005, stop: 0.13, shake: 0.32, amp: 3 }],
-};
-
-// the dent: the floor's edge pressed into a shallow dish, scuffed lips either side
-function dent(p, st, k) {
-  for (let x = -10; x <= 9; x++) {
-    const q = Math.abs(x + 0.5) / 10, dep = Math.round(1.8 * (1 - q * q));
-    if (q < 0.82) {
-      for (let y = 0; y < dep; y++) p.dot(x, y, SOOT, k);
-      p.dot(x, dep, st.lip, k);
-    } else p.dot(x, -1, q > 0.92 ? st.light : st.lip, k);
-  }
-}
-
-function create(o) {
-  const C = fit(o.palette, 7), st = stone(o.stone), R = new Rng(o.seed), floor = () => 0, D = meta.duration;
-  // the rings' far halves go behind the character, the near halves and all the debris in front
-  const back = new Particles({ rng: R, ground: floor }), front = new Particles({ rng: R, ground: floor });
-  const bits = new Bits({ ground: floor }), cracks = makeCracks(R, 6, { len: [8, 20], dive: 0.7, maxY: 12, forks: 0.4, x0: [2, 6] });
-  const DUST = mix(st.dust, C[5], 0.4), LIT = mix(DUST, WHITE, 0.3), PH = R.range(0, TAU);
-  // puffs riding each ring out along the floor
-  const ring = (n, v0, v1, size, delay) => {
-    for (let i = 0; i < n; i++) {
-      const g = (i / n) * TAU + R.range(-0.1, 0.1), v = R.range(v0, v1), far = Math.sin(g) < 0;
-      (far ? back : front).spawn(P.DUST, Math.cos(g) * 4, Math.sin(g) * 0.7 - 1, Math.cos(g) * v, Math.sin(g) * v * 0.16 - R.range(2, 10), R.range(0.45, 0.8), R.chance(0.45) ? LIT : DUST, R.range(size[0], size[1]), delay + R.range(0, 0.03));
-    }
-  };
-  ring(20, 140, 190, [2.2, 3.4], 0.01);
-  ring(18, 70, 110, [3.4, 5.4], 0.12);
-  // and a low cloud at the feet that rises a little and hangs
-  for (let i = 0; i < 12; i++) {
-    const s = R.sign(), up = i < 6;
-    (i % 2 ? front : back).spawn(P.DUST, s * R.range(2, 10), -R.range(1, 4), s * R.range(10, 35) * (up ? 0.6 : 1), -(up ? R.range(25, 60) : R.range(4, 12)), R.range(0.55, 0.9), R.chance(0.5) ? LIT : DUST, R.range(3, 5), R.range(0.02, 0.1));
-  }
-  // pebbles that hop away along the floor, and grit
-  for (let i = 0; i < 12; i++) {
-    const s = R.sign(), v = R.range(50, 130);
-    bits.add({ kind: B.CHUNK, x: s * R.range(3, 8), y: -1, vx: s * v, vy: -R.range(140, 230), g: 1, drag: 0.5, bounce: 0.55, life: R.range(1, 1.45), a: R.range(0, TAU), va: s * R.range(8, 16), s: R.chance(0.3) ? 2 : 1, pts: rockShape(R) });
-  }
-  for (let i = 0; i < 24; i++) {
-    const s = R.sign(), a = -Math.PI / 2 + s * R.range(0.3, 1.2), v = R.range(60, 170);
-    front.spawn(P.GRIT, s * R.range(2, 7), -1, Math.cos(a) * v, Math.sin(a) * v, R.range(0.6, 1.1), R.pick([st.light, st.body, st.lip]), R.chance(0.3) ? 2 : 1);
-  }
-
-  let t = 0;
-  // the two dust rings themselves: soft bands on the floor, the second slower, lumpier and later
-  const rings = (p, far) => {
-    for (const [t0, dur, r1, w, k0, edge] of [[0.01, 0.45, 58, 4.5, 0.75, 1], [0.12, 0.85, 42, 6, 0.8, 0]]) {
-      const g = (t - t0) / dur;
-      if (g <= 0 || g >= 1) continue;
-      const r = 6 + r1 * ease.outCubic(g);
-      dustRing(p, 0, 0, r, w * (1 + g), k0 * Math.pow(1 - g, 1.2) * Math.min(1, g / 0.06), DUST, { sy: 0.2, ph: PH + t0 * 10, brk: g * 0.8, half: far ? -1 : 1 });
-      // the fast ring's leading edge: a crisp lit band on the floor
-      if (edge && g < 0.75) band(p, 0, 0.5, r + 2, 0.2, Math.max(1, 2.5 * (1 - g)), 1.1 - g / 0.75, [st.body, st.light, LIT, WHITE], (a) => Math.sin(a) < 0 === far);
-    }
-  };
-  return {
-    update(dt) {
-      t += dt;
-      for (const b of bits.list) b.pvy = b.vy;
-      bits.update(dt);
-      for (const b of bits.list)
-        if (b.pvy > 80 && b.vy <= 0) {
-          front.spawn(P.DUST, b.x, -0.5, R.sign() * R.range(6, 20), -R.range(2, 10), R.range(0.25, 0.45), DUST, R.range(1, 1.8));
-          b.pvy = 0;
-        }
-      back.update(dt);
-      front.update(dt);
-    },
-    drawBack(p) {
-      const fade = 1 - smooth(D - 0.5, D - 0.1, t);
-      dent(p, st, fade);
-      drawCracks(p, cracks, (c) => c.len * ease.outCubic(clamp((t - c.t0) / 0.08)), () => 0, [WHITE, WHITE, WHITE, WHITE], SOOT, st.light, fade);
-      rings(p, true);
-      back.draw(p);
-    },
-    draw(p) {
-      rings(p, false);
-      front.draw(p);
-      for (const b of bits.list) rock(p, b, st);
-      // the thud: a flat streak of light along the floor for a frame or two
-      if (t < 0.035) p.ellipse(0, 0, 15, 2.5, (d) => (d < 0.55 ? WHITE : C[6]));
-      else if (t < 0.07) for (let x = -22; x <= 22; x++) p.dot(x, 0, Math.abs(x) < 10 ? WHITE : C[5], 1 - Math.abs(x) / 24);
-      if (t < 0.12) p.glowLine(-20, 0, 20, 0, 8, C[6], 0.45 * (1 - t / 0.12));
-    },
-  };
-}
-
-exports.meta = meta;
-exports.act = act;
-exports.create = create;
-
-  };
-
-  __factories["fx/impacts/shield-block.js"] = function (exports, __req) {
-// Mapping a lattice onto a dome by longitude and latitude, the ripple measured over its surface, the rim light
-// and the glancing sparks are adapted from Sprite Fusion's open-source shield
-// (https://www.spritefusion.com/pixel-art-vfx/shield), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, Lights, P, Rng, fit, clamp, smooth, rand, TAU, WHITE, READY } = __req("core/index.js");
-const { star, spikes } = __req("fx/impacts/_lib.js");
-
-const meta = {
-  name: "Shield block",
-  desc: "A blow is caught on a half-dome of energy in front of the character: its diamond lattice flashes, a ripple runs over it, sparks glance off, then it blinks out cell by cell.",
-  tags: ["impact", "block", "shield", "barrier", "energy", "ripple", "actor", "one-shot"],
-  size: [148, 104],
-  origin: [40, 88],
-  duration: 1.1,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  actor: 2,
-  options: {
-    palette: ["#151a3d", "#212f6b", "#2c58aa", "#3a8bd8", "#62c8f4", "#a6ecff", "#dcfbff", "#ffffff"],
-    sparks: ["#fff3a6", "#ffe26b", "#ff8a2a", "#f2561d"],
-    seed: 12,
-  },
-};
-
-const BRACE = { ...READY, crouch: 4, lean: 2, fx: 13, fy: -28, bx: 6, by: -21, ffx: 9, fbx: -9 };
-const act = {
-  poses: [
-    [-0.36, READY],
-    [-0.1, BRACE],
-    [0, { ...BRACE, x: -3, crouch: 6, lean: -2, fx: 10, fy: -26 }, "snap"],
-    [0.18, { ...BRACE, x: -4, crouch: 5, lean: 0 }],
-    [0.65, { ...BRACE, x: -3 }],
-    [1.1, { ...READY, x: 0 }],
-  ],
-  hits: [{ t: 0.005, stop: 0.09, shake: 0.2, amp: 2 }],
-  dust: [{ t: 0.01, x: -10, n: 6, dir: -1 }],
-};
-
-const CX = 3, RX = 28, RY = 44, GRID = 3.4; // the dome's flat face, its depth and height, lattice density
-const HIT = { lon: 1.18, lat: 0.5 }, GONE = 0.5; // where the blow lands; when the dome starts to blink out
-
-// a point on the dome's surface (lon round from facing us, lat up from the floor) to local space
-const onDome = (lon, lat) => [CX + RX * Math.cos(lat) * Math.sin(lon), -RY * Math.sin(lat)];
-
-function create(o) {
-  const C = fit(o.palette, 8), S = fit(o.sparks, 4), R = new Rng(o.seed), floor = () => 0;
-  const ps = new Particles({ rng: R, ground: floor, sparks: S });
-  const lights = new Lights();
-  const [hx, hy] = onDome(HIT.lon, HIT.lat), sp = spikes(R, 8, 0.2, { len: [5, 8], w: [1.4, 1.9], fwd: 1.2, back: 0.3 });
-
-  lights.add(hx, hy, 40, S[1], 0.7, 0.2);
-  lights.add(hx, hy, 12, WHITE, 0.7, 0.06);
-  // sparks glance off the dome: out and along its surface, mostly upward
-  const nA = Math.atan2(-Math.sin(HIT.lat) / RY, (Math.cos(HIT.lat) * Math.sin(HIT.lon)) / RX); // the outward normal, roughly
-  for (let i = 0; i < 14; i++) {
-    const a = nA + R.range(-1.2, 0.9), v = R.range(130, 300);
-    ps.spawn(P.SPARK, hx + 1, hy, Math.cos(a) * v, Math.sin(a) * v - 30, R.range(0.15, 0.42), WHITE, 1, i > 10 ? R.range(0.01, 0.04) : 0);
-  }
-
-  let t = 0;
-  // the dome, front (back = false) or the far side seen through it (back = true): a glassy fill, a diamond
-  // lattice, a bright rim where it turns away, a sheen sweeping up it
-  const dome = (p, back) => {
-    const fade = 1 - smooth(GONE + 0.35, GONE + 0.55, t);
-    if (fade <= 0) return;
-    for (let y = -RY - 1; y < 0; y++)
-      for (let x = CX; x <= CX + RX + 1; x++) {
-        const u = (x + 0.5 - CX) / RX, v = -(y + 0.5) / RY, q = u * u + v * v;
-        if (q > 1 || u < 0 || v < 0) continue;
-        const z = Math.sqrt(1 - q) * (back ? -1 : 1), lon = Math.atan2(u, z), lat = Math.asin(clamp(v));
-        // the lattice, and which cell this is: each cell keeps its own clock for blinking out
-        const a = (lon + lat) * GRID, b = (lon - lat) * GRID, fa = a - Math.floor(a), fb = b - Math.floor(b);
-        const cell = rand(Math.floor(a), Math.floor(b), 31), line = Math.min(fa, 1 - fa, fb, 1 - fb) < 0.13;
-        const gone = GONE + cell * 0.35;
-        if (t > gone) continue;
-        // how far over the surface from the blow, and the two ripples running out from it
-        const d = Math.acos(clamp(Math.cos(lat) * Math.cos(HIT.lat) * Math.cos(lon - HIT.lon) + Math.sin(lat) * Math.sin(HIT.lat), -1, 1));
-        let hit = 0;
-        for (const [t0, k0] of [[0, 1], [0.12, 0.55]]) {
-          const k = t - t0, front = k * 3.6;
-          if (k < 0 || k > 0.55) continue;
-          if (Math.abs(d - front) < 0.2) hit = Math.max(hit, k0 * (1 - k / 0.55));
-          else if (d < front) hit = Math.max(hit, 0.3 * k0 * (1 - k / 0.55));
-        }
-        const rim = 1 - Math.abs(z), flash = t < 0.05, blink = t > gone - 0.06, sheen = Math.abs(((lat * 0.8 - lon * 0.3 - t * 1.6) % 1 + 1) % 1 - 0.5) < 0.05;
-        if (back) {
-          if (line) p.dot(x, y, C[3], 0.5 * fade);
-          continue;
-        }
-        if (q > 0.9) p.dot(x, y, flash || hit > 0.5 ? WHITE : C[6], fade);
-        else if (line) p.dot(x, y, flash || blink || hit > 0.5 ? WHITE : hit > 0.2 || sheen ? C[6] : rim > 0.7 ? C[5] : rim > 0.35 ? C[4] : C[3], fade);
-        else p.blend(x, y, flash || hit > 0.35 ? C[6] : C[3], fade * Math.min(0.85, (flash ? 0.35 : 0.1 + 0.25 * rim * rim) + hit * 0.65));
-        if (((x * 7 + y * 3) & 15) === 0) p.light(x, y, C[4], 0.15 + 0.5 * hit);
-      }
-  };
-
-  return {
-    update(dt) {
-      t += dt;
-      // as cells blink out, little motes of light lift off
-      if (t > GONE && t < GONE + 0.38 && R.chance(0.5)) {
-        const lon = R.range(0, Math.PI / 2), lat = R.range(0.05, 1.4), [x, y] = onDome(lon, lat);
-        ps.spawn(P.STAR, x, y, R.range(-10, 10), -R.range(10, 40), R.range(0.2, 0.36), R.chance(0.5) ? C[6] : C[5], R.range(0.6, 1.4));
-      }
-      ps.update(dt);
-      lights.update(dt);
-    },
-    drawBack(p) {
-      dome(p, true);
-    },
-    draw(p) {
-      dome(p, false);
-      // where the dome meets the floor
-      const fade = 1 - smooth(GONE + 0.3, GONE + 0.55, t);
-      if (fade > 0) for (let x = CX; x <= CX + RX; x++) p.dot(x, 0, t < 0.05 ? WHITE : C[5], fade * (0.6 + 0.4 * ((x - CX) / RX)));
-      // the blow: a hot star where it lands, then the sparks glancing off
-      if (t < 0.03) star(p, hx, hy, sp, 1, 1, [S[3], S[0], S[1], WHITE], 1, 2);
-      else if (t < 0.06) star(p, hx, hy, sp, 1.25, 0.55, [S[3], S[1], S[2], S[0]], 1, 2);
-      ps.draw(p);
-      p.glow(CX + RX * 0.5, -RY * 0.45, RY * 0.9, C[4], 0.2 * (1 - smooth(GONE, GONE + 0.55, t)) + 0.35 * Math.exp(-t / 0.08));
-      lights.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.act = act;
-exports.create = create;
-
-  };
-
-  __factories["fx/impacts/parry.js"] = function (exports, __req) {
-// The star's key frames and the spark spray are adapted from Sprite Fusion's open-source impact
-// (https://www.spritefusion.com/pixel-art-vfx/impact), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, Lights, P, Rng, fit, clamp, smooth, ease, TAU, WHITE } = __req("core/index.js");
-const { star, brokenRing } = __req("fx/impacts/_lib.js");
-
-const meta = {
-  name: "Parry",
-  desc: "Two blades clash: their edges flash in an X, a white four-point star rings out, a ring breaks into arcs and a fan of gold sparks sprays up and rains down.",
-  tags: ["impact", "parry", "block", "clash", "sword", "metal", "sparks", "one-shot"],
-  size: [200, 112],
-  origin: [100, 96],
-  duration: 1,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  options: { palette: ["#2a1a08", "#6a4410", "#b07a1a", "#e8b030", "#ffe066", "#fff6c4", "#ffffff"], height: 30, seed: 11 },
-};
-
-function create(o) {
-  const C = fit(o.palette, 7), R = new Rng(o.seed), X = 0, Y = -o.height, floor = () => 0;
-  const ps = new Particles({ rng: R, ground: floor, sparks: [C[4], C[4], C[3], C[2]] });
-  const lights = new Lights();
-  // a hard four-point star: long arms on the axes, short ones between
-  const sp = [];
-  for (let i = 0; i < 8; i++) sp.push({ a: (i * Math.PI) / 4 + R.range(-0.04, 0.04), len: i % 2 ? R.range(6, 8) : i % 4 === 0 ? R.range(19, 22) : R.range(14, 17), w: i % 2 ? 1.2 : 2.2 });
-  const segs = Array.from({ length: 6 }, (_, i) => ({ a: (i / 6) * TAU + R.range(-0.1, 0.1), gap: R.range(0.55, 0.8), dr: R.range(0.1, 0.35) }));
-  // the two edges that met: lines crossing in an X
-  const edges = [-0.62 + R.range(-0.08, 0.08), Math.PI + 0.62 + R.range(-0.08, 0.08)];
-
-  lights.add(X, Y, 60, C[4], 0.65, 0.4);
-  lights.add(X, Y, 22, WHITE, 0.8, 0.08);
-  // the fan: sparks thrown up and out to both sides, arcing over and raining down to bounce on the floor
-  for (let i = 0; i < 24; i++) {
-    const s = i % 2 ? 1 : -1, a = -Math.PI / 2 + s * R.range(0.3, 1.3), v = R.range(130, 290);
-    ps.spawn(P.SPARK, X + s * R.range(1, 3), Y, Math.cos(a) * v, Math.sin(a) * v, R.range(0.45, 0.85), WHITE, 1, i > 17 ? R.range(0.02, 0.07) : 0);
-  }
-  for (let i = 0; i < 8; i++) {
-    const a = R.range(0, TAU), v = R.range(40, 110);
-    ps.spawn(P.MOTE, X, Y, Math.cos(a) * v, Math.sin(a) * v - 20, R.range(0.3, 0.55), R.pick([C[5], C[6]]), 0.6, R.range(0, 0.04));
-  }
-  for (let i = 0; i < 3; i++) {
-    const a = R.range(0, TAU), d = R.range(12, 26);
-    ps.spawn(P.STAR, X + Math.cos(a) * d, Y + Math.sin(a) * d, 0, -3, R.range(0.22, 0.34), WHITE, R.range(1.6, 2.6), R.range(0.1, 0.3));
-  }
-
-  let t = 0;
-  return {
-    update(dt) {
-      t += dt;
-      ps.update(dt);
-      lights.update(dt);
-    },
-    draw(p) {
-      // the ring: rings out off the star and breaks into arcs that fly on and cool
-      const u = (t - 0.03) / 0.36;
-      if (u >= 0 && u < 1) {
-        const r = 8 + 24 * ease.outCubic(u), brk = smooth(0.15, 0.6, u), i = u < 0.15 ? 6 : u < 0.35 ? 5 : u < 0.6 ? 4 : 3;
-        brokenRing(p, X, Y, r, Math.max(1, 2.6 * Math.pow(1 - u, 1.2)), segs, brk, C[i], C[Math.max(2, i - 2)], u < 0.6 ? 1 : (1 - u) / 0.4, 1, 0);
-        if (u < 0.5) p.glowRing(X, Y, r, 5, C[4], 0.3 * (1 - u / 0.5));
-      }
-      ps.draw(p);
-      // the edges flash where they met
-      if (t < 0.058)
-        for (const a of edges) {
-          const ca = Math.cos(a), sa = Math.sin(a), L = t < 0.025 ? 26 : 32, k = t < 0.025 ? 1 : 0.6;
-          for (let d = -L; d <= L; d += 0.5) {
-            const q = Math.abs(d) / L;
-            p.dot(X + ca * d, Y + sa * d, q < 0.4 ? WHITE : q < 0.75 ? C[5] : C[4], q < 0.6 ? 1 : k * (1.3 - q));
-          }
-          p.glowLine(X - ca * L, Y - sa * L, X + ca * L, Y + sa * L, 4, C[5], 0.35 * k);
-        }
-      // the star: white, then bigger and gold as it thins, then just a glint
-      if (t < 0.025) star(p, X, Y, sp, 1, 1, [C[4], WHITE, WHITE, WHITE], 1, 2.6);
-      else if (t < 0.058) star(p, X, Y, sp, 1.25, 0.65, [C[2], C[5], C[6], WHITE], 1, 2.6);
-      else if (t < 0.092) star(p, X, Y, sp, 1.4, 0.3, [C[2], C[4], C[5], C[6]], 1, 2);
-      const pop = Math.exp(-t / 0.05);
-      if (pop > 0.02) {
-        p.glow(X, Y, 30, C[4], 0.5 * pop);
-        p.glow(X, Y, 10, WHITE, 0.4 * pop);
-      }
-      lights.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.create = create;
-
   };
 
   __factories["fx/ice/_lib.js"] = function (exports, __req) {
@@ -4148,6 +3316,7 @@ exports.create = create;
 // cracks that race through a shape. Files starting with _ are helpers, not effects.
 // The crack walk and the faceted crystal shading are adapted from Sprite Fusion's open-source ice
 // (https://www.spritefusion.com/pixel-art-vfx/ice), MIT License, Copyright (c) 2026 Hugo Duprez.
+
 const { GRAVITY, clamp, luma, TAU, WHITE } = __req("core/index.js");
 
 /** Is (x, y) inside the polygon pts [[x, y], ...]? (even-odd rule) */
@@ -4499,6 +3668,7 @@ function drawFractures(p, cracks, reach, C, opts = {}) {
     }
 }
 
+
 exports.inPoly = inPoly;
 exports.centroid = centroid;
 exports.splitPoly = splitPoly;
@@ -4511,251 +3681,6 @@ exports.snowflake = snowflake;
 exports.endBy = endBy;
 exports.fractures = fractures;
 exports.drawFractures = drawFractures;
-
-  };
-
-  __factories["fx/ice/ice-shatter.js"] = function (exports, __req) {
-// The crack-and-burst recipe (cracks walking out from the point of impact, a white frame, the ice flung apart
-// as shards with ice dust and glints) is adapted from Sprite Fusion's open-source ice
-// (https://www.spritefusion.com/pixel-art-vfx/ice), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, Bits, Lights, P, B, Rng, fit, sparkle, flare, clamp, smooth, seg, ease, rand, TAU, WHITE } = __req("core/index.js");
-const { Panes, endBy, inPoly, centroid, splitPoly, fractures, drawFractures } = __req("fx/ice/_lib.js");
-
-const meta = {
-  name: "Ice shatter",
-  desc: "A block of ice takes a hit from the left: it jolts, cracks race over its faces, it flashes white and bursts into chunks that tumble, bounce and skid off in a roll of ice dust.",
-  tags: ["ice", "shatter", "break", "destroy", "impact", "directional", "one-shot"],
-  size: [224, 112],
-  origin: [68, 90],
-  duration: 2.8,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  options: { palette: ["#151a3d", "#212f6b", "#2c58aa", "#3a8bd8", "#62c8f4", "#a6ecff", "#dcfbff", "#ffffff"], seed: 6 },
-};
-
-const HIT = 0.26, CRACK2 = 0.4, SHIVER = 0.54, FLASH = 0.62, BURST = 0.68;
-// the block, seen from the front and a little above: a front face, a top, a side in shadow
-const FRONT = [[-16, 0], [-16, -28], [12, -28], [12, 0]];
-const TOP = [[-16, -28], [-8, -34], [20, -34], [12, -28]];
-const SIDE = [[12, 0], [12, -28], [20, -34], [20, -6]];
-const SIL = [[-16, 0], [-16, -28], [-8, -34], [20, -34], [20, -6], [12, 0]];
-const HIT_AT = [-16, -15];
-const PLANE = [[-16, -21], [-5, -28], [3, -13], [-16, -9]]; // a fracture plane inside, lighter
-const SHADE = [[5, -28], [12, -28], [12, -10]]; // the far corner in shadow
-
-function create(o) {
-  const C = fit(o.palette, 8), R = new Rng(o.seed), floor = () => 0;
-  const ps = new Particles({ rng: R, ground: floor, sparks: [C[7], C[6], C[5], C[4]], haze: C[5] });
-  const bits = new Bits({ ground: floor }), lights = new Lights(), scuffs = [];
-  const splinter = (x, y, vx, n) => {
-    for (let i = 0; i < n; i++) bits.add({ kind: B.SHARD, x: x + R.range(-2, 2), y: y - 1, vx: vx * 0.6 + R.range(-35, 45), vy: -R.range(30, 100), g: 0.8, drag: 0.6, bounce: 0.35, life: R.range(0.4, 0.8), a: R.range(0, TAU), va: R.range(-18, 18), s: R.range(1.2, 2.4), c: C[R.int(4, 7)] });
-  };
-  const panes = new Panes({
-    ground: floor,
-    onLand: (q, x, y, v) => {
-      // a chunk hitting the floor: a puff of ice dust, a few splinters, sometimes a glint
-      if (v < 100) return;
-      ps.spawn(P.VAPOUR, x, y - 1, q.vx * 0.3 + R.range(-15, 15), -R.range(2, 10), R.range(0.4, 0.7), C[6], R.range(1.6, 2.8));
-      splinter(x, y, q.vx, 2);
-      if (R.chance(0.3)) ps.spawn(P.STAR, x, y - 3, 0, -5, R.range(0.2, 0.4), WHITE, R.range(0.8, 1.6));
-    },
-    onSkid: (q, x) => {
-      // sliding chunks scuff frost onto the floor
-      if (R.chance(0.5)) scuffs.push({ x: Math.round(x + R.range(-1, 1)), t: 0 });
-    },
-    onCrumble: (q) => {
-      splinter(q.x, 0, q.vx, 3);
-      ps.spawn(P.VAPOUR, q.x, -1, R.range(-10, 14), -R.range(2, 6), R.range(0.4, 0.7), C[6], R.range(1.2, 2));
-    },
-  });
-
-  // the ice's insides: veins of frost and trapped bubbles in the front face
-  const veins = [], bubbles = [];
-  for (let k = 0; k < 3; k++) {
-    let x = R.range(-12, 8), y = R.range(-24, -6), a = R.range(0, TAU);
-    for (let i = 0; i < 9; i++) {
-      a += R.range(-0.6, 0.6);
-      x += Math.cos(a) * 1.5;
-      y += Math.sin(a) * 1.2;
-      if (x < -14 || x > 10 || y < -26 || y > -2) break;
-      veins.push([Math.floor(x), Math.floor(y)]);
-    }
-  }
-  for (let k = 0; k < 5; k++) bubbles.push([R.int(-12, 8), R.int(-23, -4), R.chance(0.4) ? 1 : 0]);
-  const inside = (x, y) => inPoly(SIL, x, y);
-  const cracks = fractures(R, inside, HIT_AT[0] + 1, HIT_AT[1], 4, { len: 8, a0: -0.9, spread: 1.9 });
-  const cracks2 = fractures(R, inside, HIT_AT[0] + 1, HIT_AT[1], 6, { len: 18, a0: -1.3, spread: 2.7, fork: 0.16 });
-
-  let t = 0, struck = false, burst = false, wave2 = false, white = false;
-  const jolt = () => (t >= HIT && t < HIT + 0.05 ? 2 : t >= HIT + 0.05 && t < HIT + 0.12 ? 1 : t >= SHIVER && t < FLASH ? (Math.floor(t * 40) % 2 ? 1 : 0) : 0);
-
-  // the block: shaded faces, frost veins and bubbles inside, lit edges, a dark rim
-  const drawBlock = (p) => {
-    if (t >= BURST) return;
-    const jx = jolt(), wh = t >= FLASH, sweep = -40 + 70 * seg(t, 0.04, 0.3);
-    const sh = (pts) => pts.map(([x, y]) => [x + jx, y]);
-    // rim
-    p.poly(sh([[-17, 1], [-17, -28.5], [-8.3, -35.2], [21, -35.2], [21, -5.6], [12.5, 1]]), C[0]);
-    if (wh) {
-      p.poly(sh(SIL), WHITE);
-      return;
-    }
-    // the front: lit at the top, deep at the foot, the far edges showing through, a fracture plane catching
-    // light, reflections streaked across the upper left
-    p.poly(sh(FRONT), (x, y) => {
-      const lx = x - jx, d = lx + y * 0.8;
-      if (Math.abs(d - sweep) < 1.3 && y < -6) return WHITE;
-      if (y < -9 && (Math.abs(d + 21) < 1.1 || Math.abs(d + 16.5) < 0.6)) return C[6];
-      if (((Math.abs(lx + 7.5) < 0.5 && y < -6) || (Math.abs(y + 5.5) < 0.5 && lx > -8)) && (Math.floor(lx) + Math.floor(y)) % 2 === 0) return C[5];
-      if (inPoly(PLANE, lx, y)) return y < -25.5 ? C[6] : C[5];
-      if (inPoly(SHADE, lx, y)) return C[3];
-      return y < -25.5 ? C[5] : y < -8 ? C[4] : y < -2.5 ? C[3] : C[2];
-    });
-    p.poly(sh(TOP), (x, y) => (y > -29.5 ? C[7] : y < -32.5 ? C[5] : rand(Math.floor(x), Math.floor(y), 3) < 0.08 ? C[7] : C[6]));
-    p.poly(sh(SIDE), (x, y) => {
-      const lx = x - jx;
-      return lx < 13.5 ? C[3] : Math.abs(lx - 16.5) < 0.6 && y < -8 ? C[3] : y > (lx - 12) * -0.75 - 3 ? C[1] : C[2];
-    });
-    for (const [x, y] of veins) p.px(x + jx, y, C[5]);
-    for (const [x, y, big] of bubbles) {
-      p.px(x + jx, y, C[6]);
-      if (big) p.px(x + jx + 1, y, C[5]), p.px(x + jx, y + 1, C[5]);
-    }
-    const E = (a, b, c) => p.line(a[0] + jx, a[1], b[0] + jx, b[1], c);
-    E([-16, -28], [12, -28], WHITE);
-    E([-16, -28], [-8, -34], C[6]);
-    E([-8, -34], [20, -34], C[5]);
-    E([12, -28], [20, -34], C[7]);
-    E([-16, -1], [-16, -28], C[5]);
-    E([12, -1], [12, -28], C[6]);
-    E([20, -6], [20, -34], C[3]);
-    E([13, -1], [20, -6], C[1]);
-    if (t >= HIT) drawFractures(p, cracks, (t - HIT) * 170, C, { ox: jx });
-    if (t >= CRACK2) drawFractures(p, cracks2, (t - CRACK2) * 200, C, { ox: jx });
-  };
-
-  // the floor: a frost patch where the block stands, frost scuffed along by sliding chunks
-  const drawFloor = (p) => {
-    const out = 1 - smooth(BURST + 0.6, BURST + 1.5, t);
-    if (out > 0)
-      for (let x = -22; x <= 26; x++) {
-        const d = Math.abs(x - 2) / 24, h = rand(x, 41), a = out * clamp((1.1 - d) / 0.25);
-        if (a <= 0) continue;
-        p.dot(x, 0, h < 0.35 ? WHITE : C[6], a);
-        if (h < 0.4 && (x < -16 || x > 20)) p.dot(x, -1, C[5], a);
-        for (let j = 1; j <= 1 + Math.round(rand(x, 7) * 3 * (1 - d)); j++) p.dot(x, j, j < 2 ? C[5] : C[4], a * (1 - j / 5));
-      }
-    for (const s of scuffs) {
-      const a = 1 - s.t / 0.9;
-      if (a > 0) p.dot(s.x, 0, s.t < 0.15 ? WHITE : C[6], a), p.dot(s.x, 1, C[4], a * 0.6);
-    }
-  };
-
-  const explode = () => {
-    // chunks of each face, cut at random, flung away from the hit, mostly right and up
-    const chop = (pts, max, depth) => {
-      const c = centroid(pts);
-      return c.area < max || depth > 4 ? [pts] : splitPoly(pts, c.x + R.range(-1, 1), c.y + R.range(-1, 1), R.range(0, Math.PI)).flatMap((q) => chop(q, max, depth + 1));
-    };
-    for (const [face, tone, max] of [[FRONT, 0.6, 46], [TOP, 1, 40], [SIDE, 0.3, 46]])
-      for (const part of chop(face, max, 0)) {
-        const m = centroid(part), dx = m.x - HIT_AT[0], dy = m.y - HIT_AT[1], d = Math.hypot(dx, dy) || 1, sp = R.range(50, 150) * (0.7 + 0.3 * (1 - d / 40));
-        panes.add({
-          pts: part.map(([x, y]) => [x - m.x, y - m.y]), x: m.x, y: m.y, vx: (dx / d) * sp * 0.9 + R.range(40, 110), vy: (dy / d) * sp * 0.4 - R.range(60, 200),
-          a: 0, va: R.range(-10, 10), f: R.range(-0.9, 0.9), vf: R.range(-7, 7), tone, lit: tone, g: 0.9, drag: 0.5, bounce: 0.38, solid: true, brittle: 3, crumble: R.range(0.25, 0.6), life: R.range(1.5, 1.9),
-        });
-      }
-    for (let i = 0; i < 46; i++) {
-      const x = R.range(-15, 19), y = -R.range(1, 33), dx = x - HIT_AT[0], dy = y - HIT_AT[1], d = Math.hypot(dx, dy) || 1, sp = R.range(60, 200);
-      if (!inside(x, y)) continue;
-      bits.add({ kind: R.chance(0.15) ? B.CHUNK : B.SHARD, x, y, vx: (dx / d) * sp * 0.8 + R.range(20, 90), vy: (dy / d) * sp * 0.4 - R.range(60, 240), g: 0.85, drag: 0.6, bounce: 0.32, life: R.range(0.8, 1.4), a: R.range(0, TAU), va: R.range(-22, 22), s: R.range(1.2, 3.4), c: C[R.int(4, 7)], ramp: [C[1], C[3], C[4], C[6], C[7]] });
-    }
-    // ice dust rolls out along the floor, vapour hangs where it stood, a flurry, glints, a flash of light
-    for (let i = 0; i < 9; i++) ps.spawn(P.VAPOUR, R.range(-6, 18), -R.range(1, 6), R.range(10, 130), -R.range(2, 12), R.range(0.6, 1.1), C[6], R.range(2.2, 3.8));
-    for (let i = 0; i < 5; i++) ps.spawn(P.DUST, R.range(-6, 16), -R.range(1, 4), R.range(30, 110), -R.range(2, 8), R.range(0.5, 0.9), C[5], R.range(1.6, 2.8));
-    for (let i = 0; i < 4; i++) ps.spawn(P.VAPOUR, R.range(-8, 18), -R.range(8, 28), R.range(-10, 50), -R.range(8, 24), R.range(0.6, 1), C[6], R.range(2.6, 4));
-    for (let i = 0; i < 16; i++) {
-      const a = R.range(-Math.PI * 0.9, -0.1), sp = R.range(40, 140);
-      ps.spawn(P.FLAKE, R.range(-8, 16), -R.range(6, 28), Math.cos(a) * sp + 20, Math.sin(a) * sp, R.range(1, 1.6), R.chance(0.6) ? WHITE : C[6], R.range(0.5, 1.6));
-    }
-    for (let i = 0; i < 7; i++) ps.spawn(P.STAR, R.range(-14, 40), -R.range(4, 40), R.range(-8, 16), -R.range(4, 16), R.range(0.4, 0.8), R.chance(0.5) ? WHITE : C[6], R.range(1, 2.4));
-    lights.add(2, -17, 64, WHITE, 0.85, 0.14);
-    lights.add(16, -18, 86, C[4], 0.5, 0.55);
-  };
-
-  return {
-    update(dt) {
-      t += dt;
-      // the hit: a flash on the left face, chips and sparks thrown back, the block jolts
-      if (!struck && t >= HIT) {
-        struck = true;
-        lights.add(HIT_AT[0], HIT_AT[1], 24, WHITE, 0.6, 0.08);
-        lights.add(HIT_AT[0] + 6, HIT_AT[1], 40, C[5], 0.4, 0.3);
-        for (let i = 0; i < 12; i++) {
-          const a = Math.PI + R.range(-0.9, 0.9), sp = R.range(50, 120);
-          ps.spawn(P.SPARK, HIT_AT[0] - 1, HIT_AT[1], Math.cos(a) * sp, Math.sin(a) * sp - 40, R.range(0.15, 0.4));
-        }
-        for (let i = 0; i < 6; i++) {
-          const a = Math.PI + R.range(-1, 0.8), sp = R.range(40, 100);
-          bits.add({ kind: B.SHARD, x: HIT_AT[0] - 1, y: HIT_AT[1] + R.range(-2, 2), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, g: 0.85, drag: 0.6, bounce: 0.3, life: R.range(0.5, 0.9), a: R.range(0, TAU), va: R.range(-20, 20), s: R.range(1.2, 2.4), c: C[R.int(5, 7)] });
-        }
-      }
-      if (!wave2 && t >= CRACK2) {
-        wave2 = true;
-        lights.add(0, -16, 36, C[6], 0.35, 0.15);
-        for (let i = 0; i < 3; i++) bits.add({ kind: B.SHARD, x: R.range(-14, 18), y: -R.range(4, 30), vx: R.range(-30, 30), vy: -R.range(10, 50), g: 0.85, drag: 0.6, bounce: 0.3, life: R.range(0.4, 0.7), a: R.range(0, TAU), va: R.range(-20, 20), s: R.range(1, 2), c: C[R.int(5, 7)] });
-      }
-      if (!white && t >= FLASH) {
-        white = true;
-        lights.add(2, -17, 44, WHITE, 0.7, 0.08);
-      }
-      if (!burst && t >= BURST) {
-        burst = true;
-        explode();
-      }
-      // glints wink on the settling debris
-      if (burst && t < BURST + 1 && R.chance(0.08) && bits.list.length) {
-        const b = R.pick(bits.list);
-        ps.spawn(P.STAR, b.x, b.y - 1, 0, -3, R.range(0.2, 0.4), R.chance(0.5) ? WHITE : C[6], R.range(0.6, 1.5));
-      }
-      for (let i = scuffs.length - 1; i >= 0; i--) if ((scuffs[i].t += dt) > 0.9) scuffs.splice(i, 1);
-      ps.update(dt);
-      bits.update(dt);
-      panes.update(dt);
-      lights.update(dt);
-      endBy(t, meta.duration, ps, bits, panes);
-    },
-    drawBack(p) {
-      drawFloor(p);
-      ps.draw(p, "back");
-    },
-    draw(p) {
-      drawBlock(p);
-      // the hit: a star and a short flare on the left face
-      const h = t - HIT;
-      if (h >= 0 && h < 0.2) {
-        sparkle(p, HIT_AT[0] - 1, HIT_AT[1], 9 * ease.outBack(Math.min(1, h / 0.04)) * (1 - h / 0.2), C[6], C[4], 0.7);
-        if (h < 0.08) flare(p, HIT_AT[0] - 1, HIT_AT[1], 14 * (1 - h / 0.08), 1 - h / 0.08, C);
-      }
-      // cold light in the ice, brighter as it cracks; a pool on the floor
-      const k = 1 - smooth(BURST, BURST + 0.4, t), crk = smooth(HIT, FLASH, t);
-      if (k > 0) {
-        p.glow(2, -17, 34, C[4], (0.16 + 0.22 * crk) * k);
-        p.glow(2, -2, 30, C[4], 0.14 * k);
-      }
-      if (t >= FLASH && t < BURST + 0.12) flare(p, 2, -17, 26 * (1 - clamp((t - FLASH) / 0.18)), 1 - clamp((t - FLASH) / 0.18), C);
-      panes.draw(p, C);
-      bits.draw(p);
-      ps.draw(p, "front");
-      lights.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.create = create;
-
   };
 
   __factories["fx/fire/_lib.js"] = function (exports, __req) {
@@ -4764,6 +3689,7 @@ exports.create = create;
 // looping effects can draw them from t alone and stay seamless. The tongue, lick, puff, smoke, ember and spark
 // recipes are adapted from Sprite Fusion's open-source fire (https://www.spritefusion.com/pixel-art-vfx/fire),
 // MIT License, Copyright (c) 2026 Hugo Duprez.
+
 const { rand, rng, wrap, noise, mix, hex, clamp, WHITE, SMOKE_RAMP, P, PF } = __req("core/index.js");
 
 /** Smooth value noise in [-1, 1] that repeats every `period` cells (a whole number). */
@@ -5085,6 +4011,7 @@ function burn(p, t, T, o) {
   return { tip, fl };
 }
 
+
 exports.pnoise = pnoise;
 exports.noiseFor = noiseFor;
 exports.looped = looped;
@@ -5107,342 +4034,13 @@ exports.sparkAt = sparkAt;
 exports.floorLight = floorLight;
 exports.simDraw = simDraw;
 exports.burn = burn;
-
-  };
-
-  __factories["fx/fire/fire-ring.js"] = function (exports, __req) {
-// The flame-puff, smoke and spark recipe and the floor ring are adapted from Sprite Fusion's open-source explosion
-// (https://www.spritefusion.com/pixel-art-vfx/explosion), and the tongue from its fire
-// (https://www.spritefusion.com/pixel-art-vfx/fire), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, Lights, P, PF, Rng, fit, band, clamp, smooth, ease, noise, rand, TAU, WHITE, hex, mix, rgb, READY } = __req("core/index.js");
-const { hotFirst, flameTongue, simDraw, LAYERS, BACK_LAYERS } = __req("fx/fire/_lib.js");
-
-const meta = {
-  name: "Fire ring",
-  desc: "A white flash at the feet, then flames race outward along the floor in a ring, flaring as the front passes and burning down behind it over a smouldering scorch.",
-  tags: ["fire", "ring", "nova", "aoe", "spell", "ground", "one-shot"],
-  size: [224, 128],
-  origin: [112, 92],
-  duration: 3.9,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  actor: 2,
-  options: {
-    palette: ["#4a1712", "#8a1f17", "#c9281f", "#f2561d", "#ff8a2a", "#ffc23d", "#ffe26b", "#fff3a6", "#ffffff"],
-    reach: 92,
-    seed: 6,
-  },
-};
-
-const HIGH = { turn: 1.15, crouch: 0, fx: -7, fy: -44, bx: 8, by: -44, ffx: -5, fbx: 6 };
-const SLAM = { turn: 1.15, crouch: 8, lean: 3, fx: -9, fy: -8, bx: 11, by: -8, ffx: -8, fbx: 9 };
-const EASE = { turn: 1, crouch: 2, fx: -8, fy: -17, bx: 9, by: -17, ffx: -4, fbx: 5 };
-const act = {
-  target: { x: 70 },
-  poses: [
-    [-0.32, READY],
-    [0.02, HIGH],
-    [0.27, { ...HIGH, y: -1 }],
-    [0.32, SLAM, "snap"],
-    [0.85, { ...SLAM, crouch: 7 }],
-    [1.5, EASE],
-    [2.4, READY],
-    [3.9, READY],
-  ],
-  hits: [
-    { t: 0.32, stop: 0.1, shake: 0.28, amp: 3, target: false },
-    { t: 0.6, push: 1.2, straw: 10, y: -8, skin: "char" },
-    { t: 3.5, push: 0, straw: 0, flash: 0, skin: null },
-  ],
-  dust: [{ t: 0.32, x: 10, n: 6, dir: 1 }, { t: 0.32, x: -10, n: 6, dir: -1 }],
-};
-
-const SY = 0.2, CHARGE = 0.32, SPREAD = 0.75, SOOT = hex("#0d0a12"), SOOT2 = hex("#17121d"), WARM = rgb(255, 176, 96);
-// the dying flames: deep orange and red, no white heart
-const EMBER_LAYERS = [[1, 1, 7], [0.7, 0.8, 6], [0.4, 0.55, 5]];
-
-function create(o) {
-  const F = fit(o.palette, 9), H = hotFirst(F), REACH = o.reach, R = new Rng(o.seed), floor = () => 0, S = o.seed * 7;
-  const ps = new Particles({ rng: R, ground: floor, sparks: [H[1], H[2], H[4], H[5]] }), lights = new Lights();
-  const GLOW = mix(mix(H[3], H[4], 0.5), WHITE, 0.25);
-  const front = (t) => REACH * ease.outCubic(clamp((t - CHARGE) / SPREAD));
-  const reachedAt = (d) => CHARGE + SPREAD * (1 - Math.cbrt(1 - Math.min(1, d / REACH)));
-  // the flames: rings of tongues on the floor, each lit as the front reaches it, flaring then burning down
-  const sites = [];
-  for (let r = 10; r <= REACH; r += 9) {
-    const per = TAU * Math.sqrt((r * r + (r * SY) ** 2) / 2), n = Math.max(5, Math.round(per / 8.5));
-    for (let k = 0; k < n; k++) {
-      const a = ((k + R.range(0.15, 0.85)) / n) * TAU, rr = r + R.range(-3, 3), q = Math.min(1, rr / REACH);
-      // near the middle they flash and go out as the front passes; the rim, where it stops, burns on and down
-      sites.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr * SY, back: Math.sin(a) < 0, t0: reachedAt(rr) + R.range(0, 0.04), life: (0.3 + 1.0 * q * q) * R.range(0.85, 1.2), h: R.range(9, 15) * (0.6 + 0.55 * q), w: R.range(1.8, 2.7) * (0.75 + 0.3 * q), n: R.int(0, 1e5) });
-    }
-  }
-  sites.sort((a, b) => a.y - b.y);
-  let t = 0, burst = false;
-
-  const flames = (p, back) => {
-    const NZ = (rate, seed = 0, off = 0) => noise(t * rate + off, seed);
-    for (const s of sites) {
-      if (s.back !== back) continue;
-      const age = t - s.t0;
-      if (age < 0 || age > s.life) continue;
-      const u = age / s.life, rise = ease.outBack(clamp(age / 0.08), 2), fade = 1 - Math.pow(Math.max(0, (u - 0.1) / 0.9), 1.3);
-      const h = s.h * rise * fade * (0.85 + 0.15 * noise(t * 3.3, s.n)) * (1 + 0.5 * Math.max(0, noise(t * 2.6, s.n + 70) - 0.55));
-      if (h < 1) continue;
-      // fresh flames white-hot, then cooling as they burn down; the far ones a step dimmer
-      const L = u < 0.3 ? (back ? BACK_LAYERS : LAYERS) : u < 0.65 ? BACK_LAYERS : EMBER_LAYERS;
-      flameTongue(p, s.x, s.y, h, s.w * (0.6 + 0.4 * fade), NZ(2.2, s.n + 40) * 1.5 - s.x * 0.02, NZ, s.n, H, L);
-    }
-  };
-  // the scorch: a translucent stain of soot where the fire has crossed, sparse embers cooling in it
-  const scorch = (p) => {
-    const fr = front(t), end = 1 - smooth(meta.duration - 1.2, meta.duration - 0.15, t);
-    if (fr < 1 || end <= 0) return;
-    for (let y = Math.floor(-fr * SY); y <= Math.ceil(fr * SY); y++)
-      for (let x = Math.floor(-fr); x <= Math.ceil(fr); x++) {
-        const d = Math.hypot(x + 0.5, (y + 0.5) / SY);
-        if (d > fr) continue;
-        const since = t - reachedAt(d), h = rand(x, y, S), hot = 1 - since / (1.2 + h * 0.9);
-        if (hot > 0 && h < 0.03 + 0.06 * hot) {
-          p.px(x, y, hot > 0.7 ? H[3] : hot > 0.45 ? H[4] : hot > 0.2 ? H[5] : H[6]);
-          p.light(x, y, H[4], 0.3 * hot);
-          continue;
-        }
-        p.blend(x, y, h < 0.5 ? SOOT : SOOT2, Math.min(1, since * 3) * (0.55 - (d / REACH) * 0.25) * end);
-      }
-  };
-  const ring = (p, back) => {
-    const k = (t - CHARGE) / (SPREAD + 0.1);
-    if (k < 0 || k >= 1) return;
-    band(p, 0, 0, front(t) + 1.5, SY, Math.max(1.5, 6 * (1 - k)), k < 0.75 ? 1 : (1 - k) / 0.25, [H[6], H[4], H[2], H[1]], (g) => Math.sin(g) < 0 === back, k < 0.12);
-  };
-
-  return {
-    update(dt) {
-      t += dt;
-      // the charge: streaks of fire spiral in to the feet, heat building there
-      if (t < CHARGE - 0.05 && R.chance(0.9 * dt * 60)) {
-        const a = R.range(0, TAU), d = R.range(26, 54), T = R.range(0.18, 0.26), v = (d * 3) / (Math.exp(3 * T) - 1);
-        const x = Math.cos(a) * d, y = Math.min(-2, -6 + Math.sin(a) * d * 0.45), l = Math.hypot(x, y + 4) || 1;
-        ps.spawn(P.STREAK, x, y, (-x / l) * v, ((-4 - y) / l) * v, T, R.chance(0.5) ? H[2] : H[3]);
-      }
-      if (t < CHARGE && R.chance(0.5 * dt * 60 * (t / CHARGE))) ps.spawn(P.FIRE, R.range(-4, 4), -1, R.range(-8, 8), -R.range(20, 40), R.range(0.12, 0.24), 0, R.range(1, 2.2));
-      if (!burst && t >= CHARGE) {
-        burst = true;
-        lights.add(0, -18, 64, WARM, 0.85, 0.5);
-        lights.add(0, -6, 30, WHITE, 0.8, 0.08);
-        for (let i = 0; i < 40; i++) {
-          const a = R.range(0, TAU), sp = R.range(80, 220);
-          ps.spawn(P.SPARK, Math.cos(a) * 3, -2, Math.cos(a) * sp, Math.sin(a) * sp * 0.4 - R.range(40, 120), R.range(0.2, 0.5));
-        }
-      }
-      // fire shed off the burning ring: puffs that rise and some cool into smoke, and embers
-      if (t > CHARGE && t < CHARGE + SPREAD + 1.2)
-        for (let i = 0; i < 3; i++) {
-          if (!R.chance(0.75 * dt * 60)) continue;
-          const s = R.pick(sites), age = t - s.t0;
-          if (age < 0 || age > s.life * 0.7) continue;
-          ps.spawn(P.FIRE, s.x + R.range(-1, 1), s.y - s.h * 0.6, R.range(-5, 5), -R.range(20, 40), R.range(0.2, 0.4), 0, R.range(1.2, 2.4), 0, R.chance(0.5) ? PF.SMOKES | (s.back ? PF.BACK : 0) : s.back ? PF.BACK : 0);
-          if (R.chance(0.12)) ps.spawn(P.EMBER, s.x, s.y - s.h * 0.5, R.range(-15, 15), -R.range(30, 70), R.range(0.6, 1.3), H[3], 1, 0, s.back ? PF.BACK : 0);
-        }
-      ps.update(dt);
-      lights.update(dt);
-    },
-    drawBack(p) {
-      scorch(p);
-      ring(p, true);
-      flames(p, true);
-      simDraw(p, ps, H, "back");
-      // light on the floor running with the front
-      const fr = front(t), k = t < CHARGE ? 0 : 1 - smooth(CHARGE + SPREAD, CHARGE + SPREAD + 1.4, t);
-      if (k > 0) for (let i = 0; i < 16; i++) p.glow(Math.cos((i / 16) * TAU) * fr, Math.sin((i / 16) * TAU) * fr * SY - 3, 16, GLOW, 0.2 * k);
-    },
-    draw(p) {
-      ring(p, false);
-      flames(p, false);
-      simDraw(p, ps, H, "front");
-      // the charge glowing at the feet, then the white flash as it goes
-      if (t < CHARGE) p.glow(0, -3, 8 + 22 * (t / CHARGE), GLOW, 0.6 * (t / CHARGE));
-      if (t >= CHARGE && t < CHARGE + 0.1) {
-        const k = 1 - (t - CHARGE) / 0.1;
-        p.ellipse(0, -1, 14 * (0.6 + 0.4 * k), 4, H[2]);
-        p.ellipse(0, -1, 9 * (0.6 + 0.4 * k), 2.6, k > 0.5 ? WHITE : H[1]);
-      }
-      const k = smooth(CHARGE - 0.05, CHARGE, t) * (1 - smooth(CHARGE + SPREAD * 0.5, CHARGE + SPREAD + 1.2, t));
-      if (k > 0) p.glow(0, -6, 92, GLOW, 0.3 * k);
-      lights.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.act = act;
-exports.create = create;
-
-  };
-
-  __factories["fx/explosions/small-explosion.js"] = function (exports, __req) {
-// The particle recipe (fire puffs that cool into smoke, sparks, embers, burning brands, grit, rocks, scorch) is
-// adapted from Sprite Fusion's open-source explosion (https://www.spritefusion.com/pixel-art-vfx/explosion),
-// MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, Bits, Lights, Blazes, P, PF, B, Rng, fit, band, clamp, smooth, ease, rand, TAU, WHITE, hex, mix, scale, rgb } = __req("core/index.js");
-
-const meta = {
-  name: "Explosion",
-  desc: "A ground blast: a white flash and shock rings, fire that cools into a rolling smoke column, sparks, burning brands that land and keep burning, tumbling rocks and a glowing scorch.",
-  tags: ["explosion", "fire", "smoke", "debris", "impact", "one-shot"],
-  size: [300, 240],
-  origin: [150, 196],
-  duration: 5.4,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  options: { palette: ["#4a1712", "#c9281f", "#f2561d", "#ff8a2a", "#ffc23d", "#ffe26b", "#fff3a6", "#ffffff"], stone: "#4a3f69", size: 1, seed: 7 },
-};
-
-const SOOT = hex("#0d0a12"), SOOT2 = hex("#17121d"), OUTLINE = hex("#1a1422"), WARM = rgb(255, 176, 96);
-
-function stone(c) {
-  c = hex(c);
-  return { light: mix(scale(c, 1.35), WHITE, 0.08), body: c, shade: scale(c, 0.64), dust: mix(scale(c, 1.2), rgb(150, 140, 150), 0.3) };
-}
-
-// the floor under the blast: white-hot, cooling through the fire ramp to soot
-function scorch(p, F, t, rx0, cool, fade) {
-  if (fade <= 0) return;
-  const rx = rx0 * Math.min(1, t / 0.08), ry = 4, heat = [...F].reverse();
-  for (let y = 0; y <= 2; y++)
-    for (let x = Math.floor(-rx); x <= Math.ceil(rx); x++) {
-      const dx = (x + 0.5) / rx, dy = (y + 0.5) / ry, d = Math.sqrt(dx * dx + dy * dy);
-      if (d > 1) continue;
-      const k = rand(x * 31 + y, 3), T = Math.pow(clamp(1 - t / cool), 1.4) * (1.25 - d) - k * 0.35;
-      if (T > 0.06) {
-        const c = heat[Math.min(heat.length - 1, Math.floor((1 - Math.min(1, T)) * (heat.length - 1)))];
-        p.dot(x, y, c, fade);
-        if ((x & 3) === 0) p.glow(x + 0.5, y, 6, c, 0.18 * T * fade);
-      } else p.dot(x, y, d < 0.5 ? SOOT : SOOT2, (d < 0.95 - k * 0.3 ? 1 : 1 - d) * fade);
-    }
-}
-
-// a rock: a lit side, a shaded side, an outline, spinning
-function rock(p, b, st) {
-  const r = 0.6 + b.s * 0.75, fade = Math.min(1, b.life / 0.5), lx = Math.cos(b.a) * r * 0.4, ly = Math.sin(b.a) * r * 0.4;
-  p.shade(b.x - r - 1, b.y - r - 1, b.x + r + 1, b.y + r + 1, (x, y, out) => {
-    const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx * 1.15, dy);
-    if (d > r + 0.9) return;
-    const lit = dx * lx + dy * ly;
-    out.c = d > r ? OUTLINE : lit < -0.4 ? st.light : lit > 0.6 ? st.shade : st.body;
-    out.a = fade;
-  });
-}
-
-function create(o) {
-  const F = fit(o.palette, 8), S = o.size, RAD = 18 * S, POWER = 0.9 * Math.pow(S, 0.8), EARTH = 1.6, st = stone(o.stone);
-  const R = new Rng(o.seed), floor = () => 0;
-  let blazes;
-  const ps = new Particles({ rng: R, ground: floor, sparks: [F[6], F[5], F[3], F[2]], onLand: (x, y) => blazes.add(x, y - 0.25, R.range(0.9, 1.5), R.range(0.55, 0.85)) });
-  blazes = new Blazes(ps);
-  const rocks = new Bits({ ground: floor }), lights = new Lights(), flashes = [], rings = [];
-  const Y = -RAD * 0.3;
-  let t = 0;
-
-  // the fireball
-  flashes.push({ r: RAD * 1.05, life: 0.06, max: 0.06 });
-  rings.push({ r0: RAD * 0.45, r1: RAD * 2.7, life: 0.34, max: 0.34, thick: 3, c: F[5] }, { r0: RAD * 0.3, r1: RAD * 1.6, life: 0.22, max: 0.22, thick: 1.8, c: F[3] });
-  lights.add(0, Y, RAD * 3.4, WARM, 0.6 * POWER, 0.7);
-  lights.add(0, Y, RAD * 1.6, WHITE, 0.6, 0.08);
-  for (let i = 0; i < 5; i++) ps.spawn(P.FIRE, R.range(-2.5, 2.5), Y + R.range(-2.5, 2.5), R.range(-20, 20), R.range(-40, -10), R.range(0.18, 0.3), 0, R.range(RAD * 0.4, RAD * 0.55));
-  for (let i = 0; i < Math.round(28 * POWER); i++) {
-    const a = R.range(0, TAU), d = R.range(0, RAD * 0.55), sp = R.range(40, 210) * POWER;
-    ps.spawn(P.FIRE, Math.cos(a) * d, Y + Math.sin(a) * d, Math.cos(a) * sp, Math.sin(a) * sp * 0.8 - 40, R.range(0.55, 1.15), 0, R.range(RAD * 0.22, RAD * 0.46), 0, R.chance(0.45) ? PF.SMOKES | PF.BIG : 0);
-  }
-  for (let i = 0; i < 5; i++) {
-    const a = R.range(0, TAU), d = R.range(RAD * 0.1, RAD * 0.5);
-    ps.spawn(P.SMOKE, Math.cos(a) * d, Y + Math.sin(a) * d, Math.cos(a) * 30, Math.sin(a) * 20 - 30, R.range(0.9, 1.5), rgb(34, 29, 38), R.range(RAD * 0.15, RAD * 0.26), R.range(0.06, 0.2), PF.BIG);
-  }
-  for (let i = 0; i < 5; i++) ps.spawn(P.FIRE, R.range(-RAD * 0.25, RAD * 0.25), Y, R.range(-12, 12), R.range(-180, -100), R.range(0.8, 1.3), 0, R.range(RAD * 0.24, RAD * 0.36), R.range(0, 0.1), R.chance(0.6) ? PF.SMOKES | PF.BIG : 0);
-  for (let i = 0; i < Math.round(10 * POWER); i++) {
-    const a = R.range(0, TAU), d = R.range(0, RAD * 0.7), sp = R.range(15, 100);
-    ps.spawn(P.SMOKE, Math.cos(a) * d, Y + Math.sin(a) * d, Math.cos(a) * sp, Math.sin(a) * sp * 0.6 - 35, R.range(1.8, 2.8), 0, R.range(RAD * 0.26, RAD * 0.44), R.range(0.12, 0.45), PF.BIG);
-  }
-  for (let i = 0; i < Math.round(80 * POWER); i++) {
-    const a = R.range(0, TAU), sp = R.range(140, 380) * POWER;
-    ps.spawn(P.SPARK, 0, Y, Math.cos(a) * sp, Math.sin(a) * sp - 70, R.range(0.18, 0.6));
-  }
-  for (let i = 0; i < Math.round(40 * POWER); i++) {
-    const a = R.range(0, TAU), sp = R.range(30, 150);
-    ps.spawn(P.EMBER, Math.cos(a) * RAD * 0.4, Y + Math.sin(a) * RAD * 0.4, Math.cos(a) * sp, Math.sin(a) * sp - 75, R.range(1.2, 2.6), F[3]);
-  }
-  for (let i = 0; i < Math.round(R.range(9, 14) * Math.max(0, POWER - 0.55)); i++) {
-    const a = -Math.PI / 2 + R.range(-1.35, 1.35), sp = R.range(170, 330);
-    ps.spawn(P.BRAND, 0, Y, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.7, 1.3));
-  }
-  // the ground's part: dust rolling out along the floor, rocks and grit thrown up, a dust column
-  for (let i = 0; i < Math.round(RAD * 0.5); i++) {
-    const s = R.sign();
-    ps.spawn(P.SMOKE, s * R.range(0, RAD * 0.6), -R.range(1, 5 + RAD * 0.04), s * R.range(3, 9.5) * RAD, -R.range(2, 15), R.range(1.1, 2.0), st.dust, R.range(4, 7) + RAD / 6, R.range(0, 0.06), PF.BIG);
-  }
-  for (let i = 0; i < 26 * Math.min(1.5, S); i++)
-    rocks.add({ kind: B.CHUNK, x: R.range(-0.4, 0.4) * RAD, y: -3, vx: R.range(-9, 9) * RAD * 0.25, vy: -R.range(7, 16) * RAD * 0.9, g: 1, drag: 0.4, bounce: 0.3, life: R.range(1.8, 2.6), a: R.range(0, TAU), va: R.range(-16, 16), s: R.int(1, 3) });
-  for (let i = 0; i < Math.round(EARTH * RAD * 4); i++) {
-    const u = R.range(-1, 1), a = -Math.PI / 2 + u * 0.5, sp = R.range(5, 15) * RAD * (1 - 0.45 * Math.abs(u));
-    ps.spawn(P.GRIT, u * 0.25 * RAD, -1, Math.cos(a) * sp, Math.sin(a) * sp, R.range(1.2, 2.2), R.pick([st.light, st.body, st.body, st.shade]), R.chance(0.45) ? 2 : 1);
-  }
-  for (let i = 0; i < Math.round(EARTH * 12); i++)
-    ps.spawn(P.SMOKE, R.range(-0.3, 0.3) * RAD, -R.range(2, RAD * 0.6), R.range(-15, 15), -R.range(60, 190) * EARTH * 0.6, R.range(1.6, 2.6), st.dust, R.range(5, 9) * Math.sqrt(S) + RAD / 7, R.range(0, 0.15), PF.BIG);
-
-  return {
-    update(dt) {
-      t += dt;
-      for (const a of [flashes, rings]) for (let i = a.length - 1; i >= 0; i--) if ((a[i].life -= dt) <= 0) a.splice(i, 1);
-      rocks.update(dt);
-      // rocks that hit hard kick up dust
-      for (const b of rocks.list)
-        if (b.rest && !b.dusted) {
-          b.dusted = true;
-          for (let i = 0; i < 3; i++) ps.spawn(P.DUST, b.x + R.range(-1.5, 1.5), -0.5, R.sign() * R.range(10, 55) * 0.6, -R.range(2, 22), R.range(0.3, 0.65), st.dust, R.range(1.3, 2.8));
-        }
-      blazes.update(dt);
-      ps.update(dt);
-      lights.update(dt);
-    },
-    drawBack(p) {
-      scorch(p, F, t, 22 * S, 1.2 + RAD / 14, 1 - smooth(meta.duration - 1.2, meta.duration - 0.2, t));
-      ps.draw(p, "back");
-      blazes.drawBack(p);
-      const k = t / 0.5;
-      if (k < 1) band(p, 0, 0.5, 80 * S * ease.outCubic(k), 0.16, Math.max(1, (2 + RAD / 9) * (1 - k)), 1.15 - k, [st.body, st.light, F[3], F[6]], (g) => Math.sin(g) < 0);
-    },
-    draw(p) {
-      const k = t / 0.5;
-      if (k < 1) band(p, 0, 0.5, 80 * S * ease.outCubic(k), 0.16, Math.max(1, (2 + RAD / 9) * (1 - k)), 1.15 - k, [st.body, st.light, F[3], F[6]], (g) => Math.sin(g) >= 0);
-      for (const b of rocks.list) rock(p, b, st);
-      ps.draw(p, "front");
-      for (const f of flashes) {
-        const k2 = f.life / f.max, r = f.r * (0.8 + 0.2 * k2);
-        p.circle(0, Y, r + 1.2, F[2]);
-        p.circle(0, Y, r, k2 > 0.45 ? F[6] : F[5]);
-        p.circle(0, Y, r * 0.6, k2 > 0.45 ? WHITE : F[6]);
-      }
-      for (const r of rings) {
-        const k2 = r.life / r.max, e = 1 - Math.pow(k2, 3);
-        p.ring(0, Y, r.r0 + (r.r1 - r.r0) * e, Math.max(1, r.thick * k2 + 0.4), r.c, Math.min(1, k2 * 1.6));
-      }
-      lights.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.create = create;
-
   };
 
   __factories["fx/explosions/_lib.js"] = function (exports, __req) {
 // Shared by the explosions. Not an effect (the leading _ keeps the tools away).
 // The fire balls, rocks and scorch are adapted from Sprite Fusion's open-source explosion
 // (https://www.spritefusion.com/pixel-art-vfx/explosion), MIT License, Copyright (c) 2026 Hugo Duprez.
+
 const { P, PF, clamp, smooth, rand, TAU, WHITE, hex, mix, scale, rgb } = __req("core/index.js");
 
 const OUTLINE = hex("#1a1422"), SOOT = hex("#0d0a12"), SOOT2 = hex("#17121d");
@@ -5894,6 +4492,7 @@ class Column {
   }
 }
 
+
 exports.OUTLINE = OUTLINE;
 exports.stone = stone;
 exports.fireRamp = fireRamp;
@@ -5915,126 +4514,6 @@ exports.dome = dome;
 exports.lobe = lobe;
 exports.Plume = Plume;
 exports.Column = Column;
-
-  };
-
-  __factories["fx/explosions/implosion.js"] = function (exports, __req) {
-// The gathering streaks, the pulse rings and the release (cross flare, rings, light) are adapted from Sprite Fusion's
-// open-source energy charge (https://www.spritefusion.com/pixel-art-vfx/energy), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, Lights, P, Rng, fit, sparkle, clamp, smooth, ease, TAU, WHITE, hex, mix } = __req("core/index.js");
-const { cull } = __req("fx/explosions/_lib.js");
-
-const meta = {
-  name: "Implosion",
-  desc: "Everything is sucked in: streaks and grit rush inward, rings contract and a dark sphere collapses onto a crushed white point; a beat of stillness, then a sharp pop.",
-  tags: ["implosion", "energy", "magic", "collapse", "pop", "one-shot"],
-  size: [208, 184],
-  origin: [104, 92],
-  duration: 1.65,
-  loop: false,
-  fps: 30,
-  bg: "dark",
-  options: { palette: ["#0a0614", "#1c1236", "#3a2470", "#6a44c0", "#a080f0", "#d8c8ff", "#ffffff"], seed: 2 },
-};
-
-const SUCK = 0.8, STILL = 1.02, VOID = hex("#05040a");
-
-function create(o) {
-  const C = fit(o.palette, 7), R = new Rng(o.seed);
-  const ps = new Particles({ rng: R, sparks: [C[6], C[5], C[4], C[3]] }), lights = new Lights();
-  // grit pulled in: specks that spiral toward the middle, faster and faster
-  const grit = Array.from({ length: 70 }, () => {
-    const t0 = R.range(0, 0.4);
-    return { a: R.range(0, TAU), d: R.range(40, 86), t0, T: R.range(0.3, SUCK - 0.04 - t0), spin: R.sign() * R.range(0.6, 1.6), c: R.pick([C[2], C[3], C[4], hex("#4a4458"), hex("#6e6880")]) };
-  });
-  const rays = Array.from({ length: 4 }, (_, i) => (i * TAU) / 4 + Math.PI / 4);
-  let t = 0, popped = false;
-  return {
-    update(dt) {
-      t += dt;
-      if (t < SUCK - 0.26) {
-        // streaks of light rushing in from all round, accelerating, more of them as it goes
-        const k = t / SUCK;
-        for (let n = 0; n < 1 + Math.floor(k * 4); n++) {
-          if (!R.chance(0.9)) continue;
-          const a = R.range(0, TAU), D = R.range(34, 82) * (1 - 0.3 * k), T = R.range(0.14, 0.24), v = (D * 3) / (Math.exp(3 * T) - 1);
-          ps.spawn(P.STREAK, Math.cos(a) * D, Math.sin(a) * D, -Math.cos(a) * v, -Math.sin(a) * v, T, R.chance(0.5) ? C[5] : C[4]);
-        }
-        // vapour drawn in along the way
-        if (R.chance(14 * dt)) {
-          const a = R.range(0, TAU), D = R.range(50, 80);
-          ps.spawn(P.VAPOUR, Math.cos(a) * D, Math.sin(a) * D, -Math.cos(a) * 90, -Math.sin(a) * 90, R.range(0.4, 0.6), C[3], R.range(3, 5));
-        }
-      }
-      if (!popped && t >= STILL) {
-        popped = true;
-        lights.add(0, 0, 90, C[4], 1, 0.4);
-        lights.add(0, 0, 30, WHITE, 0.9, 0.08);
-        for (let i = 0; i < 34; i++) {
-          const a = R.range(0, TAU), sp = R.range(120, 330);
-          ps.spawn(R.chance(0.6) ? P.MOTE : P.STAR, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.2, 0.45), R.pick([C[6], C[5], C[4]]), R.range(0.8, 1.8));
-        }
-      }
-      ps.update(dt);
-      cull(ps, -meta.origin[0] + 3, -meta.origin[1] + 3, meta.size[0] - meta.origin[0] - 3, meta.size[1] - meta.origin[1] - 3);
-      lights.update(dt);
-    },
-    draw(p) {
-      const k = clamp(t / SUCK);
-      if (t < STILL) {
-        // the void: a dark sphere edged with light, collapsing onto the core
-        const vr = 64 * (1 - ease.inCubic(k)) + 3;
-        if (k < 1) {
-          p.disc(0, 0, vr, VOID, 0.35 + 0.35 * k);
-          p.ring(0, 0, vr + 1, 1, k < 0.5 ? C[3] : C[4], 0.5 + 0.5 * k);
-          p.glowRing(0, 0, vr, 5, C[4], 0.18 + 0.3 * k);
-        }
-        // rings pulled in after it, one after another, brighter as they go
-        for (let i = 0; i < 4; i++) {
-          const u = (t - i * 0.17) / 0.34;
-          if (u <= 0 || u >= 1) continue;
-          const r = (70 - i * 8) * (1 - ease.inQuad(u)) + 2;
-          p.ring(0, 0, r, u > 0.7 ? 2 : 1, u > 0.6 ? C[5] : C[3], 0.4 + 0.6 * u);
-        }
-        // the grit, spiralling in
-        for (const q of grit) {
-          const u = (t - q.t0) / q.T;
-          if (u <= 0 || u >= 1) continue;
-          const d = q.d * (1 - ease.inCubic(u)), a = q.a + q.spin * ease.inQuad(u) * 2, x = Math.cos(a) * d, y = Math.sin(a) * d;
-          const x2 = Math.cos(a - q.spin * 0.1) * (d + 4 * u * u + 0.5), y2 = Math.sin(a - q.spin * 0.1) * (d + 4 * u * u + 0.5);
-          p.line(x2, y2, x, y, (v) => (v < 0.5 ? mix(q.c, VOID, 0.4) : q.c));
-        }
-        // the core: growing hotter as it's crushed, then a white point trembling in the stillness
-        const still = t > SUCK, jit = still ? (Math.floor(t * 40) % 2 ? 0.5 : -0.5) : 0, cr = still ? 1.6 : 1 + 3.5 * (1 - k) * k * 4;
-        p.disc(jit, 0, cr + 3.5, VOID, 0.85);
-        p.circle(jit, 0, cr + 1.2, C[4]);
-        p.circle(jit, 0, cr, WHITE);
-        p.glow(0, 0, 10 + 26 * k, C[4], 0.3 + 0.5 * k);
-        if (still) p.glow(0, 0, 8, WHITE, 0.4 + 0.2 * Math.sin(t * 60));
-      } else {
-        // the pop: a white point bursting, a cross flare, a fast thin ring and a slower one
-        const q = (t - STILL) / 0.5, e = ease.outCubic(clamp(q));
-        if (q < 0.08) p.circle(0, 0, 6 * (1 - q / 0.08) + 1, WHITE);
-        if (q < 0.35) {
-          const L = (1 - q / 0.35) * 34 + 3;
-          for (const a of rays) for (let d = 0; d <= L; d += 0.5) p.dot(Math.cos(a) * d, Math.sin(a) * d, d < L * 0.4 ? WHITE : C[5], d < L * 0.7 ? 1 : 1 - (d / L - 0.7) / 0.3);
-          for (const a of rays) for (let d = 0; d <= L * 0.45; d += 0.5) p.dot(Math.cos(a + Math.PI / 4) * d, Math.sin(a + Math.PI / 4) * d, C[5], 1 - d / (L * 0.45));
-        }
-        if (q < 1) {
-          p.ring(0, 0, 4 + 74 * e, Math.max(1, 2.5 * (1 - q)), q < 0.2 ? WHITE : C[5], 1.15 - q);
-          p.ring(0, 0, 2 + 40 * ease.outCubic(clamp(q * 1.4)), 1, C[4], 1 - q);
-        }
-        if (q < 0.6) sparkle(p, 0, 0, 5 * (1 - q / 0.6), WHITE, C[5], 0.6);
-      }
-      ps.draw(p);
-      lights.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.create = create;
-
   };
 
   __factories["fx/holy/_lib.js"] = function (exports, __req) {
@@ -6043,6 +4522,7 @@ exports.create = create;
 // Shared by the holy effects: gold, green and ash ramps, the character's silhouette and recolors, floor ovals,
 // feathers of light (drawn, and simulated as they rock and sink) and plus signs.
 // Files starting with _ are helpers, not effects.
+
 const { WHITE, TAU, clamp, smooth, luma } = __req("core/index.js");
 
 /** Holy gold, dark to bright: a plum shadow, rust, amber, gold, pale gold, cream, white. */
@@ -6226,6 +4706,7 @@ function plus(p, x, y, L, th, R, a = 1, glint = false) {
     }
 }
 
+
 exports.GOLD = GOLD;
 exports.GREEN = GREEN;
 exports.ASH = ASH;
@@ -6238,175 +4719,559 @@ exports.NEAR = NEAR;
 exports.feather = feather;
 exports.Feathers = Feathers;
 exports.plus = plus;
-
   };
 
-  __factories["fx/holy/heal-aoe.js"] = function (exports, __req) {
-const { Particles, Lights, P, Rng, fit, sparkle, flare, band, clamp, smooth, seg, ease, rand, TAU, WHITE } = __req("core/index.js");
-const { GREEN, plus, oval } = __req("fx/holy/_lib.js");
+  __factories["fx/arcane/_lib.js"] = function (exports, __req) {
+// Shared by the arcane effects: a dithered light ramp, closed-form motes and streaks for loops, crackling
+// arcs, floor rings and an original rune alphabet. Files starting with _ are helpers, not effects.
+// The dithered ramp (tone) is adapted from Sprite Fusion's open-source black hole
+// (https://www.spritefusion.com/pixel-art-vfx/black-hole), and the arc drawing from its energy
+// (https://www.spritefusion.com/pixel-art-vfx/energy), MIT License, Copyright (c) 2026 Hugo Duprez.
 
-const meta = {
-  name: "Healing ring",
-  desc: "A seed of green light sinks into the floor and a soft ring rolls out from it; the floor glows where it passes and plus signs sprout and float up.",
-  tags: ["holy", "heal", "aoe", "ring", "plus", "ground", "one-shot"],
-  size: [256, 136],
-  origin: [128, 104],
-  duration: 2.9,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  options: { palette: GREEN, reach: 104, seed: 6 },
-};
+const { scale, clamp, bolt, luma, WHITE } = __req("core/index.js");
 
-const SY = 0.2, SEED = 0.3, ROLL = 1.0;
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+const CROSS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+/** The 4x4 ordered-dither threshold (0..1) of the pixel cell holding (x, y). */
+const bayer = (x, y) => BAYER[((Math.floor(y) & 3) << 2) | (Math.floor(x) & 3)];
 
-function create(o) {
-  const C = fit(o.palette, 8), REACH = o.reach, R = new Rng(o.seed);
-  const ps = new Particles({ rng: R, ground: () => 0, sparks: [WHITE, C[6], C[5], C[4]] });
-  const lights = new Lights();
-  const front = (tt) => (tt < SEED ? 0 : REACH * ease.outCubic(seg(tt, SEED, SEED + ROLL)));
-  const passed = (d) => SEED + ROLL * (1 - Math.cbrt(1 - Math.min(0.999, d / REACH)));
-  // where plus signs sprout: scattered over the floor, each waiting for the ring to reach it
-  const sites = Array.from({ length: 26 }, (_, i) => {
-    const a = R.range(0, TAU), d = REACH * Math.sqrt(R.range(0.04, 0.92)), big = i % 5 < 2;
-    return { x: Math.cos(a) * d, z: Math.sin(a) * d, t0: passed(d) + R.range(0, 0.06), rise: R.range(18, 34), life: R.range(0.9, 1.3), sway: R.range(0, TAU), L: big ? 3 + (i % 5 === 0 ? 1 : 0) : i % 5 === 2 ? 1 : 2, thick: big ? 3 : 1, popped: false };
+/**
+ * Light intensity I (0..1) to a step of ramp R (dark to bright), dithering between neighbouring steps so a
+ * gradient reads smooth at 1x; below lo it thins out through the dither and returns 0 (draw nothing).
+ */
+function tone(R, I, x, y, lo = 0.06, sharp = 0) {
+  const b = bayer(x, y);
+  if (I < lo && b > I / lo) return 0;
+  const n = R.length - 1, f = clamp(I) * n;
+  let i = Math.floor(f);
+  // sharp (0..1) narrows the dithered zone between two steps, so broad areas stay clean and only edges dither
+  const q = sharp > 0 ? clamp((f - i - 0.5) / (1 - sharp) + 0.5) : f - i;
+  if (q > b) i = Math.min(n, i + 1);
+  return R[i];
+}
+
+/** A drifting mote at (x, y) moving (vx, vy) px/s, drawn like the sim's MOTE: bright head, darker tail, light. */
+function mote(p, x, y, vx, vy, c, size = 1, k = 1, glow = 0.4) {
+  const sp = Math.hypot(vx, vy) || 1, ux = vx / sp, uy = vy / sp, len = Math.min(16, 0.5 + sp * 0.026) * size, a = k < 0.35 ? k / 0.35 : 1;
+  if (len > 1.2) p.line(x - ux * len, y - uy * len, x - ux * len * 0.35, y - uy * len * 0.35, scale(c, 0.55), a);
+  p.line(x - ux * len * 0.4, y - uy * len * 0.4, x, y, c, a);
+  if (glow > 0) p.glow(x, y, 2.5 + size, c, glow * k);
+}
+
+/** Energy rushing in, drawn like the sim's STREAK: a white tip, a colored body, a dim dotted tail. */
+function streak(p, x, y, vx, vy, c, a = 1, maxLen = 7, glow = 0.4) {
+  const sp = Math.hypot(vx, vy) || 1, ux = vx / sp, uy = vy / sp, L = clamp(sp / 30, 1, maxLen);
+  for (let d = L; d >= 0; d -= 0.5) p.dot(x - ux * d, y - uy * d, d < 1 ? WHITE : d < L * 0.5 ? c : scale(c, 0.6), (d < L * 0.5 ? 1 : 1.2 - d / L) * a);
+  if (glow > 0) p.glow(x, y, 4, c, glow * a);
+}
+
+/**
+ * A crackling arc from (x0, y0) to (x1, y1): a jagged main path plus forks, as [{ pts, w }]. r is an Rng, so
+ * re-seed it every couple of frames for flicker.
+ */
+function arc(r, x0, y0, x1, y1, { jag = 0.3, forks = 1, forkLen = 0.5 } = {}) {
+  const L = Math.hypot(x1 - x0, y1 - y0), depth = Math.max(1, Math.min(5, Math.round(Math.log2(L / 1.5)))), main = bolt(r, x0, y0, x1, y1, { jag, depth });
+  const out = [{ pts: main, w: 1 }];
+  for (let k = 0; k < forks && main.length > 3; k++) {
+    if (r.next() > 0.7) continue;
+    const i = 1 + Math.floor(r.next() * (main.length - 2)), [x, y] = main[i], [px, py] = main[i - 1];
+    const a = Math.atan2(y - py, x - px) + (r.next() < 0.5 ? -1 : 1) * (0.4 + r.next() * 0.6), l = L * forkLen * (0.4 + 0.6 * r.next()) * (1 - i / main.length);
+    if (l > 1.5) out.push({ pts: bolt(r, x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, { jag: jag * 1.1, depth: Math.max(1, depth - 2) }), w: 0.55 });
+  }
+  return out;
+}
+
+/**
+ * Draw arc paths the way Sprite Fusion draws its bolts: a dithered halo while it's fresh, a body beside the
+ * core, a white core, light along the path. cols: { core, body, halo, glow }; k: 1 fresh .. 0 gone.
+ */
+function drawArc(p, paths, cols, k = 1, glowK = 0.5) {
+  const steps = (fn) => {
+    for (const path of paths)
+      for (let i = 0; i < path.pts.length - 1; i++) {
+        const [ax, ay] = path.pts[i], [bx, by] = path.pts[i + 1], l = Math.max(1, Math.hypot(bx - ax, by - ay));
+        for (let d = 0; d <= l; d += 0.5) fn(ax + ((bx - ax) * d) / l, ay + ((by - ay) * d) / l, path, i, d === 0);
+      }
+  };
+  if (k > 0.45) steps((x, y, path) => { if (path.w >= 1) for (const [dx, dy] of CROSS) p.dot(x + dx * 1.5, y + dy * 1.5, cols.halo, (k - 0.45) * 1.6); });
+  if (k > 0.25) steps((x, y, path) => { if (path.w > 0.4) (p.dot(x + 1, y, cols.body), p.dot(x, y + 1, cols.body)); });
+  steps((x, y, path, i, first) => {
+    p.px(x, y, path.w >= 1 && k > 0.3 ? cols.core : cols.body);
+    if (first && i % 3 === 0) p.glow(x, y, (path.w >= 1 ? 9 : 5) * (0.5 + k * 0.5), cols.glow, glowK * k * path.w);
   });
-  // the rolling ring carries little lights round with it
-  const riders = Array.from({ length: 14 }, (_, i) => ({ a: (i / 14) * TAU + R.range(-0.2, 0.2), w: R.range(0.6, 1.1) * (i % 2 ? 1 : -1) }));
-  let t = 0, released = false;
+}
 
-  function wash(p) {
-    // the floor glows behind the front and fades after it
-    const fr = front(t);
-    if (fr < 2 || t > 2.6) return;
-    p.shade(-fr - 1, -fr * SY - 1, fr + 1, fr * SY + 1, (x, y, out) => {
-      const d = Math.hypot(x, y / SY);
-      if (d > fr) return;
-      const age = t - passed(d), k = Math.exp(-age / 0.35) * smooth(fr, fr - 6, d) * (1 - smooth(1.4, 1.9, t));
-      if (k < 0.04) return;
-      out.l = C[4];
-      out.k = 0.32 * k;
-    });
-  }
+/**
+ * A ring lying on the floor (or any tilted plane): centre (cx, cy), radius r, squashed by sy, 1 px thick at
+ * any size. c and a may be functions of the angle g around it (sin(g) > 0 is the near side, towards the viewer).
+ * keep(g) picks which part to draw: (g) => Math.sin(g) < 0 is the far half, for drawBack.
+ */
+function floorRing(p, cx, cy, r, sy, c, a = 1, keep = null) {
+  if (r < 0.5) return;
+  const fc = typeof c === "function", fa = typeof a === "function", ry = r * sy;
+  p.shade(cx - r - 1, cy - ry - 1, cx + r + 1, cy + ry + 1, (x, y, o) => {
+    const nx = (x - cx) / r, ny = (y - cy) / Math.max(0.3, ry), d = Math.hypot(nx, ny);
+    if (d < 1e-6) return;
+    const g = Math.hypot(nx / r, ny / Math.max(0.3, ry)) / d;
+    if (Math.abs(d - 1) / g > 0.5) return;
+    const ang = Math.atan2(ny, nx);
+    if (keep && !keep(ang)) return;
+    o.c = fc ? c(ang) : c;
+    o.a = fa ? a(ang) : a;
+  });
+}
 
-  function ring(p, back) {
-    if (t < SEED) return;
-    const u = seg(t, SEED, SEED + ROLL + 0.25), fr = front(t), k = u < 0.7 ? 1 : (1 - u) / 0.3;
-    if (k <= 0) return;
-    const keep = back ? (g) => Math.sin(g) < 0 : (g) => Math.sin(g) >= 0;
-    band(p, 0, 0, fr, SY, Math.max(2, 7 * (1 - u * 0.7)), k, C.slice(2), keep, t < SEED + 0.08);
-    oval(p, 0, 0, fr + 1, (fr + 1) * SY, (g) => (Math.sin(g) > 0.3 ? WHITE : C[6]), k * (back ? 0.7 : 1), keep);
-    // a crest of light blades flickers up along the front as it rolls
-    for (let j = 0, n = Math.ceil(fr * 0.9); j < n; j++) {
-      const g = (j / n) * TAU, near = Math.sin(g) >= 0;
-      if (near === back || rand(j, Math.floor(t * 20)) > 0.45) continue;
-      const x = Math.cos(g) * fr, y = Math.sin(g) * fr * SY, h = (1 + rand(j, 7) * 4) * k * (near ? 1 : 0.6);
-      for (let i = 1; i <= h; i++) p.dot(x, y - i, i > h - 1 ? WHITE : C[6], k * (1.2 - i / (h + 1)));
-    }
-    // lights riding round the ring as it rolls
-    for (const r of riders) {
-      const g = r.a + r.w * (t - SEED) * 2.2, near = Math.sin(g) >= 0;
-      if (near === back) continue;
-      const x = Math.cos(g) * fr, y = Math.sin(g) * fr * SY;
-      if (near) sparkle(p, x, y - 1, 2 + (Math.sin(t * 9 + r.a * 5) > 0.3 ? 1 : 0), WHITE, C[6], 0.35 * k);
-      else p.dot(x, y, C[6], k);
-    }
-    if (!back) for (let i = 0; i < 8; i++) {
-      const g = (i / 8) * TAU;
-      p.glow(Math.cos(g) * fr, Math.sin(g) * fr * SY - 2, 16, C[4], 0.22 * k);
-    }
-  }
+// An original rune alphabet: angular 3 x 5 glyphs that stay readable standing upright at 1x.
+const GLYPHS = [
+  [".#.", "#.#", ".#.", ".#.", "#.#"],
+  ["#.#", "#.#", ".#.", "#.#", "#.#"],
+  ["##.", "#.#", "##.", "#..", "#.."],
+  ["#..", "#.#", "###", "#.#", "..#"],
+  [".##", "#..", ".#.", "..#", "##."],
+  ["###", ".#.", "###", ".#.", ".#."],
+  ["#.#", "###", "#.#", "..#", "..#"],
+  [".#.", ".##", ".#.", "##.", ".#."],
+];
 
-  function sprouts(p, back) {
-    for (const s of sites) {
-      const a = t - s.t0;
-      if (a < 0 || a > s.life || s.z < 0 !== back) continue;
-      const u = a / s.life, h = s.rise * ease.outCubic(u), x = s.x + Math.sin(a * 4 + s.sway) * 1.5 * u, y = s.z * SY - 2 - h;
-      const pop = ease.outBack(clamp(a / 0.12), 2.6), end = s.life - 0.15, L = Math.max(1, Math.round(s.L * pop - (back ? 1 : 0)));
-      if (a < 0.04) sparkle(p, x, y, 3, WHITE, C[6], 0.5);
-      else if (a < end) plus(p, x, y, L, back && L < 3 ? 1 : s.thick, back ? C.slice(0, 7) : C, back ? 0.8 : 1, !back && Math.sin(a * 12 + s.sway * 3) > 0.8);
-      else {
-        const v = (a - end) / 0.15;
-        for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.dot(x + dx * (2 + v * 5), y + dy * (2 + v * 5) - v * 2, v < 0.4 ? WHITE : C[6], 1 - v);
+/**
+ * Rune i standing on (x, y): its bottom row sits on y, centred on x. c body color, a alpha (dithered), under an
+ * optional darker color drawn a pixel lower so the glyph has a little thickness.
+ */
+function glyph(p, i, x, y, c, a = 1, under = 0) {
+  const g = GLYPHS[((i % GLYPHS.length) + GLYPHS.length) % GLYPHS.length], X = Math.round(x) - 1, Y = Math.round(y) - g.length + 1;
+  if (under) p.sprite(g, {}, X, Y + 1, { tint: under, a });
+  p.sprite(g, {}, X, Y, { tint: c, a });
+}
+
+// Larger original sigils, 5 x 7, for runes that fly or hover on their own.
+const SIGILS = [
+  ["..#..", ".#.#.", "#.#.#", "..#..", ".###.", "..#..", ".#.#."],
+  ["#...#", ".#.#.", "..#..", ".###.", "..#..", ".#.#.", "#...#"],
+  ["#....", "##...", "#.#..", "#..#.", "#.#..", "##...", "#...."],
+  ["..#..", "#.#.#", ".###.", "..#..", "..#..", ".#.#.", "#...#"],
+  ["#.#.#", "#.#.#", "#####", "..#..", "..#..", "..#..", ".###."],
+  ["#...#", "##.##", "#.#.#", "#...#", "#.#.#", "##.##", "#...#"],
+  ["..#..", ".#.#.", "#...#", ".#.#.", "..#..", "..#..", "..#.."],
+  ["#..#.", "#.#..", "##...", "#....", "##...", "#.#..", "#..#."],
+];
+
+/** Sigil i centred on (x, y) in color c, ringed by a 1 px edge in a darker color so it reads against anything. */
+function sigil(p, i, x, y, c, a = 1, edge = 0) {
+  const g = SIGILS[((i % SIGILS.length) + SIGILS.length) % SIGILS.length], X = Math.round(x) - 2, Y = Math.round(y) - 3;
+  if (edge) for (const [dx, dy] of CROSS) p.sprite(g, {}, X + dx, Y + dy, { tint: edge, a });
+  p.sprite(g, {}, X, Y, { tint: c, a });
+}
+
+/** A character's silhouette shaded by how light each pixel is: 1 its dark outline, 2 mid, 3 light (0 empty). */
+function shades(A) {
+  const s = new Uint8Array(A.w * A.h);
+  for (let i = 0; i < s.length; i++) if (A.mask.data[i]) s[i] = A.pixels ? (luma(A.pixels[i]) < 0.24 ? 1 : luma(A.pixels[i]) < 0.62 ? 2 : 3) : 2;
+  return s;
+}
+
+/**
+ * Silhouette A (an actor) squeezed to sx of its width about its middle and shifted by dx: body color on its
+ * pixels, edge color on its dark outline pixels. sh is shades(A). The blink's squeeze, adapted from Sprite Fusion.
+ */
+function squeezed(p, A, sh, sx, body, edge, a = 1, dx = 0) {
+  if (sx <= 0.02) return;
+  const cx = A.x + A.w / 2, half = A.w / 2 + 1;
+  for (let y = 0; y < A.h; y++)
+    for (let x = Math.floor(cx - half * sx); x <= Math.ceil(cx + half * sx); x++) {
+      const i = Math.round(cx + (x + 0.5 - cx) / sx - 0.5) - A.x, v = i < 0 || i >= A.w ? 0 : sh[y * A.w + i];
+      if (v) p.dot(x + dx, A.y + y, v === 1 ? edge : body, a);
+    }
+}
+
+
+exports.bayer = bayer;
+exports.tone = tone;
+exports.mote = mote;
+exports.streak = streak;
+exports.arc = arc;
+exports.drawArc = drawArc;
+exports.floorRing = floorRing;
+exports.GLYPHS = GLYPHS;
+exports.glyph = glyph;
+exports.SIGILS = SIGILS;
+exports.sigil = sigil;
+exports.shades = shades;
+exports.squeezed = squeezed;
+  };
+
+  __factories["fx/shadow/_lib.js"] = function (exports, __req) {
+// The flame puff (after sim.js's FIRE) and the swirling pull (attract) are adapted from Sprite Fusion's
+// open-source black-hole (https://www.spritefusion.com/pixel-art-vfx/black-hole),
+// MIT License, Copyright (c) 2026 Hugo Duprez.
+//
+// Shared bits for the shadow effects (files starting with _ are helpers, not effects): the void palette,
+// light that black shapes cut, smoke lit from one side, violet flame, obsidian slivers, ink drops.
+
+const { hex, mix, ramp, clamp, noise, WHITE, GRAVITY } = __req("core/index.js");
+
+/** Dark magic, dark to bright: void black, deep violet, a white-lilac edge. */
+const VOID = ["#06040b", "#150c26", "#2a1150", "#461a84", "#6f2cc0", "#9d5cec", "#cfa6ff", "#f6eaff"];
+
+/**
+ * Take the light back off every pixel in a local box where dark(x, y) is true, keeping a share keep (0..1):
+ * call it last, so black shapes stay black under every glow, spark and ring drawn before.
+ */
+function unlight(p, x0, y0, x1, y1, dark, keep = 0) {
+  const L = p.L, w = p.w, ox = p.ox, oy = p.oy;
+  p.each(x0, y0, x1, y1, (x, y, sx, sy) => {
+    if (!dark(x, y)) return;
+    const i = (sy - oy) * w + (sx - ox), d = L[i];
+    if (!d) return;
+    if (keep <= 0) L[i] = 0;
+    else L[i] = (255 << 24) | ((((d >>> 16) & 255) * keep) << 16) | ((((d >>> 8) & 255) * keep) << 8) | ((d & 255) * keep);
+  });
+}
+
+// the pixel cells of the annulus r0 <= d < r1 round (x, y), row by row, jumping the hole: fn(cx, cy, d)
+function annulus(x, y, r0, r1, fn) {
+  const r02 = r0 > 0 ? r0 * r0 : -1, r12 = r1 * r1;
+  for (let py = Math.floor(y - r1); py <= Math.ceil(y + r1); py++) {
+    const cy = py + 0.5, dy = cy - y, dy2 = dy * dy;
+    if (dy2 >= r12) continue;
+    const xo = Math.sqrt(r12 - dy2), xi = dy2 < r02 ? Math.sqrt(r02 - dy2) : 0;
+    for (let px = Math.floor(x - xo), x1 = Math.ceil(x + xo); px <= x1; px++) {
+      const cx = px + 0.5, dx = cx - x;
+      if (xi > 0 && dx > -xi && dx < xi) {
+        px = Math.max(px, Math.floor(x + xi) - 1);
+        continue;
       }
-      // a thread of light still ties it to the floor while it rises
-      if (u < 0.5) for (let j = 1; j < h * (1 - u * 2); j += 1.5) p.dot(s.x, s.z * SY - 2 - h + j + 3, C[5], (1 - j / h) * (1 - u * 2) * (back ? 0.5 : 0.8));
-      p.glow(x, y, 7 + L * 2, C[5], (back ? 0.2 : 0.34) * (a < end ? 1 : 1 - (a - end) / 0.15));
+      const d2 = dx * dx + dy2;
+      if (d2 < r12 && d2 >= r02) fn(cx, cy, Math.sqrt(d2));
     }
   }
+}
 
+/**
+ * A ring from radius r - w out to r round (x, y), like p.ring (c and a may be functions of v: 0 inner to 1
+ * outer, and angle) but visiting only the band's own pixels, so a big thin shock ring stays cheap.
+ */
+function ringFast(p, x, y, r, w, c, a = 1) {
+  if (r <= 0) return;
+  const r0 = Math.max(0, r - w), fc = typeof c === "function", fa = typeof a === "function";
+  annulus(x, y, r0, r, (cx, cy, d) => {
+    const v = (d - r0) / (r - r0 || 1), ang = fc || fa ? Math.atan2(cy - y, cx - x) : 0;
+    p.dot(cx, cy, fc ? c(v, ang) : c, fa ? a(v, ang) : a);
+  });
+}
+
+/** Light hugging a circle of radius R at (x, y), falling off over w either side, only where keep(x, y). */
+function ringLight(p, x, y, R, w, c, k, keep = null) {
+  if (w < 1 || k <= 0.004) return;
+  const col = hex(c);
+  annulus(x, y, Math.max(0, R - w), R + w, (cx, cy, d) => {
+    if (keep && !keep(cx, cy)) return;
+    const f = 1 - Math.abs(d - R) / w;
+    p.light(cx, cy, col, f * f * k);
+  });
+}
+
+/** A ring of light hugging a black disc: k at radius r0, falling to nothing at r1, and none inside r0. */
+function halo(p, x, y, r0, r1, c, k) {
+  if (r1 <= r0 || k <= 0.004) return;
+  const col = hex(c), w = r1 - r0;
+  annulus(x, y, Math.max(0, r0), r1, (cx, cy, d) => {
+    const f = 1 - (d - r0) / w;
+    p.light(cx, cy, col, f * f * k);
+  });
+}
+
+/**
+ * A black star rasterized once: four long arms (L) and four short ones, turned rot, at (0, cy), its cells
+ * in a grid. { at(x, y) } says if a local point is black; draw(p, c, rim, skip) fills it and burns a rim on
+ * the cells just outside it (except where skip(x, y)). The arms keep a 1 px black spine to their tips.
+ */
+function blackStar(cy, L, rot, short = 0.46, q = 0.32) {
+  const R0 = Math.ceil(L) + 2, n = R0 * 2 + 1, data = new Uint8Array(n * n);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const x = i - R0 + 0.5, y = cy + j - R0 + 0.5;
+      if (inStar(x, y, 0, cy, L, rot, q) || inStar(x, y, 0, cy, L * short, rot + Math.PI / 4, q)) data[j * n + i] = 1;
+    }
+  for (let a = 0; a < 4; a++)
+    for (let d = 0, ca = Math.cos(rot + (a * Math.PI) / 2), sa = Math.sin(rot + (a * Math.PI) / 2); d < L - 1; d += 0.5) {
+      const i = Math.floor(ca * d) + R0, j = Math.floor(sa * d) + R0;
+      data[j * n + i] = 1;
+    }
+  const at = (x, y) => {
+    const i = Math.floor(x) + R0, j = Math.floor(y - cy) + R0;
+    return i >= 0 && j >= 0 && i < n && j < n && data[j * n + i] === 1;
+  };
   return {
-    update(dt) {
-      t += dt;
-      // the seed gathers: motes slide in over the floor to a point that brightens
-      if (t < SEED - 0.04 && R.chance(0.7)) {
-        const a = R.range(0, TAU), D = R.range(24, 48), x = Math.cos(a) * D, y = Math.sin(a) * D * SY - R.range(1, 8);
-        const T = R.range(0.16, 0.24), l = Math.hypot(x, y + 3) || 1, v = (l * 3) / (Math.exp(3 * T) - 1);
-        ps.spawn(P.STREAK, x, y, (-x / l) * v, ((-3 - y) / l) * v, T, R.chance(0.5) ? C[6] : C[5]);
-      }
-      if (!released && t >= SEED) {
-        released = true;
-        lights.add(0, -16, 76, C[5], 0.85, 0.55);
-        lights.add(0, -6, 28, WHITE, 0.8, 0.12);
-        for (let i = 0; i < 10; i++) ps.spawn(P.MOTE, R.range(-2, 2), -R.range(2, 10), R.range(-25, 25), -R.range(80, 170), R.range(0.3, 0.6), R.chance(0.5) ? WHITE : C[6], R.range(0.6, 1));
-        for (let i = 0; i < 16; i++) {
-          const a = R.range(Math.PI * 1.05, Math.PI * 1.95), sp = R.range(40, 120);
-          ps.spawn(P.STAR, 0, -3, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.4, 0.8), R.chance(0.5) ? WHITE : C[6], R.range(0.6, 2));
+    R0,
+    at,
+    /** take the light off its black cells (call last, like unlight) */
+    unlight(p) {
+      const Lb = p.L, w = p.w, h = p.h, ox = p.ox, oy = p.oy;
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) {
+          if (!data[j * n + i]) continue;
+          const x = i - R0 + 0.5, y = cy + j - R0 + 0.5, sx = p.cellX(x, y) - ox, sy = p.cellY(x, y) - oy;
+          if (sx >= 0 && sy >= 0 && sx < w && sy < h) Lb[sy * w + sx] = 0;
         }
-      }
-      for (const s of sites)
-        if (!s.popped && t >= s.t0) {
-          s.popped = true;
-          // a splash of dew where each one breaks the floor
-          for (let i = 0; i < 3; i++) ps.spawn(P.STAR, s.x + R.range(-3, 3), s.z * SY - 1, R.range(-10, 10), -R.range(15, 40), R.range(0.3, 0.6), R.chance(0.5) ? WHITE : C[6], R.range(0.5, 1.2), 0, s.z < 0 ? 4 : 0);
-        }
-      // dew rising off the glowing floor behind the ring
-      if (t > SEED + 0.1 && t < 1.9 && R.chance(0.35)) {
-        const fr = front(t), a = R.range(0, TAU), d = fr * Math.sqrt(R.next());
-        ps.spawn(P.EMBER, Math.cos(a) * d, Math.sin(a) * d * SY - 1, R.range(-5, 5), -R.range(10, 30), R.range(0.5, 1), C[5], 1, 0, Math.sin(a) < 0 ? 4 : 0);
-      }
-      ps.update(dt);
-      lights.update(dt);
     },
-    drawBack(p) {
-      wash(p);
-      ring(p, true);
-      sprouts(p, true);
-      ps.draw(p, "back");
-    },
-    draw(p) {
-      ring(p, false);
-      // the seed: a point of light pulsing on the floor, then a flare as it lets go
-      if (t < SEED) {
-        const k = t / SEED;
-        sparkle(p, 0, -3, 2 + 4 * k * k, WHITE, C[6], 0.3 + 0.4 * k);
-        p.glow(0, -3, 10 + 16 * k, C[4], 0.5 * k);
-      } else if (t < SEED + 0.2) flare(p, 0, -3, 22 * Math.pow(1 - (t - SEED) / 0.2, 1.5), 1 - (t - SEED) / 0.2, C.slice(3));
-      // as it lets go, a jet of light leaps out of the floor, lets go of it and dissolves upward
-      const g = seg(t, SEED, SEED + 0.5);
-      if (g > 0 && g < 1) {
-        const top = -4 - 46 * ease.outCubic(Math.min(1, g * 2.2)) - 10 * g, bot = -2 - 50 * ease.inQuad(seg(g, 0.35, 1)), w = 1 + 2.4 * (1 - g);
-        if (bot - top > 2) {
-          p.beam(0, bot, 0, top, w * 2, (u, v) => (v < 0.45 ? WHITE : u > 0.8 ? C[5] : C[6]));
-          p.glowLine(0, bot, 0, top, 12, C[5], 0.55 * (1 - g));
-          sparkle(p, 0, top, 4 * (1 - g) + 1, WHITE, C[6], 0.5 * (1 - g));
+    draw(p, c, rim, skip) {
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) {
+          const x = i - R0 + 0.5, y = cy + j - R0 + 0.5;
+          if (data[j * n + i]) p.px(x, y, c);
+          else if (rim && !skip(x, y) && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) p.px(x, y, rim);
         }
-      }
-      sprouts(p, false);
-      ps.draw(p, "front");
-      lights.draw(p);
     },
   };
 }
 
-exports.meta = meta;
-exports.create = create;
+/** Is (x, y) inside a four-point star at (cx, cy), arms L long, turned rot? q < 1 hollows the sides into thin spikes. */
+function inStar(x, y, cx, cy, L, rot, q = 0.42) {
+  if (L <= 0) return false;
+  const c = Math.cos(rot), s = Math.sin(rot), dx = x - cx, dy = y - cy;
+  const u = Math.abs(dx * c + dy * s) / L, v = Math.abs(-dx * s + dy * c) / L;
+  // inside needs the smaller of u, v under 0.5^(1/q): most points fail that before any pow
+  return u < 1 && v < 1 && Math.min(u, v) <= Math.pow(0.5, 1 / q) && Math.pow(u, q) + Math.pow(v, q) <= 1;
+}
 
+/**
+ * Pull particles (anything with x, y, vx, vy) toward (x, y): gravity softened at r0, a swirl round it, drag
+ * that grows inside reach. Those that reach r0 are eaten (removed); returns how many. w(q) weighs each one
+ * (0 leaves it alone).
+ */
+function attract(list, x, y, G, reach, swirl, r0, dt, w = () => 1, vmax = Infinity) {
+  let eaten = 0;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const q = list[i], wt = w(q);
+    if (!wt || q.delay > 0) continue;
+    const dx = x - q.x, dy = y - q.y, d2 = dx * dx + dy * dy;
+    if (d2 > reach * reach) continue;
+    const d = Math.sqrt(d2) || 1;
+    if (d < r0) {
+      list.splice(i, 1);
+      eaten++;
+      continue;
+    }
+    const a = (G / (d2 + r0 * r0)) * Math.min(1, (reach - d) / (reach * 0.25)) * wt * dt, ux = dx / d, uy = dy / d;
+    q.vx += (ux - uy * swirl) * a;
+    q.vy += (uy + ux * swirl) * a;
+    const drag = Math.min(0.2, (1 - d / reach) * 1.6 * dt);
+    q.vx -= q.vx * drag;
+    q.vy -= q.vy * drag;
+    const v = Math.hypot(q.vx, q.vy);
+    if (v > vmax) (q.vx *= vmax / v), (q.vy *= vmax / v);
+  }
+  return eaten;
+}
+
+/** Puff kinds: FLAME (a ball of flame cooling down a ramp), SOOT (dark smoke lit on the side facing a light). */
+const PK = { FLAME: 0, SOOT: 1 };
+
+/**
+ * Violet flame and dark smoke. opts: { rng, flame: ramp white-hot to burnt out, soot: [fresh, old] smoke
+ * colours, cap: the soot's dim lit top, rim: [hot, warm, dim] colours of its lit side, floor: (x) => y }.
+ * spawn(kind, x, y, vx, vy, life, size, delay, smokes): smokes turns a dying flame into soot.
+ * draw(p, kind, light): light = { x, y, k, reach } is what the soot's rims face (k 0 leaves them dark).
+ */
+class Puffs {
+  constructor(o) {
+    this.R = o.rng;
+    this.list = [];
+    this.t = 0;
+    this.F = ramp(o.flame);
+    this.soot = ramp(o.soot);
+    this.cap = hex(o.cap);
+    this.rim = ramp(o.rim);
+    this.floor = o.floor ?? null;
+  }
+  spawn(k, x, y, vx, vy, life, size, delay = 0, smokes = false) {
+    this.list.push({ k, x, y, vx, vy, life, max: life, size, delay, smokes, seed: this.R.next() * 100 });
+  }
+  get count() {
+    return this.list.length;
+  }
+  update(dt) {
+    this.t += dt;
+    const t = this.t;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const q = this.list[i];
+      if (q.delay > 0) {
+        q.delay -= dt;
+        continue;
+      }
+      if ((q.life -= dt) <= 0) {
+        if (q.k === PK.FLAME && q.smokes) this.spawn(PK.SOOT, q.x, q.y - 1, q.vx * 0.5, q.vy * 0.5 - 6, this.R.range(0.9, 1.6), q.size * 1.25);
+        this.list.splice(i, 1);
+        continue;
+      }
+      if (q.k === PK.FLAME) {
+        q.vy -= 95 * dt;
+        q.vx += Math.sin(t * 17 + q.seed) * 30 * dt;
+        q.vx -= q.vx * 5 * dt;
+        q.vy -= q.vy * 3.2 * dt;
+      } else {
+        q.vy -= 18 * dt;
+        q.vx += Math.sin(t * 1.3 + q.seed) * 8 * dt;
+        q.vx -= q.vx * 1.6 * dt;
+        q.vy -= q.vy * 1.3 * dt;
+      }
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      // smoke rolls along the floor rather than through it
+      if (this.floor && q.k === PK.SOOT) {
+        const f = this.floor(q.x) - q.size * 0.6;
+        if (q.y > f) (q.y = f), (q.vy = Math.min(0, q.vy)), (q.vx *= 1 - 2 * dt);
+      }
+    }
+  }
+  draw(p, kind, light = null) {
+    const F = this.F, n = F.length;
+    for (const q of this.list) {
+      if (q.delay > 0 || q.k !== kind) continue;
+      const k = q.life / q.max, age = 1 - k, x = q.x, y = q.y;
+      if (q.k === PK.FLAME) {
+        // a ball of flame: a darker rim, a lit core up and left, a tongue on top, a hot heart while young
+        const heat = Math.min(0.999, Math.pow(age, 0.62) + (q.seed % 1) * 0.1), idx = Math.min(n - 2, Math.floor(heat * (n - 1)));
+        const r = q.size * (0.55 + 0.45 * Math.min(1, age * 7)) * (1 - age * 0.55), c = F[idx];
+        if (idx >= n - 3) p.disc(x, y, r, c, Math.min(1, k * 3) * 0.8);
+        else {
+          p.circle(x, y, r, F[Math.min(n - 1, idx + 2)]);
+          p.circle(x - r * 0.16, y - r * 0.22, r * 0.78, c);
+          if (r > 1.6) p.circle(x, y - r * 0.9, r * 0.42, c);
+          if (idx <= 3 && r > 1.8) p.circle(x - r * 0.28, y - r * 0.34, r * 0.36, F[Math.max(0, idx - 1)]);
+          if (idx < 6) p.glow(x, y, r * 2.4 + 2, c, 0.2 * k);
+        }
+        continue;
+      }
+      // soot: a soft body and a denser core, a dim cap on top, and lit from the side facing the light by two
+      // discs pushed toward it (a soft wash over the near half, a brighter lip at its edge)
+      const r = q.size * (0.65 + Math.min(1, age * 2.5) * 0.45 + age * 0.45);
+      const a = Math.min(1, age * 10) * Math.min(1, k * 2.2) * 0.72, body = mix(this.soot[0], this.soot[1], age);
+      // one pass for the body: thinner at the edge, denser in the core (two layers' worth)
+      const edge = a * 0.5, core = 1 - (1 - a * 0.5) * (1 - a * 0.62);
+      p.disc(x, y + r * 0.06, r, body, (d) => (d < 0.72 ? core : edge));
+      const lk = light ? light.k : 0;
+      if (lk < 0.5) p.disc(x - r * 0.2, y - r * 0.32, r * 0.48, this.cap, a * 0.32 * (1 - age * 0.7) * (1 - lk * 2));
+      if (lk <= 0.02) continue;
+      const lx = light.x - x, ly = light.y - y, dl = Math.sqrt(lx * lx + ly * ly) || 1, ux = lx / dl, uy = ly / dl;
+      const lit = Math.min(1, light.k * clamp(1.3 - dl / light.reach)) * a;
+      if (lit <= 0.02) continue;
+      const [hot, warm, dim] = this.rim;
+      p.disc(x + ux * r * 0.26, y + uy * r * 0.26, r * 0.72, dim, lit * 0.55);
+      p.disc(x + ux * r * 0.5, y + uy * r * 0.5, r * 0.46, warm, lit * 0.5);
+      if (r > 3) p.disc(x + ux * r * 0.68, y + uy * r * 0.68, r * 0.24, hot, lit * 0.4);
+    }
+  }
+}
+
+/**
+ * An obsidian shard from core Bits ({ x, y, a, s, life }): a thin triangle pointing along its spin angle, a
+ * dark violet body, the long edge facing the light at (lx, ly) lit (brighter with lk), the other in shadow,
+ * a white glint at the tip while the light is strong. C is an 8-step palette.
+ */
+function shard(p, b, C, lx, ly, lk) {
+  const fa = Math.min(1, b.life / 0.4), ca = Math.cos(b.a), sa = Math.sin(b.a), L = Math.max(2, b.s), W = Math.max(2, L * 0.55);
+  const side = -sa * (lx - b.x) + ca * (ly - b.y) > 0 ? 1 : -1;
+  const rim = lk > 0.6 ? C[6] : lk > 0.3 ? C[5] : lk > 0.08 ? C[4] : C[3], E = L / 2 + 1.5;
+  p.shade(b.x - E, b.y - E, b.x + E, b.y + E, (x, y, out) => {
+    const dx = x - b.x, dy = y - b.y, u = dx * ca + dy * sa, v = (-dx * sa + dy * ca) * side;
+    if (u < -L / 2 - 0.4 || u > L / 2 + 0.4) return;
+    const half = ((W / 2) * (L / 2 - u)) / L + 0.4;
+    if (Math.abs(v) > half) return;
+    out.a = fa;
+    if (u > L / 2 - 1.3 && lk > 0.3) return WHITE;
+    if (v > half - 1) return u > -L / 4 ? rim : C[Math.max(3, C.indexOf(rim) - 1)];
+    return v < -half + 1 ? C[1] : C[2];
+  });
+  if (lk > 0.04) p.glow(b.x, b.y, 3 + L * 0.6, C[5], 0.2 * lk * fa);
+}
+
+/**
+ * Ink drops: fly under gravity, land on the floor (y = floor(x)) and call onLand(x, y, speed).
+ * add(x, y, vx, vy, size); update(dt); draw(p, body, shine) draws a dark drop with a lit top.
+ */
+class Drops {
+  constructor(o = {}) {
+    this.list = [];
+    this.floor = o.floor ?? (() => 0);
+    this.onLand = o.onLand ?? null;
+    this.g = o.g ?? 0.8;
+  }
+  add(x, y, vx, vy, size = 1) {
+    this.list.push({ x, y, vx, vy, size });
+  }
+  update(dt) {
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const d = this.list[i];
+      d.vy += GRAVITY * this.g * dt;
+      d.vx -= d.vx * 0.4 * dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      const f = this.floor(d.x);
+      if (d.vy > 0 && d.y >= f) {
+        this.onLand?.(d.x, f, d.vy, d.size);
+        this.list.splice(i, 1);
+      }
+    }
+  }
+  draw(p, body, shine) {
+    for (const d of this.list) {
+      const up = d.vy < 0;
+      p.px(d.x, d.y, body);
+      if (d.size > 1.4) p.px(d.x, d.y + (up ? 1 : -1), body);
+      p.px(d.x, d.y - (d.size > 1.4 && !up ? 1 : 0), shine);
+    }
+  }
+}
+
+/**
+ * A dark pool opened in the floor, seen at a slant (radius rx, centred on the floor at x = 0): the far lip lit,
+ * the near lip dark, ripples ({ x, t0, life, w }) running out across it, a sheen along the far side, a wet fringe.
+ */
+function floorPool(p, C, rx, t, ripples) {
+  if (rx < 1) return;
+  const ry = rx * 0.17 + 0.6;
+  p.shade(-rx - 3, -ry - 2, rx + 3, ry + 2, (x, y) => {
+    const dx = x / rx, dy = (y - 0.5) / ry, d = Math.sqrt(dx * dx + dy * dy);
+    if (d > 1.18) return;
+    if (d > 1) {
+      if (dy < 0 && d < 1.09) return Math.abs(dx) < 0.55 ? C[6] : Math.abs(dx) < 0.85 ? C[5] : C[4];
+      if (dy >= 0 && d < 1.09) return C[2];
+      return y > -0.5 && noise(x * 0.7, 9) > 0.15 ? C[1] : undefined;
+    }
+    // ripples: ellipses on the slanted surface, kept about a pixel thick all the way round
+    for (const r of ripples) {
+      const age = t - r.t0, rr = age * 46 * r.w + 1, ex = x - r.x, ey = (y - 0.5) / 0.17, e = Math.sqrt(ex * ex + ey * ey) || 1;
+      const g = Math.sqrt(ex * ex + (ey / 0.17) ** 2) / e;
+      if (Math.abs(e - rr) < 0.55 * g && age < r.life) return age < r.life * 0.5 ? C[4] : C[3];
+    }
+    if (dy < -0.55 && dy > -0.85 && noise(x * 0.25 + t * 1.3, 4) > 0.2) return noise(x * 0.6 - t * 2, 6) > 0.55 ? C[5] : C[2];
+    // the far inner wall catches the glow from below: violet just under the lip, falling to black
+    if (dy < -0.35 && d > 0.72) return d > 0.9 ? C[3] : C[2];
+    return d > 0.86 ? C[1] : C[0];
+  });
+}
+
+
+exports.VOID = VOID;
+exports.unlight = unlight;
+exports.ringFast = ringFast;
+exports.ringLight = ringLight;
+exports.halo = halo;
+exports.blackStar = blackStar;
+exports.inStar = inStar;
+exports.attract = attract;
+exports.PK = PK;
+exports.Puffs = Puffs;
+exports.shard = shard;
+exports.Drops = Drops;
+exports.floorPool = floorPool;
   };
 
   __factories["fx/pickups/_lib.js"] = function (exports, __req) {
 // Helpers for the pickups: a scratch layer to build outlined sprites in, floor shadows, twinkles and bobs.
 // Not an effect (the file name starts with _).
+
 const { createFrame, Painter, TAU, WHITE, hex, ramp, scale, rand } = __req("core/index.js");
 
 /**
@@ -6814,6 +5679,7 @@ function coin3d(L, p, x, y, r, th, theta, C, { a = 1, white = false } = {}) {
   return flash;
 }
 
+
 exports.fit = fit;
 exports.Layer = Layer;
 exports.shadow = shadow;
@@ -6830,251 +5696,6 @@ exports.brilliant = brilliant;
 exports.prism = prism;
 exports.drawGem = drawGem;
 exports.coin3d = coin3d;
-
-  };
-
-  __factories["fx/pickups/collect-burst.js"] = function (exports, __req) {
-// The pop (a white flash, a ring snapping out, star sparks with short trails) follows Sprite Fusion's
-// open-source pickup (https://www.spritefusion.com/pixel-art-vfx/pickup), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Lights, Rng, fit, clamp, ease, TAU, WHITE } = __req("core/index.js");
-const { glint } = __req("fx/pickups/_lib.js");
-
-const meta = {
-  name: "Collect burst",
-  desc: "The moment of pickup: a white flash and a cross of light, a thin ring snapping out ahead of a softer one, twinkles thrown wide on curving paths that brake, hang and wink out.",
-  tags: ["pickup", "collect", "burst", "sparkle", "reward", "one-shot"],
-  size: [112, 108],
-  origin: [56, 94],
-  duration: 1.35,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  options: { palette: ["#1a0516", "#3d0a33", "#701560", "#b0228f", "#f53cd1", "#ff86e6", "#ffd2f6", "#ffffff"], seed: 3 },
-};
-
-const CY = -30;
-
-function create(o) {
-  const C = fit(o.palette, 8), R = new Rng(o.seed), lights = new Lights();
-  lights.add(0, CY, 36, C[5], 0.85, 0.32);
-  lights.add(0, CY, 14, WHITE, 0.75, 0.08);
-  // twinkles thrown out on curving paths: each one's heading turns as it flies, and drag brakes it
-  const stars = Array.from({ length: 14 }, (_, i) => {
-    const a = (i / 14) * TAU + R.range(-0.2, 0.2), sp = R.range(145, 225) * (i % 3 === 0 ? 1.12 : 0.85);
-    return { x: 0, y: CY, a, sp, turn: (i % 2 ? 1 : -1) * R.range(2.5, 5), life: R.range(0.75, 1.15), age: 0, size: i % 3 === 0 ? 2.6 : R.range(1.2, 2), tr: [], c: i % 4 === 0 ? WHITE : i % 2 ? C[6] : C[5], ph: R.range(0, TAU) };
-  });
-  const motes = Array.from({ length: 7 }, () => ({ x: R.range(-8, 8), y: CY + R.range(-4, 6), vy: -R.range(12, 30), life: R.range(0.5, 0.9), d: R.range(0.05, 0.25), w: R.range(0, TAU) }));
-  let t = 0;
-  return {
-    update(dt) {
-      t += dt;
-      for (const s of stars) {
-        if (s.age > s.life) continue;
-        s.age += dt;
-        s.tr.unshift([s.x, s.y]);
-        if (s.tr.length > 4) s.tr.pop();
-        s.a += s.turn * dt * Math.max(0, 1 - s.age * 1.5);
-        s.sp -= s.sp * 4.3 * dt;
-        s.x += Math.cos(s.a) * s.sp * dt;
-        s.y += Math.sin(s.a) * s.sp * dt + 6 * s.age * dt;
-        // the floor turns them back up
-        if (s.y > -2) (s.y = -2), (s.a = -Math.abs(s.a)), (s.sp *= 0.5);
-      }
-      lights.update(dt);
-    },
-    draw(p) {
-      // the flash: a white disc and a cross of light, gone in a few frames
-      if (t < 0.07) p.circle(0, CY, 5.5 * (1 - t / 0.07) + 1, WHITE);
-      if (t < 0.16) {
-        const k = 1 - t / 0.16, L = 26 * ease.outCubic(Math.min(1, t / 0.03 + 0.4)) * k;
-        for (const [dx, dy, l] of [[1, 0, 1], [-1, 0, 1], [0, 1, 0.6], [0, -1, 0.6]])
-          p.line(0, CY, dx * L * l, CY + dy * L * l, (u) => (u < 0.3 ? WHITE : u < 0.65 ? C[6] : C[5]), (u) => (u < 0.5 ? 1 : (1 - u) * 2) * (0.5 + k));
-        p.glow(0, CY, 20 * k + 4, C[5], 0.6 * k);
-      }
-      // a thin ring snapping out fast, a softer ring following
-      const u1 = t / 0.32;
-      if (u1 < 1) {
-        const r = 3 + 23 * ease.outExpo(u1);
-        p.ring(0, CY, r, 1, u1 < 0.3 ? WHITE : C[6], 1.3 - u1 * 1.2);
-        p.glowRing(0, CY, r, 4, C[5], 0.4 * (1 - u1));
-      }
-      const u2 = (t - 0.04) / 0.5;
-      if (u2 > 0 && u2 < 1) {
-        const r = 2 + 16 * ease.outCubic(u2);
-        p.ring(0, CY, r, Math.max(1, 2.6 * (1 - u2)), C[5], 1 - u2);
-      }
-      // the twinkles, with short trails, flickering as they hang and wink out
-      for (const s of stars) {
-        if (s.age > s.life) continue;
-        const k = 1 - s.age / s.life, tw = 0.65 + 0.35 * Math.sin(s.age * 26 + s.ph);
-        s.tr.forEach(([x, y], i) => i > 0 && p.dot(x, y, i < 2 ? C[5] : C[4], (1 - i / 4) * k * 1.4));
-        if (k < 0.3 && Math.sin(s.age * 40 + s.ph) < 0) continue;
-        glint(p, s.x, s.y, Math.round(s.size * tw * Math.min(1, k * 2.5)), s.c, 0.45 * k);
-      }
-      // motes drifting up after
-      for (const m of motes) {
-        const a = t - m.d;
-        if (a < 0 || a > m.life) continue;
-        const k = 1 - a / m.life, x = m.x + Math.sin(a * 6 + m.w) * 1.5, y = m.y + m.vy * a;
-        p.dot(x, y, k > 0.5 ? C[6] : C[5], k * 1.5);
-        p.glow(x + 0.5, y + 0.5, 3, C[5], 0.3 * k);
-      }
-      lights.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.create = create;
-
-  };
-
-  __factories["fx/spawn/poof.js"] = function (exports, __req) {
-// The soft, top-lit smoke puffs (a body, a denser core, a lit cap) follow Sprite Fusion's open-source explosion
-// (https://www.spritefusion.com/pixel-art-vfx/explosion), MIT License, Copyright (c) 2026 Hugo Duprez.
-const { Particles, Lights, P, Rng, fit, flare, clamp, smooth, ease, TAU, WHITE, hex } = __req("core/index.js");
-
-const meta = {
-  name: "Poof",
-  desc: "A cartoon death poof: a white pop, a ring of soft round smoke balls bursting out between speed lines, little stars spinning off, and the cloud lifting and thinning away.",
-  tags: ["spawn", "death", "despawn", "smoke", "poof", "cartoon", "one-shot"],
-  size: [112, 92],
-  origin: [56, 80],
-  duration: 1.6,
-  loop: false,
-  fps: 30,
-  bg: "ground",
-  options: {
-    palette: ["#2a2440", "#5e5878", "#9a94b4", "#cdc8e0", "#f2f0fa", "#ffffff"],
-    stars: ["#ffd84a", "#fff3a6", "#ffffff"],
-    seed: 21,
-  },
-};
-
-const CY = -17;
-
-function create(o) {
-  const C = fit(o.palette, 6), S = fit(o.stars, 3), R = new Rng(o.seed), floor = () => 0;
-  const ps = new Particles({ rng: R, ground: floor, sparks: [WHITE, S[1], S[0], C[2]] }), lights = new Lights();
-  const balls = [], lines = [];
-  // a ring of fat balls round a fat core, thrown out fast and stopped by drag, each swelling as it slows
-  const ring = 9;
-  for (let i = 0; i < ring; i++) {
-    const a = (i / ring) * TAU + R.range(-0.2, 0.2), sp = R.range(95, 140), r = R.range(5, 7);
-    balls.push({ x: Math.cos(a) * 3, y: CY + Math.sin(a) * 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 12, r0: r * 0.5, r1: r, life: R.range(0.7, 1.05), delay: R.range(0, 0.03) });
-  }
-  for (let i = 0; i < 5; i++) {
-    const a = R.range(0, TAU), sp = R.range(20, 60);
-    balls.push({ x: Math.cos(a) * 2, y: CY + Math.sin(a) * 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 16, r0: 4, r1: R.range(6.5, 8.5), life: R.range(0.85, 1.2), delay: R.range(0.02, 0.06) });
-  }
-  // a few small puffs flung further out, gone quickly, so the cloud's edge is ragged
-  for (let i = 0; i < 7; i++) {
-    const a = R.range(0, TAU), sp = R.range(170, 240), r = R.range(2.2, 3.6);
-    balls.push({ x: Math.cos(a) * 4, y: CY + Math.sin(a) * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.75 - 10, r0: r * 0.6, r1: r, life: R.range(0.32, 0.5), delay: R.range(0.01, 0.04) });
-  }
-  for (const b of balls) b.max = b.life;
-  // speed lines between the balls, flicked out and gone in a few frames
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU + R.range(-0.12, 0.12) + 0.13, sa = Math.sin(a);
-    // the ones that point down stop at the floor
-    lines.push({ a, r1: Math.min(R.range(24, 34), sa > 0.1 ? (-2 - CY) / sa : 99), d: R.range(0, 0.04) });
-  }
-  // little stars spun off the pop
-  for (let i = 0; i < 7; i++) {
-    const a = R.range(-Math.PI, 0.3), sp = R.range(70, 125);
-    ps.spawn(P.STAR, Math.cos(a) * 6, CY + Math.sin(a) * 6, Math.cos(a) * sp, Math.sin(a) * sp - 30, R.range(0.55, 0.95), R.pick([S[2], S[1], S[1], S[0]]), R.range(1.3, 2.4), R.range(0.02, 0.1));
-  }
-  for (let i = 0; i < 10; i++) {
-    const a = R.range(0, TAU), sp = R.range(40, 110);
-    ps.spawn(P.STAR, Math.cos(a) * 5, CY + Math.sin(a) * 5, Math.cos(a) * sp, Math.sin(a) * sp - 20, R.range(0.3, 0.6), R.pick([WHITE, S[1]]), 0.6, R.range(0, 0.08));
-  }
-  // the feet go too: a skid of dust along the floor
-  for (let i = 0; i < 6; i++) {
-    const s = R.sign();
-    ps.spawn(P.DUST, s * R.range(1, 6), -1, s * R.range(25, 70), -R.range(2, 10), R.range(0.4, 0.7), C[2], R.range(1.6, 3), R.range(0.02, 0.08));
-  }
-  lights.add(0, CY, 46, C[4], 0.8, 0.4);
-  lights.add(0, CY, 22, WHITE, 0.8, 0.1);
-  let t = 0;
-
-  // a ball swells out, breathes, then shrinks to nothing (a cartoon puff goes out ball by ball, it doesn't fade)
-  const radius = (b) => {
-    const age = b.max - b.life, u = age / b.max;
-    const grow = b.r0 + (b.r1 - b.r0) * ease.outBack(clamp(age / 0.22), 2), breathe = 1 + 0.06 * Math.sin(age * 14 + b.r1);
-    return grow * breathe * (u < 0.62 ? 1 : 1 - ease.inBack(clamp((u - 0.62) / 0.38), 1.4));
-  };
-  const drawBall = (p, b, layer) => {
-    const age = b.max - b.life, r = radius(b), a = Math.min(1, age * 20), lit = age < 0.12;
-    if (r < 0.6) return;
-    // the whole cloud is lit from above: the balls underneath are a step darker
-    const hy = (b.y - CY + 6) / 14, lo = hy > 0.4, hi = hy < -0.3;
-    if (layer === "shade") p.disc(b.x + r * 0.16, b.y + r * 0.2, r, lit ? C[3] : lo ? C[1] : C[2], 0.8 * a);
-    else if (layer === "body") p.disc(b.x - r * 0.06, b.y - r * 0.08, r * 0.86, lit ? C[4] : lo ? C[2] : C[3], 0.88 * a);
-    else if (!lo || lit) {
-      p.disc(b.x - r * 0.28, b.y - r * 0.34, r * 0.42, lit || hi ? WHITE : C[4], 0.85 * a);
-      if (age < 0.25) p.disc(b.x - r * 0.3, b.y - r * 0.38, r * 0.2, WHITE, 0.9 * a * (1 - age / 0.25));
-    }
-  };
-
-  return {
-    update(dt) {
-      t += dt;
-      for (let i = balls.length - 1; i >= 0; i--) {
-        const b = balls[i];
-        if (b.delay > 0) {
-          b.delay -= dt;
-          continue;
-        }
-        if ((b.life -= dt) <= 0) {
-          // each ball goes with a pip of light
-          if (b.r1 > 4) ps.spawn(P.STAR, b.x, b.y, 0, -8, 0.22, WHITE, 0.6);
-          balls.splice(i, 1);
-          continue;
-        }
-        // fast burst, hard drag, then a slow lift
-        b.vx -= b.vx * 7 * dt;
-        b.vy -= b.vy * 7 * dt + 30 * dt;
-        b.x += b.vx * dt;
-        b.y = Math.min(b.y + b.vy * dt, -radius(b) * 0.7);
-      }
-      ps.update(dt);
-      lights.update(dt);
-    },
-    drawBack(p) {
-      // a soft shadow where the body stood, and the light of the pop on the floor
-      const s = 1 - smooth(0.1, 0.9, t);
-      if (s > 0) p.glow(0, -1, 26, C[4], 0.25 * s);
-      ps.draw(p, "back");
-    },
-    draw(p) {
-      // the cloud: shade, body, then caps, so neighbouring balls merge into one lumpy cloud
-      const live = balls.filter((b) => b.delay <= 0);
-      for (const layer of ["shade", "body", "cap"]) for (const b of live) drawBall(p, b, layer);
-      // the pop: a white ball and an 8-ray flare for a couple of frames, then a ring
-      if (t < 0.07) {
-        const k = t / 0.07;
-        p.circle(0, CY, 9 + 3 * k, C[4]);
-        p.circle(0, CY, 7 + 3 * k, WHITE);
-        flare(p, 0, CY, 20 * (1 - k * 0.5), 1 - k, C);
-      }
-      const rk = (t - 0.03) / 0.2;
-      if (rk > 0 && rk < 1) p.ring(0, CY, 8 + 18 * ease.outCubic(rk), Math.max(1, 2.5 * (1 - rk)), rk < 0.3 ? WHITE : C[4], 1.1 - rk);
-      for (const l of lines) {
-        const u = (t - l.d) / 0.2;
-        if (u <= 0 || u >= 1) continue;
-        const head = 8 + (l.r1 - 8) * ease.outExpo(clamp(u / 0.6)), tail = 8 + (l.r1 - 8) * ease.inCubic(u), ca = Math.cos(l.a), sa = Math.sin(l.a);
-        p.line(ca * tail, CY + sa * tail, ca * head, CY + sa * head, (v) => (v > 0.6 ? WHITE : C[4]));
-        p.glowLine(ca * tail, CY + sa * tail, ca * head, CY + sa * head, 3, C[4], 0.25);
-      }
-      ps.draw(p, "front");
-      lights.draw(p);
-    },
-  };
-}
-
-exports.meta = meta;
-exports.create = create;
-
   };
 
   __factories["fx/nature/_lib.js"] = function (exports, __req) {
@@ -7421,6 +6042,7 @@ class Gas {
   }
 }
 
+
 exports.stoneShape = stoneShape;
 exports.drawRock = drawRock;
 exports.drawSpike = drawSpike;
@@ -7432,7 +6054,1956 @@ exports.Drops = Drops;
 exports.gasPuff = gasPuff;
 exports.bubble = bubble;
 exports.Gas = Gas;
+  };
 
+  __factories["fx/melee/sword-slash.js"] = function (exports, __req) {
+// The crescent, echo, trail, glint and spark recipe is adapted from Sprite Fusion's open-source slash
+// (https://www.spritefusion.com/pixel-art-vfx/slash), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, P, Rng, fit, sparkle, clamp, smooth, ease, TAU, READY } = __req("core/index.js");
+
+const meta = {
+  name: "Sword slash",
+  desc: "A tilted crescent whips round in two frames, cools from white to deep blue as it trails off, glints at the tip and throws sparks.",
+  tags: ["melee", "slash", "sword", "combat", "directional", "one-shot"],
+  size: [136, 104],
+  origin: [44, 92],
+  duration: 0.75,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  actor: 2,
+  options: {
+    palette: ["#212f6b", "#2c58aa", "#3a8bd8", "#62c8f4", "#b8c9e8", "#e8f1ff", "#ffffff"],
+    sparks: ["#fff3a6", "#ffe26b", "#ff8a2a", "#f2561d"],
+    radius: 42,
+    seed: 2,
+  },
+};
+
+const GUARD = { ...READY, weapon: "sword", fx: 12, fy: -21, sa: -0.85 };
+// the blade goes back past his head, then lags behind the hand on the way through, so the wrist breaks and it whips
+const WIND = { ...GUARD, x: -8, crouch: 4, lean: -4, fx: -7, fy: -35, sa: -2.65, bx: 9, by: -25, armsFront: true, ffx: 9, fbx: -8 };
+const CUT = { ...GUARD, x: 0, crouch: 2, lean: 3, fx: 16, fy: -37, sa: -1.45, bx: -7, by: -24, ffx: 11, fbx: -10, ghost: 1 };
+const DOWN = { ...GUARD, x: 2, crouch: 5, lean: 5, fx: 20, fy: -21, sa: 0.62, bx: -9, by: -24, ffx: 13, fbx: -10, toeB: true };
+const act = {
+  target: { x: 58 },
+  poses: [
+    [-0.55, { ...GUARD, x: -8 }],
+    [-0.3, WIND],
+    [-0.08, { ...WIND, crouch: 5, lean: -5 }],
+    [0, CUT, "snap"],
+    [0.06, DOWN, "snap"],
+    [0.3, { ...DOWN, x: 3, crouch: 6 }],
+    [0.58, { ...GUARD, x: 1, crouch: 3, fx: 15, fy: -21, sa: 0.1, bx: -5, by: -21, ffx: 9, fbx: -7 }],
+    [0.86, { ...GUARD, x: -8 }],
+  ],
+  hits: [{ t: 0.06, stop: 0.14, shake: 0.18, amp: 2, push: 2.8, straw: 18 }],
+  dust: [{ t: 0.06, x: 16, n: 7, dir: 1 }, { t: 0.06, x: -11, n: 4, dir: -1 }],
+};
+
+// a point on the slash's tilted ellipse
+function onArc(s, r, a) {
+  const lx = Math.cos(a) * r, ly = Math.sin(a) * r * s.sy, c = Math.cos(s.rot), n = Math.sin(s.rot);
+  return [s.cx + lx * c - ly * n, s.cy + lx * n + ly * c];
+}
+
+// the smear: thickest just behind the leading edge, tapering to a hair at the tail, white on the outer rim,
+// cooling down the ramp with age and towards the tail; the tail dissolves through the dither
+function crescent(p, s, ta, L, W, age) {
+  if (Math.abs(L) < 0.02 || W < 0.3) return;
+  const R = s.ramp, n = R.length, dir = Math.sign(L), span = Math.abs(L), c = Math.cos(s.rot), sn = Math.sin(s.rot), B = s.R + 2;
+  p.shade(s.cx - B, s.cy - B, s.cx + B, s.cy + B, (x, y, out) => {
+    const dx = x - s.cx, dy = y - s.cy, lx = dx * c + dy * sn, ly = (-dx * sn + dy * c) / s.sy, r = Math.hypot(lx, ly);
+    if (r > s.R + 0.5 || r < s.R - W - 1) return;
+    let u = (dir * (Math.atan2(ly, lx) - ta)) % TAU;
+    if (u < 0) u += TAU;
+    if (u > span) return;
+    const v = u / span, w = W * Math.pow(Math.sin(Math.PI * Math.pow(v, 2.2)), 0.6);
+    if (w < 0.35) return;
+    const q = (s.R - r) / w;
+    if (q < 0 || q > 1) return;
+    // brightest step at the rim while it's young, then darker steps inward, with age and towards the tail
+    const ci = q < 0.22 && age < 0.5 ? 0 : Math.round(q * (n - 1) * 0.75 + age * 2.4 - v * 0.8 + 0.4);
+    out.c = R[n - 1 - clamp(ci, 0, n - 1)];
+    out.a = Math.min(1, v / 0.4);
+  });
+  for (let u = 0; u <= span; u += 0.3) {
+    const [x, y] = onArc(s, s.R - W * 0.4, ta + dir * u);
+    p.glow(x, y, 5 + W, R[n - 3], 0.22 * (1 - age) * (u / span));
+  }
+}
+
+function drawSlash(p, s, t) {
+  const u = t - s.t0;
+  if (u < 0) return;
+  const span = s.a1 - s.a0, head = ease.outExpo(clamp(u / s.sweep)), tail = smooth(s.sweep + s.hold, s.sweep + s.hold + s.trail, u);
+  const age = clamp(u / (s.sweep + s.hold + s.trail));
+  if (tail < 1) crescent(p, s, s.a0 + span * tail, span * (head - tail), s.W * (1 - tail * 0.55), age);
+  // a dotted trace of the blade's path lingers where the smear has already gone
+  const th = 0.7 * (1 - clamp((u - s.sweep - s.hold) / (s.trail + 0.2)));
+  if (tail > 0.02 && th > 0)
+    for (let k = 0; k <= tail; k += 0.6 / (Math.abs(span) * s.R)) {
+      const [x, y] = onArc(s, s.R - 0.5, s.a0 + span * k);
+      p.dot(x, y, s.ramp[1], th * (0.4 + 0.6 * k));
+    }
+}
+
+function tipOf(s) {
+  const [x, y] = onArc(s, s.R - s.W * 0.3, s.a1), [x2, y2] = onArc(s, s.R - s.W * 0.3, s.a1 + Math.sign(s.a1 - s.a0) * 0.05);
+  const l = Math.hypot(x2 - x, y2 - y) || 1;
+  return { x, y, dx: (x2 - x) / l, dy: (y2 - y) / l };
+}
+
+function create(o) {
+  const C = fit(o.palette, 7), Rg = new Rng(o.seed), ps = new Particles({ rng: Rg, ground: () => 0, sparks: o.sparks });
+  const R0 = o.radius, a0 = -2.55, a1 = 0.95;
+  // the main smear, and a thinner echo just inside it a beat behind
+  const A = { cx: 6, cy: -26, R: R0, sy: 0.6, rot: -0.38, a0, a1, W: 12, t0: 0, sweep: 0.06, hold: 0.06, trail: 0.24, ramp: C };
+  const E = { ...A, R: R0 * (33 / 42), W: R0 * (4.5 / 42), a0: a0 + (a1 - a0) * 0.1, a1: a1 - (a1 - a0) * (0.15 / 3.5), t0: 0.017, hold: 0.03, trail: 0.2, ramp: C.slice(0, 6) };
+  const tip = tipOf(A);
+  let t = 0, landed = false;
+  return {
+    update(dt) {
+      t += dt;
+      if (!landed && t >= A.sweep) {
+        landed = true;
+        // sparks off the edge where it stops, and bright shavings flung off the arc
+        for (let i = 0; i < 10; i++) {
+          const a = Math.atan2(tip.dy, tip.dx) + Rg.range(-0.5, 0.5), sp = Rg.range(150, 400);
+          ps.spawn(P.SPARK, tip.x, tip.y, Math.cos(a) * sp, Math.sin(a) * sp, Rg.range(0.12, 0.35));
+        }
+        for (let i = 0; i < 16; i++) {
+          const a = a0 + (a1 - a0) * Rg.range(0.3, 1), [x, y] = onArc(A, A.R, a);
+          const ox = x - A.cx, oy = y - A.cy, l = Math.hypot(ox, oy) || 1, sp = Rg.range(30, 100);
+          ps.spawn(P.MOTE, x, y, (ox / l) * sp, (oy / l) * sp - 10, Rg.range(0.25, 0.55), C[4 + Rg.int(0, 1)], 0.6);
+        }
+      }
+      ps.update(dt);
+    },
+    draw(p) {
+      drawSlash(p, E, t);
+      drawSlash(p, A, t);
+      // the tip glints as the edge arrives
+      const g = t - A.sweep * 0.6;
+      if (g > 0 && g < 0.22) sparkle(p, tip.x, tip.y, 9 * ease.outBack(Math.min(1, g / 0.05)) * (1 - g / 0.22), C[5], C[3], 0.6);
+      // light rides the head of the swing
+      if (t < 0.3) {
+        const [x, y] = onArc(A, A.R - 4, A.a0 + (A.a1 - A.a0) * ease.outExpo(clamp(t / A.sweep)));
+        p.glow(x, y, 40, C[3], 0.5 * (1 - t / 0.3));
+      }
+      ps.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.act = act;
+exports.create = create;
+  };
+
+  __factories["fx/melee/double-slash.js"] = function (exports, __req) {
+// The crescent, trace, glint and spark recipe is adapted from Sprite Fusion's open-source slash
+// (https://www.spritefusion.com/pixel-art-vfx/slash), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Lights, P, Rng, fit, sparkle, flare, clamp, ease, WHITE, READY } = __req("core/index.js");
+const { through, slash, slashEnd, shavings, sliver } = __req("fx/melee/_lib.js");
+
+const meta = {
+  name: "Double slash",
+  desc: "A down cut, then an up cut that crosses it: the moment the X closes both strokes flash white, the crossing bursts with light and sparks, and a dotted X lingers.",
+  tags: ["melee", "slash", "combo", "sword", "cross", "combat", "directional", "one-shot"],
+  size: [164, 108],
+  origin: [44, 92],
+  duration: 0.8,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  actor: 2,
+  options: {
+    palette: ["#2a0a22", "#5e1238", "#a01f4e", "#e0386a", "#ff86a6", "#ffd2dd", "#ffffff"],
+    sparks: ["#fff3a6", "#ffe26b", "#ff8a2a", "#f2561d"],
+    seed: 6,
+  },
+};
+
+const STANCE = { ...READY, weapon: "sword", fx: 12, fy: -21, sa: -0.85 };
+const HIGH = { ...STANCE, x: -7, crouch: 4, lean: -4, fx: -7, fy: -35, sa: -2.65, bx: 9, by: -25, armsFront: true, ffx: 9, fbx: -8 };
+const LOW = { ...STANCE, x: 3, crouch: 6, lean: 6, fx: 22, fy: -20, sa: 0.62, bx: -8, by: -24, ffx: 13, fbx: -10, toeB: true };
+const act = {
+  target: { x: 62 },
+  poses: [
+    [-0.42, { ...STANCE, x: -7 }],
+    [-0.18, HIGH],
+    [-0.04, { ...HIGH, crouch: 5 }],
+    [0, { ...STANCE, x: 0, crouch: 2, lean: 3, fx: 16, fy: -37, sa: -1.45, bx: -7, by: -24, ffx: 11, fbx: -9, ghost: 1 }, "snap"],
+    [0.06, LOW, "snap"],
+    [0.14, { ...LOW, x: 4, crouch: 6, lean: 5, fx: 20, fy: -17, sa: 0.85, ghost: 1 }],
+    [0.17, { ...LOW, x: 5, crouch: 3, lean: 5, fx: 22, fy: -28, sa: 0.1, by: -18, toeB: true, ghost: 1 }, "snap"],
+    [0.21, { ...LOW, x: 6, crouch: 1, lean: 6, fx: 19, fy: -37, sa: -0.95, by: -18, ffx: 13, fby: -6 }, "snap"],
+    [0.5, { ...LOW, x: 6, crouch: 3, lean: 3, fx: 18, fy: -36, sa: -1.05, by: -19, ffx: 12 }],
+    [0.92, { ...STANCE, x: -7 }],
+  ],
+  hits: [
+    { t: 0.06, stop: 0.05, shake: 0.08, amp: 1, push: 1.4, straw: 8 },
+    { t: 0.16, stop: 0.14, shake: 0.2, amp: 2, push: 2.8, straw: 18, y: -28 },
+  ],
+  dust: [{ t: 0.06, x: 16, n: 5, dir: 1 }, { t: 0.17, x: -8, n: 4, dir: -1 }],
+};
+
+const UP = 0.14; // the second cut starts
+const R0 = 62;
+
+const cut = (x, y, th, dir, span, extra) => through(x, y, th, dir, R0, span, 0.55, extra);
+
+function create(o) {
+  const C = fit(o.palette, 7), Rg = new Rng(o.seed), ps = new Particles({ rng: Rg, ground: () => 0, sparks: o.sparks }), lights = new Lights();
+  const X = 34, Y = -23;
+  const down = cut(X, Y, 0.72, 1, 0.84, { W: 10, t0: 0, sweep: 0.06, hold: 0.07, trail: 0.24, ramp: C, lens: true });
+  const up = cut(X, Y, -0.66, -1, 0.84, { W: 11, t0: UP, sweep: 0.06, hold: 0.06, trail: 0.26, ramp: C, lens: true });
+  const ends = [slashEnd(down), slashEnd(up)], slivers = [-2.4, -1.1, 0.2, 1.6].map((a) => ({ a: a + Rg.range(-0.2, 0.2), r: Rg.range(5, 8), v: Rg.range(70, 120), arc: Rg.range(0.4, 0.7) }));
+  const CLOSE = UP + 0.012;
+  let t = 0, cut1 = false, cut2 = false, closed = false;
+  return {
+    update(dt) {
+      t += dt;
+      if (!cut1 && t >= down.sweep) {
+        cut1 = true;
+        shavings(ps, Rg, down, 10, [C[4], C[5]]);
+        for (let i = 0; i < 6; i++) {
+          const a = Math.atan2(ends[0].dy, ends[0].dx) + Rg.range(-0.5, 0.5), sp = Rg.range(120, 300);
+          ps.spawn(P.SPARK, ends[0].x, ends[0].y, Math.cos(a) * sp, Math.sin(a) * sp, Rg.range(0.12, 0.3));
+        }
+      }
+      if (!closed && t >= CLOSE) {
+        closed = true;
+        lights.add(X, Y, 56, C[3], 0.45, 0.4);
+        lights.add(X, Y, 18, WHITE, 0.6, 0.08);
+        for (let i = 0; i < 18; i++) {
+          const a = Rg.range(-Math.PI, Math.PI) * 0.8, sp = Rg.range(140, 360);
+          ps.spawn(P.SPARK, X, Y, Math.cos(a) * sp, Math.sin(a) * sp - 40, Rg.range(0.14, 0.4));
+        }
+        for (let i = 0; i < 5; i++) ps.spawn(P.STAR, X + Rg.range(-14, 14), Y + Rg.range(-12, 12), 0, -4, Rg.range(0.2, 0.4), Rg.chance(0.5) ? C[5] : WHITE, Rg.range(1, 2.2), Rg.range(0.05, 0.2));
+      }
+      if (!cut2 && t >= UP + up.sweep) {
+        cut2 = true;
+        shavings(ps, Rg, up, 12, [C[4], C[5]]);
+      }
+      ps.update(dt);
+      lights.update(dt);
+    },
+    draw(p) {
+      // both strokes flash white for two frames when the X closes
+      const flash = t >= CLOSE && t < CLOSE + 0.07 ? 1 : 0;
+      down.hot = up.hot = flash;
+      slash(p, down, t);
+      slash(p, up, t);
+      // glints at the ends of the strokes
+      for (const [s, e] of [[down, ends[0]], [up, ends[1]]]) {
+        const g = t - s.t0 - s.sweep * 0.6;
+        if (g > 0 && g < 0.2) sparkle(p, e.x, e.y, 7 * ease.outBack(Math.min(1, g / 0.05)) * (1 - g / 0.2), C[5], C[3], 0.5);
+      }
+      // the crossing: a flare, slivers flying off it, light
+      const q = t - CLOSE;
+      if (q >= 0 && q < 0.26) {
+        const k = q / 0.26;
+        flare(p, X, Y, 22 * Math.pow(1 - k, 1.4), 1 - k, C);
+        p.glow(X, Y, 34, C[4], 0.35 * (1 - k));
+      }
+      if (q >= 0.03 && q < 0.15) {
+        const k = (q - 0.03) / 0.12;
+        for (const s of slivers) sliver(p, X, Y, s.a, s.r + s.v * (q - 0.03), s.arc * (1 - 0.4 * k), k < 0.4 ? C[6] : k < 0.7 ? C[5] : C[4], 1 - k);
+      }
+      // light rides each edge as it goes
+      for (const s of [down, up]) {
+        const u = t - s.t0;
+        if (u <= 0 || u >= 0.25) continue;
+        const e = slashEnd({ ...s, span: s.span * ease.outExpo(clamp(u / s.sweep)) });
+        p.glow(e.x, e.y, 40, C[3], 0.5 * (1 - u / 0.25));
+      }
+      ps.draw(p);
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.act = act;
+exports.create = create;
+  };
+
+  __factories["fx/impacts/crit-hit.js"] = function (exports, __req) {
+// The star, its key frames and the spark spray are adapted from Sprite Fusion's open-source impact
+// (https://www.spritefusion.com/pixel-art-vfx/impact), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Bits, Lights, P, B, Rng, fit, clamp, smooth, ease, TAU, WHITE } = __req("core/index.js");
+const { spikes, star, brokenRing } = __req("fx/impacts/_lib.js");
+
+const meta = {
+  name: "Critical hit",
+  desc: "A critical hit: a jagged starburst slams in white and overshoots, a ring breaks into flying arcs, sparks streak off, shards tumble to the floor under a big flare.",
+  tags: ["impact", "hit", "crit", "critical", "combat", "directional", "one-shot"],
+  size: [216, 136],
+  origin: [84, 106],
+  duration: 0.9,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: ["#2a0510", "#5c0a1c", "#a3142a", "#e0302c", "#ff7a2a", "#ffc23d", "#fff09a", "#ffffff"], height: 26, aim: 0.12, seed: 3 },
+};
+
+// the star's key frames: [from t, scale, thickness, alpha, colors (rim, body, inner, core) as steps of the ramp]
+const KEYS = [
+  [0, 1, 1, 1, [6, 7, 7, 7]],
+  [0.025, 1.3, 1, 1, [2, 5, 6, 7]],
+  [0.058, 1.05, 0.72, 1, [2, 4, 5, 6]],
+  [0.092, 1.22, 0.3, 1, [1, 2, 3, 4]],
+  [0.125],
+];
+
+// a lens flare: a long level streak, thick and white at the heart, a shorter upright one, on a bed of light
+function flare(p, x, y, L, k, C) {
+  for (const [dx, dy, len] of [[1, 0, L], [0, 1, L * 0.45], [0.7, 0.7, L * 0.16], [0.7, -0.7, L * 0.16]])
+    for (const s of [-1, 1])
+      for (let d = 1; d <= len; d++) {
+        const u = d / len, a = u < 0.7 ? 1 : k * (1.6 - u);
+        p.dot(x + s * dx * d, y + s * dy * d, u < 0.35 ? WHITE : u < 0.7 ? C[6] : C[5], a);
+        if (dy === 0 && u < 0.42) for (const e of [-1, 1]) p.dot(x + s * d, y + e, u < 0.2 ? C[6] : C[5], u < 0.3 ? 1 : k);
+      }
+  p.glowLine(x - L, y, x + L, y, 6, C[6], 0.5 * k);
+  p.glowLine(x, y - L * 0.45, x, y + L * 0.45, 4, C[6], 0.3 * k);
+}
+
+function create(o) {
+  const C = fit(o.palette, 8), R = new Rng(o.seed), X = 0, Y = -o.height, A = o.aim, floor = () => 0;
+  const ps = new Particles({ rng: R, ground: floor, sparks: [C[7], C[6], C[5], C[3]] });
+  const bits = new Bits({ ground: floor }), lights = new Lights();
+  const sp = spikes(R, 14, A, { len: [11, 15], w: [1.8, 2.5], fwd: 1.4, back: 0.6, jag: 0.5 });
+  [...sp].sort((a, b) => b.len - a.len).slice(0, 2).forEach((s) => (s.len *= 1.3));
+  const segs = Array.from({ length: 7 }, (_, i) => {
+    const a = A + (i / 7) * TAU;
+    return { a, gap: R.range(0.55, 0.85), dr: R.range(0.08, 0.4) + 0.15 * Math.max(0, Math.cos(a - A)), w: 0.7 + 0.5 * Math.max(0, Math.cos(a - A)) };
+  });
+
+  lights.add(X, Y, 84, C[5], 0.6, 0.5);
+  lights.add(X, Y, 30, WHITE, 0.7, 0.1);
+  lights.add(X, -4, 44, C[4], 0.3, 0.45);
+  // sparks: most sprayed on along the blow, a few kicked back
+  for (let i = 0; i < 36; i++) {
+    const back = R.chance(0.22), a = (back ? A + Math.PI : A) + R.range(-1, 1) * (back ? 0.6 : 0.8), v = R.range(170, 430) * (back ? 0.6 : 1);
+    ps.spawn(P.SPARK, X, Y, Math.cos(a) * v, Math.sin(a) * v - 50, R.range(0.15, 0.5), WHITE, 1, R.chance(0.3) ? R.range(0, 0.04) : 0);
+  }
+  // shards: bright splinters that tumble down, bounce and settle
+  for (let i = 0; i < 10; i++) {
+    const a = A + R.range(-1, 1) * 1.1 - 0.35, v = R.range(110, 280);
+    bits.add({ kind: B.SHARD, x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 0.8, drag: 0.7, bounce: 0.35, life: R.range(0.55, 0.85), a: R.range(0, TAU), va: R.range(-25, 25), s: R.range(2, 4.5), c: R.pick([C[7], C[6], C[6], C[5]]) });
+  }
+  // embers of light drifting up and off, and glints that pop round the ring after the hit
+  for (let i = 0; i < 12; i++) {
+    const a = A - Math.PI / 2 + R.range(-1.4, 1.4), v = R.range(35, 110);
+    ps.spawn(P.MOTE, X + Math.cos(a) * 4, Y + Math.sin(a) * 4, Math.cos(a) * v, Math.sin(a) * v - 15, R.range(0.35, 0.7), R.pick([C[6], C[5], C[5]]), 0.6, R.range(0, 0.05));
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = R.range(0, TAU), d = R.range(14, 34);
+    ps.spawn(P.STAR, X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.8, 0, -4, R.range(0.22, 0.38), R.chance(0.5) ? C[6] : WHITE, R.range(1.6, 3), R.range(0.08, 0.32));
+  }
+
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt;
+      ps.update(dt);
+      bits.update(dt);
+      lights.update(dt);
+    },
+    draw(p) {
+      // the ring: it swells off the star, then breaks into arcs that fly on and cool
+      const u = clamp((t - 0.03) / 0.37);
+      if (t >= 0.03 && u < 1) {
+        const r = 10 + 30 * ease.outCubic(u), brk = smooth(0.12, 0.6, u), th = Math.max(1, 3.6 * Math.pow(1 - u, 1.2));
+        const i = u < 0.12 ? 7 : u < 0.3 ? 6 : u < 0.5 ? 5 : u < 0.75 ? 4 : 3;
+        brokenRing(p, X, Y, r, th, segs, brk, C[i], C[Math.max(2, i - 2)], u < 0.6 ? 1 : (1 - u) / 0.4, 1, 0);
+        if (u < 0.6) p.glowRing(X, Y, r, 6, C[5], 0.35 * Math.pow(1 - u / 0.6, 2));
+      }
+      bits.draw(p);
+      ps.draw(p);
+      // the flare blooms as the star collapses
+      const f = (t - 0.04) / 0.28;
+      if (f > 0 && f < 1) {
+        flare(p, X, Y, 64 * Math.pow(1 - f, 1.3), 1 - f, C);
+        p.glow(X, Y, 56, C[5], 0.4 * (1 - f));
+      }
+      // the starburst slams in: a white frame, an overshoot, a settle, then it breaks up
+      for (let i = 0; i < KEYS.length - 1; i++)
+        if (t >= KEYS[i][0] && t < KEYS[i + 1][0]) {
+          const [, sc, th, a, cols] = KEYS[i];
+          star(p, X, Y, sp, sc, th, cols.map((j) => C[j]), a, 2.6);
+        }
+      const pop = Math.exp(-t / 0.05);
+      if (pop > 0.02) {
+        p.glow(X, Y, 44, C[5], 0.4 * pop);
+        p.glow(X, Y, 12, WHITE, 0.6 * pop);
+      }
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/impacts/hit-spark.js"] = function (exports, __req) {
+// The two-tone spark spray and the light pop are adapted from Sprite Fusion's open-source impact
+// (https://www.spritefusion.com/pixel-art-vfx/impact), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Lights, P, Rng, fit, WHITE } = __req("core/index.js");
+
+const meta = {
+  name: "Hit spark",
+  desc: "The everyday hit: a sharp, lopsided cross flare with one long ray along the blow round a white diamond core, then a cone of sparks and hot chips that fall and bounce.",
+  tags: ["impact", "hit", "spark", "combat", "directional", "one-shot"],
+  size: [136, 80],
+  origin: [44, 64],
+  duration: 0.5,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: ["#4a1712", "#c9281f", "#f2561d", "#ff8a2a", "#ffe26b", "#fff3a6", "#ffffff"], height: 20, aim: 0.1, seed: 4 },
+};
+
+// one ray of the cross: fat at the root, a hair at the tip, white cooling outward; from..to draws a stretch of it
+function ray(p, x, y, a, L, w, C, from = 0) {
+  const c = Math.cos(a), s = Math.sin(a);
+  for (let d = from * L; d <= L; d += 0.5) {
+    const u = d / L, hw = w * Math.pow(1 - u, 1.6);
+    const col = u < 0.3 ? WHITE : u < 0.62 ? C[5] : u < 0.88 ? C[4] : C[3];
+    p.px(x + c * d, y + s * d, col);
+    if (hw > 0.45) for (let o = 0.5; o <= hw; o += 0.5) for (const e of [-o, o]) p.px(x + c * d - s * e, y + s * d + c * e, u < 0.3 && o < 1 ? C[5] : C[4]);
+  }
+}
+
+// the core: a crisp white diamond with a pale rim
+function diamond(p, x, y, r, C) {
+  for (let dy = -r - 1; dy <= r + 1; dy++)
+    for (let dx = -r - 1; dx <= r + 1; dx++) {
+      const m = Math.abs(dx) + Math.abs(dy);
+      if (m <= r) p.px(x + dx, y + dy, WHITE);
+      else if (m === r + 1) p.px(x + dx, y + dy, C[3]);
+    }
+}
+
+function create(o) {
+  const C = fit(o.palette, 7), R = new Rng(o.seed), X = 0, Y = -o.height, A = o.aim, floor = () => 0;
+  const ps = new Particles({ rng: R, ground: floor, sparks: [C[6], C[5], C[4], C[2]] });
+  const lights = new Lights();
+  // the cross: a long thin ray along the blow, a stub behind, two unequal arms across, and a glint between
+  const tilt = R.range(-0.08, 0.08);
+  const rays = [
+    { a: A + tilt, L: R.range(33, 37), w: 2.2 },
+    { a: A + Math.PI + tilt, L: R.range(8, 10), w: 2.2 },
+    { a: A - Math.PI / 2 + tilt, L: R.range(15, 18), w: 2.6 },
+    { a: A + Math.PI / 2 + tilt, L: R.range(10, 12), w: 2.3 },
+    { a: A - Math.PI / 4 + tilt, L: R.range(5, 7), w: 1 },
+  ];
+
+  lights.add(X, Y, 38, C[4], 0.35, 0.18);
+  lights.add(X + Math.cos(A) * 10, Y + Math.sin(A) * 10, 22, C[5], 0.45, 0.1);
+  lights.add(X, -2, 26, C[3], 0.22, 0.22);
+  // a cone of sparks sprayed on along the blow: they fall, bounce off the floor and die
+  for (let i = 0; i < 9; i++) {
+    const a = A + R.range(-0.6, 0.6) - 0.15, v = R.range(170, 360);
+    ps.spawn(P.SPARK, X + 1, Y, Math.cos(a) * v, Math.sin(a) * v - 40, R.range(0.25, 0.45), WHITE, 1, i > 6 ? R.range(0.01, 0.03) : 0);
+  }
+  // hot pixel chips knocked off, tumbling down to tick off the floor
+  for (let i = 0; i < 6; i++) {
+    const a = A + R.range(-1.1, 0.5) - 0.3, v = R.range(70, 170);
+    ps.spawn(P.GRIT, X + 1, Y, Math.cos(a) * v, Math.sin(a) * v - R.range(30, 80), R.range(0.35, 0.45), R.pick([C[5], C[4], C[4], C[3]]), 1);
+  }
+
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt;
+      ps.update(dt);
+      lights.update(dt);
+    },
+    draw(p) {
+      ps.draw(p);
+      if (t < 0.025) {
+        // the flash: the whole cross round the diamond
+        for (const r of rays) ray(p, X, Y, r.a, r.L, r.w, C);
+        diamond(p, X, Y, 4, C);
+      } else if (t < 0.058) {
+        // reaching further and thinning, the diamond still crisp
+        for (const r of rays) ray(p, X, Y, r.a, r.L * 1.2, r.w * 0.55, C, 0.12);
+        diamond(p, X, Y, 3, C);
+      } else if (t < 0.092) {
+        // only the long ray lingers, its root burning away
+        const r = rays[0];
+        ray(p, X, Y, r.a, r.L * 1.3, 0.6, [C[0], C[1], C[2], C[3], C[3], C[4]], 0.4);
+      }
+      const pop = Math.exp(-t / 0.045);
+      if (pop > 0.02) {
+        p.glow(X, Y, 22, C[4], 0.3 * pop);
+        p.glow(X, Y, 7, WHITE, 0.15 * pop);
+        p.glowLine(X, Y, X + Math.cos(A) * 26, Y + Math.sin(A) * 26, 4, C[5], 0.25 * pop);
+      }
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/impacts/heavy-landing.js"] = function (exports, __req) {
+// The rocks, grit and dust are adapted from Sprite Fusion's open-source explosion
+// (https://www.spritefusion.com/pixel-art-vfx/explosion), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Bits, P, B, Rng, fit, band, clamp, smooth, ease, TAU, WHITE, mix, hex, READY } = __req("core/index.js");
+const { stone, makeCracks, drawCracks, dustRing, rock, rockShape, SOOT } = __req("fx/impacts/_lib.js");
+
+const meta = {
+  name: "Heavy landing",
+  desc: "A character lands hard: the floor dents and cracks under their feet, two rings of dust roll out along the floor one after the other, and pebbles hop away.",
+  tags: ["impact", "landing", "ground", "stomp", "dust", "rocks", "actor", "one-shot"],
+  size: [176, 80],
+  origin: [88, 60],
+  duration: 1.6,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  actor: 2,
+  options: { palette: ["#1c1a24", "#2f2a3a", "#4a4258", "#6b6280", "#9088a4", "#bdb6cc", "#e6e1ee"], stone: "#4a3f69", seed: 14 },
+};
+
+const FALL = { turn: 0.8, y: -46, crouch: -1, lean: -1, fx: -9, fy: -42, bx: 10, by: -42, ffx: 6, ffy: -8, fbx: -3, fby: -3, toeB: true, ghost: 1 };
+const HERO_ = { y: 0, crouch: 8, lean: 5, fx: 13, fy: -8, bx: -6, by: -23, ffx: 11, fbx: -10 };
+const act = {
+  poses: [
+    [-0.26, FALL],
+    [-0.01, { ...FALL, y: -6 }, "in"],
+    [0, HERO_, "snap"],
+    [0.55, { ...HERO_, crouch: 7 }],
+    [0.95, { ...HERO_, crouch: 5, lean: 3, fx: 13, fy: -15, bx: -5, by: -20 }],
+    [1.3, READY],
+    [1.6, READY],
+  ],
+  hits: [{ t: 0.005, stop: 0.13, shake: 0.32, amp: 3 }],
+};
+
+// the dent: the floor's edge pressed into a shallow dish, scuffed lips either side
+function dent(p, st, k) {
+  for (let x = -10; x <= 9; x++) {
+    const q = Math.abs(x + 0.5) / 10, dep = Math.round(1.8 * (1 - q * q));
+    if (q < 0.82) {
+      for (let y = 0; y < dep; y++) p.dot(x, y, SOOT, k);
+      p.dot(x, dep, st.lip, k);
+    } else p.dot(x, -1, q > 0.92 ? st.light : st.lip, k);
+  }
+}
+
+function create(o) {
+  const C = fit(o.palette, 7), st = stone(o.stone), R = new Rng(o.seed), floor = () => 0, D = meta.duration;
+  // the rings' far halves go behind the character, the near halves and all the debris in front
+  const back = new Particles({ rng: R, ground: floor }), front = new Particles({ rng: R, ground: floor });
+  const bits = new Bits({ ground: floor }), cracks = makeCracks(R, 6, { len: [8, 20], dive: 0.7, maxY: 12, forks: 0.4, x0: [2, 6] });
+  const DUST = mix(st.dust, C[5], 0.4), LIT = mix(DUST, WHITE, 0.3), PH = R.range(0, TAU);
+  // puffs riding each ring out along the floor
+  const ring = (n, v0, v1, size, delay) => {
+    for (let i = 0; i < n; i++) {
+      const g = (i / n) * TAU + R.range(-0.1, 0.1), v = R.range(v0, v1), far = Math.sin(g) < 0;
+      (far ? back : front).spawn(P.DUST, Math.cos(g) * 4, Math.sin(g) * 0.7 - 1, Math.cos(g) * v, Math.sin(g) * v * 0.16 - R.range(2, 10), R.range(0.45, 0.8), R.chance(0.45) ? LIT : DUST, R.range(size[0], size[1]), delay + R.range(0, 0.03));
+    }
+  };
+  ring(20, 140, 190, [2.2, 3.4], 0.01);
+  ring(18, 70, 110, [3.4, 5.4], 0.12);
+  // and a low cloud at the feet that rises a little and hangs
+  for (let i = 0; i < 12; i++) {
+    const s = R.sign(), up = i < 6;
+    (i % 2 ? front : back).spawn(P.DUST, s * R.range(2, 10), -R.range(1, 4), s * R.range(10, 35) * (up ? 0.6 : 1), -(up ? R.range(25, 60) : R.range(4, 12)), R.range(0.55, 0.9), R.chance(0.5) ? LIT : DUST, R.range(3, 5), R.range(0.02, 0.1));
+  }
+  // pebbles that hop away along the floor, and grit
+  for (let i = 0; i < 12; i++) {
+    const s = R.sign(), v = R.range(50, 130);
+    bits.add({ kind: B.CHUNK, x: s * R.range(3, 8), y: -1, vx: s * v, vy: -R.range(140, 230), g: 1, drag: 0.5, bounce: 0.55, life: R.range(1, 1.45), a: R.range(0, TAU), va: s * R.range(8, 16), s: R.chance(0.3) ? 2 : 1, pts: rockShape(R) });
+  }
+  for (let i = 0; i < 24; i++) {
+    const s = R.sign(), a = -Math.PI / 2 + s * R.range(0.3, 1.2), v = R.range(60, 170);
+    front.spawn(P.GRIT, s * R.range(2, 7), -1, Math.cos(a) * v, Math.sin(a) * v, R.range(0.6, 1.1), R.pick([st.light, st.body, st.lip]), R.chance(0.3) ? 2 : 1);
+  }
+
+  let t = 0;
+  // the two dust rings themselves: soft bands on the floor, the second slower, lumpier and later
+  const rings = (p, far) => {
+    for (const [t0, dur, r1, w, k0, edge] of [[0.01, 0.45, 58, 4.5, 0.75, 1], [0.12, 0.85, 42, 6, 0.8, 0]]) {
+      const g = (t - t0) / dur;
+      if (g <= 0 || g >= 1) continue;
+      const r = 6 + r1 * ease.outCubic(g);
+      dustRing(p, 0, 0, r, w * (1 + g), k0 * Math.pow(1 - g, 1.2) * Math.min(1, g / 0.06), DUST, { sy: 0.2, ph: PH + t0 * 10, brk: g * 0.8, half: far ? -1 : 1 });
+      // the fast ring's leading edge: a crisp lit band on the floor
+      if (edge && g < 0.75) band(p, 0, 0.5, r + 2, 0.2, Math.max(1, 2.5 * (1 - g)), 1.1 - g / 0.75, [st.body, st.light, LIT, WHITE], (a) => Math.sin(a) < 0 === far);
+    }
+  };
+  return {
+    update(dt) {
+      t += dt;
+      for (const b of bits.list) b.pvy = b.vy;
+      bits.update(dt);
+      for (const b of bits.list)
+        if (b.pvy > 80 && b.vy <= 0) {
+          front.spawn(P.DUST, b.x, -0.5, R.sign() * R.range(6, 20), -R.range(2, 10), R.range(0.25, 0.45), DUST, R.range(1, 1.8));
+          b.pvy = 0;
+        }
+      back.update(dt);
+      front.update(dt);
+    },
+    drawBack(p) {
+      const fade = 1 - smooth(D - 0.5, D - 0.1, t);
+      dent(p, st, fade);
+      drawCracks(p, cracks, (c) => c.len * ease.outCubic(clamp((t - c.t0) / 0.08)), () => 0, [WHITE, WHITE, WHITE, WHITE], SOOT, st.light, fade);
+      rings(p, true);
+      back.draw(p);
+    },
+    draw(p) {
+      rings(p, false);
+      front.draw(p);
+      for (const b of bits.list) rock(p, b, st);
+      // the thud: a flat streak of light along the floor for a frame or two
+      if (t < 0.035) p.ellipse(0, 0, 15, 2.5, (d) => (d < 0.55 ? WHITE : C[6]));
+      else if (t < 0.07) for (let x = -22; x <= 22; x++) p.dot(x, 0, Math.abs(x) < 10 ? WHITE : C[5], 1 - Math.abs(x) / 24);
+      if (t < 0.12) p.glowLine(-20, 0, 20, 0, 8, C[6], 0.45 * (1 - t / 0.12));
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.act = act;
+exports.create = create;
+  };
+
+  __factories["fx/impacts/shield-block.js"] = function (exports, __req) {
+// Mapping a lattice onto a dome by longitude and latitude, the ripple measured over its surface, the rim light
+// and the glancing sparks are adapted from Sprite Fusion's open-source shield
+// (https://www.spritefusion.com/pixel-art-vfx/shield), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Lights, P, Rng, fit, clamp, smooth, rand, TAU, WHITE, READY } = __req("core/index.js");
+const { star, spikes } = __req("fx/impacts/_lib.js");
+
+const meta = {
+  name: "Shield block",
+  desc: "A blow is caught on a half-dome of energy in front of the character: its diamond lattice flashes, a ripple runs over it, sparks glance off, then it blinks out cell by cell.",
+  tags: ["impact", "block", "shield", "barrier", "energy", "ripple", "actor", "one-shot"],
+  size: [148, 104],
+  origin: [40, 88],
+  duration: 1.1,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  actor: 2,
+  options: {
+    palette: ["#151a3d", "#212f6b", "#2c58aa", "#3a8bd8", "#62c8f4", "#a6ecff", "#dcfbff", "#ffffff"],
+    sparks: ["#fff3a6", "#ffe26b", "#ff8a2a", "#f2561d"],
+    seed: 12,
+  },
+};
+
+const BRACE = { ...READY, crouch: 4, lean: 2, fx: 13, fy: -28, bx: 6, by: -21, ffx: 9, fbx: -9 };
+const act = {
+  poses: [
+    [-0.36, READY],
+    [-0.1, BRACE],
+    [0, { ...BRACE, x: -3, crouch: 6, lean: -2, fx: 10, fy: -26 }, "snap"],
+    [0.18, { ...BRACE, x: -4, crouch: 5, lean: 0 }],
+    [0.65, { ...BRACE, x: -3 }],
+    [1.1, { ...READY, x: 0 }],
+  ],
+  hits: [{ t: 0.005, stop: 0.09, shake: 0.2, amp: 2 }],
+  dust: [{ t: 0.01, x: -10, n: 6, dir: -1 }],
+};
+
+const CX = 3, RX = 28, RY = 44, GRID = 3.4; // the dome's flat face, its depth and height, lattice density
+const HIT = { lon: 1.18, lat: 0.5 }, GONE = 0.5; // where the blow lands; when the dome starts to blink out
+
+// a point on the dome's surface (lon round from facing us, lat up from the floor) to local space
+const onDome = (lon, lat) => [CX + RX * Math.cos(lat) * Math.sin(lon), -RY * Math.sin(lat)];
+
+function create(o) {
+  const C = fit(o.palette, 8), S = fit(o.sparks, 4), R = new Rng(o.seed), floor = () => 0;
+  const ps = new Particles({ rng: R, ground: floor, sparks: S });
+  const lights = new Lights();
+  const [hx, hy] = onDome(HIT.lon, HIT.lat), sp = spikes(R, 8, 0.2, { len: [5, 8], w: [1.4, 1.9], fwd: 1.2, back: 0.3 });
+
+  lights.add(hx, hy, 40, S[1], 0.7, 0.2);
+  lights.add(hx, hy, 12, WHITE, 0.7, 0.06);
+  // sparks glance off the dome: out and along its surface, mostly upward
+  const nA = Math.atan2(-Math.sin(HIT.lat) / RY, (Math.cos(HIT.lat) * Math.sin(HIT.lon)) / RX); // the outward normal, roughly
+  for (let i = 0; i < 14; i++) {
+    const a = nA + R.range(-1.2, 0.9), v = R.range(130, 300);
+    ps.spawn(P.SPARK, hx + 1, hy, Math.cos(a) * v, Math.sin(a) * v - 30, R.range(0.15, 0.42), WHITE, 1, i > 10 ? R.range(0.01, 0.04) : 0);
+  }
+
+  let t = 0;
+  // the dome, front (back = false) or the far side seen through it (back = true): a glassy fill, a diamond
+  // lattice, a bright rim where it turns away, a sheen sweeping up it
+  const dome = (p, back) => {
+    const fade = 1 - smooth(GONE + 0.35, GONE + 0.55, t);
+    if (fade <= 0) return;
+    for (let y = -RY - 1; y < 0; y++)
+      for (let x = CX; x <= CX + RX + 1; x++) {
+        const u = (x + 0.5 - CX) / RX, v = -(y + 0.5) / RY, q = u * u + v * v;
+        if (q > 1 || u < 0 || v < 0) continue;
+        const z = Math.sqrt(1 - q) * (back ? -1 : 1), lon = Math.atan2(u, z), lat = Math.asin(clamp(v));
+        // the lattice, and which cell this is: each cell keeps its own clock for blinking out
+        const a = (lon + lat) * GRID, b = (lon - lat) * GRID, fa = a - Math.floor(a), fb = b - Math.floor(b);
+        const cell = rand(Math.floor(a), Math.floor(b), 31), line = Math.min(fa, 1 - fa, fb, 1 - fb) < 0.13;
+        const gone = GONE + cell * 0.35;
+        if (t > gone) continue;
+        // how far over the surface from the blow, and the two ripples running out from it
+        const d = Math.acos(clamp(Math.cos(lat) * Math.cos(HIT.lat) * Math.cos(lon - HIT.lon) + Math.sin(lat) * Math.sin(HIT.lat), -1, 1));
+        let hit = 0;
+        for (const [t0, k0] of [[0, 1], [0.12, 0.55]]) {
+          const k = t - t0, front = k * 3.6;
+          if (k < 0 || k > 0.55) continue;
+          if (Math.abs(d - front) < 0.2) hit = Math.max(hit, k0 * (1 - k / 0.55));
+          else if (d < front) hit = Math.max(hit, 0.3 * k0 * (1 - k / 0.55));
+        }
+        const rim = 1 - Math.abs(z), flash = t < 0.05, blink = t > gone - 0.06, sheen = Math.abs(((lat * 0.8 - lon * 0.3 - t * 1.6) % 1 + 1) % 1 - 0.5) < 0.05;
+        if (back) {
+          if (line) p.dot(x, y, C[3], 0.5 * fade);
+          continue;
+        }
+        if (q > 0.9) p.dot(x, y, flash || hit > 0.5 ? WHITE : C[6], fade);
+        else if (line) p.dot(x, y, flash || blink || hit > 0.5 ? WHITE : hit > 0.2 || sheen ? C[6] : rim > 0.7 ? C[5] : rim > 0.35 ? C[4] : C[3], fade);
+        else p.blend(x, y, flash || hit > 0.35 ? C[6] : C[3], fade * Math.min(0.85, (flash ? 0.35 : 0.1 + 0.25 * rim * rim) + hit * 0.65));
+        if (((x * 7 + y * 3) & 15) === 0) p.light(x, y, C[4], 0.15 + 0.5 * hit);
+      }
+  };
+
+  return {
+    update(dt) {
+      t += dt;
+      // as cells blink out, little motes of light lift off
+      if (t > GONE && t < GONE + 0.38 && R.chance(0.5)) {
+        const lon = R.range(0, Math.PI / 2), lat = R.range(0.05, 1.4), [x, y] = onDome(lon, lat);
+        ps.spawn(P.STAR, x, y, R.range(-10, 10), -R.range(10, 40), R.range(0.2, 0.36), R.chance(0.5) ? C[6] : C[5], R.range(0.6, 1.4));
+      }
+      ps.update(dt);
+      lights.update(dt);
+    },
+    drawBack(p) {
+      dome(p, true);
+    },
+    draw(p) {
+      dome(p, false);
+      // where the dome meets the floor
+      const fade = 1 - smooth(GONE + 0.3, GONE + 0.55, t);
+      if (fade > 0) for (let x = CX; x <= CX + RX; x++) p.dot(x, 0, t < 0.05 ? WHITE : C[5], fade * (0.6 + 0.4 * ((x - CX) / RX)));
+      // the blow: a hot star where it lands, then the sparks glancing off
+      if (t < 0.03) star(p, hx, hy, sp, 1, 1, [S[3], S[0], S[1], WHITE], 1, 2);
+      else if (t < 0.06) star(p, hx, hy, sp, 1.25, 0.55, [S[3], S[1], S[2], S[0]], 1, 2);
+      ps.draw(p);
+      p.glow(CX + RX * 0.5, -RY * 0.45, RY * 0.9, C[4], 0.2 * (1 - smooth(GONE, GONE + 0.55, t)) + 0.35 * Math.exp(-t / 0.08));
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.act = act;
+exports.create = create;
+  };
+
+  __factories["fx/impacts/parry.js"] = function (exports, __req) {
+// The star's key frames and the spark spray are adapted from Sprite Fusion's open-source impact
+// (https://www.spritefusion.com/pixel-art-vfx/impact), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Lights, P, Rng, fit, clamp, smooth, ease, TAU, WHITE } = __req("core/index.js");
+const { star, brokenRing } = __req("fx/impacts/_lib.js");
+
+const meta = {
+  name: "Parry",
+  desc: "Two blades clash: their edges flash in an X, a white four-point star rings out, a ring breaks into arcs and a fan of gold sparks sprays up and rains down.",
+  tags: ["impact", "parry", "block", "clash", "sword", "metal", "sparks", "one-shot"],
+  size: [200, 112],
+  origin: [100, 96],
+  duration: 1,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: ["#2a1a08", "#6a4410", "#b07a1a", "#e8b030", "#ffe066", "#fff6c4", "#ffffff"], height: 30, seed: 11 },
+};
+
+function create(o) {
+  const C = fit(o.palette, 7), R = new Rng(o.seed), X = 0, Y = -o.height, floor = () => 0;
+  const ps = new Particles({ rng: R, ground: floor, sparks: [C[4], C[4], C[3], C[2]] });
+  const lights = new Lights();
+  // a hard four-point star: long arms on the axes, short ones between
+  const sp = [];
+  for (let i = 0; i < 8; i++) sp.push({ a: (i * Math.PI) / 4 + R.range(-0.04, 0.04), len: i % 2 ? R.range(6, 8) : i % 4 === 0 ? R.range(19, 22) : R.range(14, 17), w: i % 2 ? 1.2 : 2.2 });
+  const segs = Array.from({ length: 6 }, (_, i) => ({ a: (i / 6) * TAU + R.range(-0.1, 0.1), gap: R.range(0.55, 0.8), dr: R.range(0.1, 0.35) }));
+  // the two edges that met: lines crossing in an X
+  const edges = [-0.62 + R.range(-0.08, 0.08), Math.PI + 0.62 + R.range(-0.08, 0.08)];
+
+  lights.add(X, Y, 60, C[4], 0.65, 0.4);
+  lights.add(X, Y, 22, WHITE, 0.8, 0.08);
+  // the fan: sparks thrown up and out to both sides, arcing over and raining down to bounce on the floor
+  for (let i = 0; i < 24; i++) {
+    const s = i % 2 ? 1 : -1, a = -Math.PI / 2 + s * R.range(0.3, 1.3), v = R.range(130, 290);
+    ps.spawn(P.SPARK, X + s * R.range(1, 3), Y, Math.cos(a) * v, Math.sin(a) * v, R.range(0.45, 0.85), WHITE, 1, i > 17 ? R.range(0.02, 0.07) : 0);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = R.range(0, TAU), v = R.range(40, 110);
+    ps.spawn(P.MOTE, X, Y, Math.cos(a) * v, Math.sin(a) * v - 20, R.range(0.3, 0.55), R.pick([C[5], C[6]]), 0.6, R.range(0, 0.04));
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = R.range(0, TAU), d = R.range(12, 26);
+    ps.spawn(P.STAR, X + Math.cos(a) * d, Y + Math.sin(a) * d, 0, -3, R.range(0.22, 0.34), WHITE, R.range(1.6, 2.6), R.range(0.1, 0.3));
+  }
+
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt;
+      ps.update(dt);
+      lights.update(dt);
+    },
+    draw(p) {
+      // the ring: rings out off the star and breaks into arcs that fly on and cool
+      const u = (t - 0.03) / 0.36;
+      if (u >= 0 && u < 1) {
+        const r = 8 + 24 * ease.outCubic(u), brk = smooth(0.15, 0.6, u), i = u < 0.15 ? 6 : u < 0.35 ? 5 : u < 0.6 ? 4 : 3;
+        brokenRing(p, X, Y, r, Math.max(1, 2.6 * Math.pow(1 - u, 1.2)), segs, brk, C[i], C[Math.max(2, i - 2)], u < 0.6 ? 1 : (1 - u) / 0.4, 1, 0);
+        if (u < 0.5) p.glowRing(X, Y, r, 5, C[4], 0.3 * (1 - u / 0.5));
+      }
+      ps.draw(p);
+      // the edges flash where they met
+      if (t < 0.058)
+        for (const a of edges) {
+          const ca = Math.cos(a), sa = Math.sin(a), L = t < 0.025 ? 26 : 32, k = t < 0.025 ? 1 : 0.6;
+          for (let d = -L; d <= L; d += 0.5) {
+            const q = Math.abs(d) / L;
+            p.dot(X + ca * d, Y + sa * d, q < 0.4 ? WHITE : q < 0.75 ? C[5] : C[4], q < 0.6 ? 1 : k * (1.3 - q));
+          }
+          p.glowLine(X - ca * L, Y - sa * L, X + ca * L, Y + sa * L, 4, C[5], 0.35 * k);
+        }
+      // the star: white, then bigger and gold as it thins, then just a glint
+      if (t < 0.025) star(p, X, Y, sp, 1, 1, [C[4], WHITE, WHITE, WHITE], 1, 2.6);
+      else if (t < 0.058) star(p, X, Y, sp, 1.25, 0.65, [C[2], C[5], C[6], WHITE], 1, 2.6);
+      else if (t < 0.092) star(p, X, Y, sp, 1.4, 0.3, [C[2], C[4], C[5], C[6]], 1, 2);
+      const pop = Math.exp(-t / 0.05);
+      if (pop > 0.02) {
+        p.glow(X, Y, 30, C[4], 0.5 * pop);
+        p.glow(X, Y, 10, WHITE, 0.4 * pop);
+      }
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/ice/ice-shatter.js"] = function (exports, __req) {
+// The crack-and-burst recipe (cracks walking out from the point of impact, a white frame, the ice flung apart
+// as shards with ice dust and glints) is adapted from Sprite Fusion's open-source ice
+// (https://www.spritefusion.com/pixel-art-vfx/ice), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Bits, Lights, P, B, Rng, fit, sparkle, flare, clamp, smooth, seg, ease, rand, TAU, WHITE } = __req("core/index.js");
+const { Panes, endBy, inPoly, centroid, splitPoly, fractures, drawFractures } = __req("fx/ice/_lib.js");
+
+const meta = {
+  name: "Ice shatter",
+  desc: "A block of ice takes a hit from the left: it jolts, cracks race over its faces, it flashes white and bursts into chunks that tumble, bounce and skid off in a roll of ice dust.",
+  tags: ["ice", "shatter", "break", "destroy", "impact", "directional", "one-shot"],
+  size: [224, 112],
+  origin: [68, 90],
+  duration: 2.8,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: ["#151a3d", "#212f6b", "#2c58aa", "#3a8bd8", "#62c8f4", "#a6ecff", "#dcfbff", "#ffffff"], seed: 6 },
+};
+
+const HIT = 0.26, CRACK2 = 0.4, SHIVER = 0.54, FLASH = 0.62, BURST = 0.68;
+// the block, seen from the front and a little above: a front face, a top, a side in shadow
+const FRONT = [[-16, 0], [-16, -28], [12, -28], [12, 0]];
+const TOP = [[-16, -28], [-8, -34], [20, -34], [12, -28]];
+const SIDE = [[12, 0], [12, -28], [20, -34], [20, -6]];
+const SIL = [[-16, 0], [-16, -28], [-8, -34], [20, -34], [20, -6], [12, 0]];
+const HIT_AT = [-16, -15];
+const PLANE = [[-16, -21], [-5, -28], [3, -13], [-16, -9]]; // a fracture plane inside, lighter
+const SHADE = [[5, -28], [12, -28], [12, -10]]; // the far corner in shadow
+
+function create(o) {
+  const C = fit(o.palette, 8), R = new Rng(o.seed), floor = () => 0;
+  const ps = new Particles({ rng: R, ground: floor, sparks: [C[7], C[6], C[5], C[4]], haze: C[5] });
+  const bits = new Bits({ ground: floor }), lights = new Lights(), scuffs = [];
+  const splinter = (x, y, vx, n) => {
+    for (let i = 0; i < n; i++) bits.add({ kind: B.SHARD, x: x + R.range(-2, 2), y: y - 1, vx: vx * 0.6 + R.range(-35, 45), vy: -R.range(30, 100), g: 0.8, drag: 0.6, bounce: 0.35, life: R.range(0.4, 0.8), a: R.range(0, TAU), va: R.range(-18, 18), s: R.range(1.2, 2.4), c: C[R.int(4, 7)] });
+  };
+  const panes = new Panes({
+    ground: floor,
+    onLand: (q, x, y, v) => {
+      // a chunk hitting the floor: a puff of ice dust, a few splinters, sometimes a glint
+      if (v < 100) return;
+      ps.spawn(P.VAPOUR, x, y - 1, q.vx * 0.3 + R.range(-15, 15), -R.range(2, 10), R.range(0.4, 0.7), C[6], R.range(1.6, 2.8));
+      splinter(x, y, q.vx, 2);
+      if (R.chance(0.3)) ps.spawn(P.STAR, x, y - 3, 0, -5, R.range(0.2, 0.4), WHITE, R.range(0.8, 1.6));
+    },
+    onSkid: (q, x) => {
+      // sliding chunks scuff frost onto the floor
+      if (R.chance(0.5)) scuffs.push({ x: Math.round(x + R.range(-1, 1)), t: 0 });
+    },
+    onCrumble: (q) => {
+      splinter(q.x, 0, q.vx, 3);
+      ps.spawn(P.VAPOUR, q.x, -1, R.range(-10, 14), -R.range(2, 6), R.range(0.4, 0.7), C[6], R.range(1.2, 2));
+    },
+  });
+
+  // the ice's insides: veins of frost and trapped bubbles in the front face
+  const veins = [], bubbles = [];
+  for (let k = 0; k < 3; k++) {
+    let x = R.range(-12, 8), y = R.range(-24, -6), a = R.range(0, TAU);
+    for (let i = 0; i < 9; i++) {
+      a += R.range(-0.6, 0.6);
+      x += Math.cos(a) * 1.5;
+      y += Math.sin(a) * 1.2;
+      if (x < -14 || x > 10 || y < -26 || y > -2) break;
+      veins.push([Math.floor(x), Math.floor(y)]);
+    }
+  }
+  for (let k = 0; k < 5; k++) bubbles.push([R.int(-12, 8), R.int(-23, -4), R.chance(0.4) ? 1 : 0]);
+  const inside = (x, y) => inPoly(SIL, x, y);
+  const cracks = fractures(R, inside, HIT_AT[0] + 1, HIT_AT[1], 4, { len: 8, a0: -0.9, spread: 1.9 });
+  const cracks2 = fractures(R, inside, HIT_AT[0] + 1, HIT_AT[1], 6, { len: 18, a0: -1.3, spread: 2.7, fork: 0.16 });
+
+  let t = 0, struck = false, burst = false, wave2 = false, white = false;
+  const jolt = () => (t >= HIT && t < HIT + 0.05 ? 2 : t >= HIT + 0.05 && t < HIT + 0.12 ? 1 : t >= SHIVER && t < FLASH ? (Math.floor(t * 40) % 2 ? 1 : 0) : 0);
+
+  // the block: shaded faces, frost veins and bubbles inside, lit edges, a dark rim
+  const drawBlock = (p) => {
+    if (t >= BURST) return;
+    const jx = jolt(), wh = t >= FLASH, sweep = -40 + 70 * seg(t, 0.04, 0.3);
+    const sh = (pts) => pts.map(([x, y]) => [x + jx, y]);
+    // rim
+    p.poly(sh([[-17, 1], [-17, -28.5], [-8.3, -35.2], [21, -35.2], [21, -5.6], [12.5, 1]]), C[0]);
+    if (wh) {
+      p.poly(sh(SIL), WHITE);
+      return;
+    }
+    // the front: lit at the top, deep at the foot, the far edges showing through, a fracture plane catching
+    // light, reflections streaked across the upper left
+    p.poly(sh(FRONT), (x, y) => {
+      const lx = x - jx, d = lx + y * 0.8;
+      if (Math.abs(d - sweep) < 1.3 && y < -6) return WHITE;
+      if (y < -9 && (Math.abs(d + 21) < 1.1 || Math.abs(d + 16.5) < 0.6)) return C[6];
+      if (((Math.abs(lx + 7.5) < 0.5 && y < -6) || (Math.abs(y + 5.5) < 0.5 && lx > -8)) && (Math.floor(lx) + Math.floor(y)) % 2 === 0) return C[5];
+      if (inPoly(PLANE, lx, y)) return y < -25.5 ? C[6] : C[5];
+      if (inPoly(SHADE, lx, y)) return C[3];
+      return y < -25.5 ? C[5] : y < -8 ? C[4] : y < -2.5 ? C[3] : C[2];
+    });
+    p.poly(sh(TOP), (x, y) => (y > -29.5 ? C[7] : y < -32.5 ? C[5] : rand(Math.floor(x), Math.floor(y), 3) < 0.08 ? C[7] : C[6]));
+    p.poly(sh(SIDE), (x, y) => {
+      const lx = x - jx;
+      return lx < 13.5 ? C[3] : Math.abs(lx - 16.5) < 0.6 && y < -8 ? C[3] : y > (lx - 12) * -0.75 - 3 ? C[1] : C[2];
+    });
+    for (const [x, y] of veins) p.px(x + jx, y, C[5]);
+    for (const [x, y, big] of bubbles) {
+      p.px(x + jx, y, C[6]);
+      if (big) p.px(x + jx + 1, y, C[5]), p.px(x + jx, y + 1, C[5]);
+    }
+    const E = (a, b, c) => p.line(a[0] + jx, a[1], b[0] + jx, b[1], c);
+    E([-16, -28], [12, -28], WHITE);
+    E([-16, -28], [-8, -34], C[6]);
+    E([-8, -34], [20, -34], C[5]);
+    E([12, -28], [20, -34], C[7]);
+    E([-16, -1], [-16, -28], C[5]);
+    E([12, -1], [12, -28], C[6]);
+    E([20, -6], [20, -34], C[3]);
+    E([13, -1], [20, -6], C[1]);
+    if (t >= HIT) drawFractures(p, cracks, (t - HIT) * 170, C, { ox: jx });
+    if (t >= CRACK2) drawFractures(p, cracks2, (t - CRACK2) * 200, C, { ox: jx });
+  };
+
+  // the floor: a frost patch where the block stands, frost scuffed along by sliding chunks
+  const drawFloor = (p) => {
+    const out = 1 - smooth(BURST + 0.6, BURST + 1.5, t);
+    if (out > 0)
+      for (let x = -22; x <= 26; x++) {
+        const d = Math.abs(x - 2) / 24, h = rand(x, 41), a = out * clamp((1.1 - d) / 0.25);
+        if (a <= 0) continue;
+        p.dot(x, 0, h < 0.35 ? WHITE : C[6], a);
+        if (h < 0.4 && (x < -16 || x > 20)) p.dot(x, -1, C[5], a);
+        for (let j = 1; j <= 1 + Math.round(rand(x, 7) * 3 * (1 - d)); j++) p.dot(x, j, j < 2 ? C[5] : C[4], a * (1 - j / 5));
+      }
+    for (const s of scuffs) {
+      const a = 1 - s.t / 0.9;
+      if (a > 0) p.dot(s.x, 0, s.t < 0.15 ? WHITE : C[6], a), p.dot(s.x, 1, C[4], a * 0.6);
+    }
+  };
+
+  const explode = () => {
+    // chunks of each face, cut at random, flung away from the hit, mostly right and up
+    const chop = (pts, max, depth) => {
+      const c = centroid(pts);
+      return c.area < max || depth > 4 ? [pts] : splitPoly(pts, c.x + R.range(-1, 1), c.y + R.range(-1, 1), R.range(0, Math.PI)).flatMap((q) => chop(q, max, depth + 1));
+    };
+    for (const [face, tone, max] of [[FRONT, 0.6, 46], [TOP, 1, 40], [SIDE, 0.3, 46]])
+      for (const part of chop(face, max, 0)) {
+        const m = centroid(part), dx = m.x - HIT_AT[0], dy = m.y - HIT_AT[1], d = Math.hypot(dx, dy) || 1, sp = R.range(50, 150) * (0.7 + 0.3 * (1 - d / 40));
+        panes.add({
+          pts: part.map(([x, y]) => [x - m.x, y - m.y]), x: m.x, y: m.y, vx: (dx / d) * sp * 0.9 + R.range(40, 110), vy: (dy / d) * sp * 0.4 - R.range(60, 200),
+          a: 0, va: R.range(-10, 10), f: R.range(-0.9, 0.9), vf: R.range(-7, 7), tone, lit: tone, g: 0.9, drag: 0.5, bounce: 0.38, solid: true, brittle: 3, crumble: R.range(0.25, 0.6), life: R.range(1.5, 1.9),
+        });
+      }
+    for (let i = 0; i < 46; i++) {
+      const x = R.range(-15, 19), y = -R.range(1, 33), dx = x - HIT_AT[0], dy = y - HIT_AT[1], d = Math.hypot(dx, dy) || 1, sp = R.range(60, 200);
+      if (!inside(x, y)) continue;
+      bits.add({ kind: R.chance(0.15) ? B.CHUNK : B.SHARD, x, y, vx: (dx / d) * sp * 0.8 + R.range(20, 90), vy: (dy / d) * sp * 0.4 - R.range(60, 240), g: 0.85, drag: 0.6, bounce: 0.32, life: R.range(0.8, 1.4), a: R.range(0, TAU), va: R.range(-22, 22), s: R.range(1.2, 3.4), c: C[R.int(4, 7)], ramp: [C[1], C[3], C[4], C[6], C[7]] });
+    }
+    // ice dust rolls out along the floor, vapour hangs where it stood, a flurry, glints, a flash of light
+    for (let i = 0; i < 9; i++) ps.spawn(P.VAPOUR, R.range(-6, 18), -R.range(1, 6), R.range(10, 130), -R.range(2, 12), R.range(0.6, 1.1), C[6], R.range(2.2, 3.8));
+    for (let i = 0; i < 5; i++) ps.spawn(P.DUST, R.range(-6, 16), -R.range(1, 4), R.range(30, 110), -R.range(2, 8), R.range(0.5, 0.9), C[5], R.range(1.6, 2.8));
+    for (let i = 0; i < 4; i++) ps.spawn(P.VAPOUR, R.range(-8, 18), -R.range(8, 28), R.range(-10, 50), -R.range(8, 24), R.range(0.6, 1), C[6], R.range(2.6, 4));
+    for (let i = 0; i < 16; i++) {
+      const a = R.range(-Math.PI * 0.9, -0.1), sp = R.range(40, 140);
+      ps.spawn(P.FLAKE, R.range(-8, 16), -R.range(6, 28), Math.cos(a) * sp + 20, Math.sin(a) * sp, R.range(1, 1.6), R.chance(0.6) ? WHITE : C[6], R.range(0.5, 1.6));
+    }
+    for (let i = 0; i < 7; i++) ps.spawn(P.STAR, R.range(-14, 40), -R.range(4, 40), R.range(-8, 16), -R.range(4, 16), R.range(0.4, 0.8), R.chance(0.5) ? WHITE : C[6], R.range(1, 2.4));
+    lights.add(2, -17, 64, WHITE, 0.85, 0.14);
+    lights.add(16, -18, 86, C[4], 0.5, 0.55);
+  };
+
+  return {
+    update(dt) {
+      t += dt;
+      // the hit: a flash on the left face, chips and sparks thrown back, the block jolts
+      if (!struck && t >= HIT) {
+        struck = true;
+        lights.add(HIT_AT[0], HIT_AT[1], 24, WHITE, 0.6, 0.08);
+        lights.add(HIT_AT[0] + 6, HIT_AT[1], 40, C[5], 0.4, 0.3);
+        for (let i = 0; i < 12; i++) {
+          const a = Math.PI + R.range(-0.9, 0.9), sp = R.range(50, 120);
+          ps.spawn(P.SPARK, HIT_AT[0] - 1, HIT_AT[1], Math.cos(a) * sp, Math.sin(a) * sp - 40, R.range(0.15, 0.4));
+        }
+        for (let i = 0; i < 6; i++) {
+          const a = Math.PI + R.range(-1, 0.8), sp = R.range(40, 100);
+          bits.add({ kind: B.SHARD, x: HIT_AT[0] - 1, y: HIT_AT[1] + R.range(-2, 2), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, g: 0.85, drag: 0.6, bounce: 0.3, life: R.range(0.5, 0.9), a: R.range(0, TAU), va: R.range(-20, 20), s: R.range(1.2, 2.4), c: C[R.int(5, 7)] });
+        }
+      }
+      if (!wave2 && t >= CRACK2) {
+        wave2 = true;
+        lights.add(0, -16, 36, C[6], 0.35, 0.15);
+        for (let i = 0; i < 3; i++) bits.add({ kind: B.SHARD, x: R.range(-14, 18), y: -R.range(4, 30), vx: R.range(-30, 30), vy: -R.range(10, 50), g: 0.85, drag: 0.6, bounce: 0.3, life: R.range(0.4, 0.7), a: R.range(0, TAU), va: R.range(-20, 20), s: R.range(1, 2), c: C[R.int(5, 7)] });
+      }
+      if (!white && t >= FLASH) {
+        white = true;
+        lights.add(2, -17, 44, WHITE, 0.7, 0.08);
+      }
+      if (!burst && t >= BURST) {
+        burst = true;
+        explode();
+      }
+      // glints wink on the settling debris
+      if (burst && t < BURST + 1 && R.chance(0.08) && bits.list.length) {
+        const b = R.pick(bits.list);
+        ps.spawn(P.STAR, b.x, b.y - 1, 0, -3, R.range(0.2, 0.4), R.chance(0.5) ? WHITE : C[6], R.range(0.6, 1.5));
+      }
+      for (let i = scuffs.length - 1; i >= 0; i--) if ((scuffs[i].t += dt) > 0.9) scuffs.splice(i, 1);
+      ps.update(dt);
+      bits.update(dt);
+      panes.update(dt);
+      lights.update(dt);
+      endBy(t, meta.duration, ps, bits, panes);
+    },
+    drawBack(p) {
+      drawFloor(p);
+      ps.draw(p, "back");
+    },
+    draw(p) {
+      drawBlock(p);
+      // the hit: a star and a short flare on the left face
+      const h = t - HIT;
+      if (h >= 0 && h < 0.2) {
+        sparkle(p, HIT_AT[0] - 1, HIT_AT[1], 9 * ease.outBack(Math.min(1, h / 0.04)) * (1 - h / 0.2), C[6], C[4], 0.7);
+        if (h < 0.08) flare(p, HIT_AT[0] - 1, HIT_AT[1], 14 * (1 - h / 0.08), 1 - h / 0.08, C);
+      }
+      // cold light in the ice, brighter as it cracks; a pool on the floor
+      const k = 1 - smooth(BURST, BURST + 0.4, t), crk = smooth(HIT, FLASH, t);
+      if (k > 0) {
+        p.glow(2, -17, 34, C[4], (0.16 + 0.22 * crk) * k);
+        p.glow(2, -2, 30, C[4], 0.14 * k);
+      }
+      if (t >= FLASH && t < BURST + 0.12) flare(p, 2, -17, 26 * (1 - clamp((t - FLASH) / 0.18)), 1 - clamp((t - FLASH) / 0.18), C);
+      panes.draw(p, C);
+      bits.draw(p);
+      ps.draw(p, "front");
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/fire/fire-ring.js"] = function (exports, __req) {
+// The flame-puff, smoke and spark recipe and the floor ring are adapted from Sprite Fusion's open-source explosion
+// (https://www.spritefusion.com/pixel-art-vfx/explosion), and the tongue from its fire
+// (https://www.spritefusion.com/pixel-art-vfx/fire), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Lights, P, PF, Rng, fit, band, clamp, smooth, ease, noise, rand, TAU, WHITE, hex, mix, rgb, READY } = __req("core/index.js");
+const { hotFirst, flameTongue, simDraw, LAYERS, BACK_LAYERS } = __req("fx/fire/_lib.js");
+
+const meta = {
+  name: "Fire ring",
+  desc: "A white flash at the feet, then flames race outward along the floor in a ring, flaring as the front passes and burning down behind it over a smouldering scorch.",
+  tags: ["fire", "ring", "nova", "aoe", "spell", "ground", "one-shot"],
+  size: [224, 128],
+  origin: [112, 92],
+  duration: 3.9,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  actor: 2,
+  options: {
+    palette: ["#4a1712", "#8a1f17", "#c9281f", "#f2561d", "#ff8a2a", "#ffc23d", "#ffe26b", "#fff3a6", "#ffffff"],
+    reach: 92,
+    seed: 6,
+  },
+};
+
+const HIGH = { turn: 1.15, crouch: 0, fx: -7, fy: -44, bx: 8, by: -44, ffx: -5, fbx: 6 };
+const SLAM = { turn: 1.15, crouch: 8, lean: 3, fx: -9, fy: -8, bx: 11, by: -8, ffx: -8, fbx: 9 };
+const EASE = { turn: 1, crouch: 2, fx: -8, fy: -17, bx: 9, by: -17, ffx: -4, fbx: 5 };
+const act = {
+  target: { x: 70 },
+  poses: [
+    [-0.32, READY],
+    [0.02, HIGH],
+    [0.27, { ...HIGH, y: -1 }],
+    [0.32, SLAM, "snap"],
+    [0.85, { ...SLAM, crouch: 7 }],
+    [1.5, EASE],
+    [2.4, READY],
+    [3.9, READY],
+  ],
+  hits: [
+    { t: 0.32, stop: 0.1, shake: 0.28, amp: 3, target: false },
+    { t: 0.6, push: 1.2, straw: 10, y: -8, skin: "char" },
+    { t: 3.5, push: 0, straw: 0, flash: 0, skin: null },
+  ],
+  dust: [{ t: 0.32, x: 10, n: 6, dir: 1 }, { t: 0.32, x: -10, n: 6, dir: -1 }],
+};
+
+const SY = 0.2, CHARGE = 0.32, SPREAD = 0.75, SOOT = hex("#0d0a12"), SOOT2 = hex("#17121d"), WARM = rgb(255, 176, 96);
+// the dying flames: deep orange and red, no white heart
+const EMBER_LAYERS = [[1, 1, 7], [0.7, 0.8, 6], [0.4, 0.55, 5]];
+
+function create(o) {
+  const F = fit(o.palette, 9), H = hotFirst(F), REACH = o.reach, R = new Rng(o.seed), floor = () => 0, S = o.seed * 7;
+  const ps = new Particles({ rng: R, ground: floor, sparks: [H[1], H[2], H[4], H[5]] }), lights = new Lights();
+  const GLOW = mix(mix(H[3], H[4], 0.5), WHITE, 0.25);
+  const front = (t) => REACH * ease.outCubic(clamp((t - CHARGE) / SPREAD));
+  const reachedAt = (d) => CHARGE + SPREAD * (1 - Math.cbrt(1 - Math.min(1, d / REACH)));
+  // the flames: rings of tongues on the floor, each lit as the front reaches it, flaring then burning down
+  const sites = [];
+  for (let r = 10; r <= REACH; r += 9) {
+    const per = TAU * Math.sqrt((r * r + (r * SY) ** 2) / 2), n = Math.max(5, Math.round(per / 8.5));
+    for (let k = 0; k < n; k++) {
+      const a = ((k + R.range(0.15, 0.85)) / n) * TAU, rr = r + R.range(-3, 3), q = Math.min(1, rr / REACH);
+      // near the middle they flash and go out as the front passes; the rim, where it stops, burns on and down
+      sites.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr * SY, back: Math.sin(a) < 0, t0: reachedAt(rr) + R.range(0, 0.04), life: (0.3 + 1.0 * q * q) * R.range(0.85, 1.2), h: R.range(9, 15) * (0.6 + 0.55 * q), w: R.range(1.8, 2.7) * (0.75 + 0.3 * q), n: R.int(0, 1e5) });
+    }
+  }
+  sites.sort((a, b) => a.y - b.y);
+  let t = 0, burst = false;
+
+  const flames = (p, back) => {
+    const NZ = (rate, seed = 0, off = 0) => noise(t * rate + off, seed);
+    for (const s of sites) {
+      if (s.back !== back) continue;
+      const age = t - s.t0;
+      if (age < 0 || age > s.life) continue;
+      const u = age / s.life, rise = ease.outBack(clamp(age / 0.08), 2), fade = 1 - Math.pow(Math.max(0, (u - 0.1) / 0.9), 1.3);
+      const h = s.h * rise * fade * (0.85 + 0.15 * noise(t * 3.3, s.n)) * (1 + 0.5 * Math.max(0, noise(t * 2.6, s.n + 70) - 0.55));
+      if (h < 1) continue;
+      // fresh flames white-hot, then cooling as they burn down; the far ones a step dimmer
+      const L = u < 0.3 ? (back ? BACK_LAYERS : LAYERS) : u < 0.65 ? BACK_LAYERS : EMBER_LAYERS;
+      flameTongue(p, s.x, s.y, h, s.w * (0.6 + 0.4 * fade), NZ(2.2, s.n + 40) * 1.5 - s.x * 0.02, NZ, s.n, H, L);
+    }
+  };
+  // the scorch: a translucent stain of soot where the fire has crossed, sparse embers cooling in it
+  const scorch = (p) => {
+    const fr = front(t), end = 1 - smooth(meta.duration - 1.2, meta.duration - 0.15, t);
+    if (fr < 1 || end <= 0) return;
+    for (let y = Math.floor(-fr * SY); y <= Math.ceil(fr * SY); y++)
+      for (let x = Math.floor(-fr); x <= Math.ceil(fr); x++) {
+        const d = Math.hypot(x + 0.5, (y + 0.5) / SY);
+        if (d > fr) continue;
+        const since = t - reachedAt(d), h = rand(x, y, S), hot = 1 - since / (1.2 + h * 0.9);
+        if (hot > 0 && h < 0.03 + 0.06 * hot) {
+          p.px(x, y, hot > 0.7 ? H[3] : hot > 0.45 ? H[4] : hot > 0.2 ? H[5] : H[6]);
+          p.light(x, y, H[4], 0.3 * hot);
+          continue;
+        }
+        p.blend(x, y, h < 0.5 ? SOOT : SOOT2, Math.min(1, since * 3) * (0.55 - (d / REACH) * 0.25) * end);
+      }
+  };
+  const ring = (p, back) => {
+    const k = (t - CHARGE) / (SPREAD + 0.1);
+    if (k < 0 || k >= 1) return;
+    band(p, 0, 0, front(t) + 1.5, SY, Math.max(1.5, 6 * (1 - k)), k < 0.75 ? 1 : (1 - k) / 0.25, [H[6], H[4], H[2], H[1]], (g) => Math.sin(g) < 0 === back, k < 0.12);
+  };
+
+  return {
+    update(dt) {
+      t += dt;
+      // the charge: streaks of fire spiral in to the feet, heat building there
+      if (t < CHARGE - 0.05 && R.chance(0.9 * dt * 60)) {
+        const a = R.range(0, TAU), d = R.range(26, 54), T = R.range(0.18, 0.26), v = (d * 3) / (Math.exp(3 * T) - 1);
+        const x = Math.cos(a) * d, y = Math.min(-2, -6 + Math.sin(a) * d * 0.45), l = Math.hypot(x, y + 4) || 1;
+        ps.spawn(P.STREAK, x, y, (-x / l) * v, ((-4 - y) / l) * v, T, R.chance(0.5) ? H[2] : H[3]);
+      }
+      if (t < CHARGE && R.chance(0.5 * dt * 60 * (t / CHARGE))) ps.spawn(P.FIRE, R.range(-4, 4), -1, R.range(-8, 8), -R.range(20, 40), R.range(0.12, 0.24), 0, R.range(1, 2.2));
+      if (!burst && t >= CHARGE) {
+        burst = true;
+        lights.add(0, -18, 64, WARM, 0.85, 0.5);
+        lights.add(0, -6, 30, WHITE, 0.8, 0.08);
+        for (let i = 0; i < 40; i++) {
+          const a = R.range(0, TAU), sp = R.range(80, 220);
+          ps.spawn(P.SPARK, Math.cos(a) * 3, -2, Math.cos(a) * sp, Math.sin(a) * sp * 0.4 - R.range(40, 120), R.range(0.2, 0.5));
+        }
+      }
+      // fire shed off the burning ring: puffs that rise and some cool into smoke, and embers
+      if (t > CHARGE && t < CHARGE + SPREAD + 1.2)
+        for (let i = 0; i < 3; i++) {
+          if (!R.chance(0.75 * dt * 60)) continue;
+          const s = R.pick(sites), age = t - s.t0;
+          if (age < 0 || age > s.life * 0.7) continue;
+          ps.spawn(P.FIRE, s.x + R.range(-1, 1), s.y - s.h * 0.6, R.range(-5, 5), -R.range(20, 40), R.range(0.2, 0.4), 0, R.range(1.2, 2.4), 0, R.chance(0.5) ? PF.SMOKES | (s.back ? PF.BACK : 0) : s.back ? PF.BACK : 0);
+          if (R.chance(0.12)) ps.spawn(P.EMBER, s.x, s.y - s.h * 0.5, R.range(-15, 15), -R.range(30, 70), R.range(0.6, 1.3), H[3], 1, 0, s.back ? PF.BACK : 0);
+        }
+      ps.update(dt);
+      lights.update(dt);
+    },
+    drawBack(p) {
+      scorch(p);
+      ring(p, true);
+      flames(p, true);
+      simDraw(p, ps, H, "back");
+      // light on the floor running with the front
+      const fr = front(t), k = t < CHARGE ? 0 : 1 - smooth(CHARGE + SPREAD, CHARGE + SPREAD + 1.4, t);
+      if (k > 0) for (let i = 0; i < 16; i++) p.glow(Math.cos((i / 16) * TAU) * fr, Math.sin((i / 16) * TAU) * fr * SY - 3, 16, GLOW, 0.2 * k);
+    },
+    draw(p) {
+      ring(p, false);
+      flames(p, false);
+      simDraw(p, ps, H, "front");
+      // the charge glowing at the feet, then the white flash as it goes
+      if (t < CHARGE) p.glow(0, -3, 8 + 22 * (t / CHARGE), GLOW, 0.6 * (t / CHARGE));
+      if (t >= CHARGE && t < CHARGE + 0.1) {
+        const k = 1 - (t - CHARGE) / 0.1;
+        p.ellipse(0, -1, 14 * (0.6 + 0.4 * k), 4, H[2]);
+        p.ellipse(0, -1, 9 * (0.6 + 0.4 * k), 2.6, k > 0.5 ? WHITE : H[1]);
+      }
+      const k = smooth(CHARGE - 0.05, CHARGE, t) * (1 - smooth(CHARGE + SPREAD * 0.5, CHARGE + SPREAD + 1.2, t));
+      if (k > 0) p.glow(0, -6, 92, GLOW, 0.3 * k);
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.act = act;
+exports.create = create;
+  };
+
+  __factories["fx/explosions/small-explosion.js"] = function (exports, __req) {
+// The particle recipe (fire puffs that cool into smoke, sparks, embers, burning brands, grit, rocks, scorch) is
+// adapted from Sprite Fusion's open-source explosion (https://www.spritefusion.com/pixel-art-vfx/explosion),
+// MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Bits, Lights, Blazes, P, PF, B, Rng, fit, band, clamp, smooth, ease, rand, TAU, WHITE, hex, mix, scale, rgb } = __req("core/index.js");
+
+const meta = {
+  name: "Explosion",
+  desc: "A ground blast: a white flash and shock rings, fire that cools into a rolling smoke column, sparks, burning brands that land and keep burning, tumbling rocks and a glowing scorch.",
+  tags: ["explosion", "fire", "smoke", "debris", "impact", "one-shot"],
+  size: [300, 240],
+  origin: [150, 196],
+  duration: 5.4,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: ["#4a1712", "#c9281f", "#f2561d", "#ff8a2a", "#ffc23d", "#ffe26b", "#fff3a6", "#ffffff"], stone: "#4a3f69", size: 1, seed: 7 },
+};
+
+const SOOT = hex("#0d0a12"), SOOT2 = hex("#17121d"), OUTLINE = hex("#1a1422"), WARM = rgb(255, 176, 96);
+
+function stone(c) {
+  c = hex(c);
+  return { light: mix(scale(c, 1.35), WHITE, 0.08), body: c, shade: scale(c, 0.64), dust: mix(scale(c, 1.2), rgb(150, 140, 150), 0.3) };
+}
+
+// the floor under the blast: white-hot, cooling through the fire ramp to soot
+function scorch(p, F, t, rx0, cool, fade) {
+  if (fade <= 0) return;
+  const rx = rx0 * Math.min(1, t / 0.08), ry = 4, heat = [...F].reverse();
+  for (let y = 0; y <= 2; y++)
+    for (let x = Math.floor(-rx); x <= Math.ceil(rx); x++) {
+      const dx = (x + 0.5) / rx, dy = (y + 0.5) / ry, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > 1) continue;
+      const k = rand(x * 31 + y, 3), T = Math.pow(clamp(1 - t / cool), 1.4) * (1.25 - d) - k * 0.35;
+      if (T > 0.06) {
+        const c = heat[Math.min(heat.length - 1, Math.floor((1 - Math.min(1, T)) * (heat.length - 1)))];
+        p.dot(x, y, c, fade);
+        if ((x & 3) === 0) p.glow(x + 0.5, y, 6, c, 0.18 * T * fade);
+      } else p.dot(x, y, d < 0.5 ? SOOT : SOOT2, (d < 0.95 - k * 0.3 ? 1 : 1 - d) * fade);
+    }
+}
+
+// a rock: a lit side, a shaded side, an outline, spinning
+function rock(p, b, st) {
+  const r = 0.6 + b.s * 0.75, fade = Math.min(1, b.life / 0.5), lx = Math.cos(b.a) * r * 0.4, ly = Math.sin(b.a) * r * 0.4;
+  p.shade(b.x - r - 1, b.y - r - 1, b.x + r + 1, b.y + r + 1, (x, y, out) => {
+    const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx * 1.15, dy);
+    if (d > r + 0.9) return;
+    const lit = dx * lx + dy * ly;
+    out.c = d > r ? OUTLINE : lit < -0.4 ? st.light : lit > 0.6 ? st.shade : st.body;
+    out.a = fade;
+  });
+}
+
+function create(o) {
+  const F = fit(o.palette, 8), S = o.size, RAD = 18 * S, POWER = 0.9 * Math.pow(S, 0.8), EARTH = 1.6, st = stone(o.stone);
+  const R = new Rng(o.seed), floor = () => 0;
+  let blazes;
+  const ps = new Particles({ rng: R, ground: floor, sparks: [F[6], F[5], F[3], F[2]], onLand: (x, y) => blazes.add(x, y - 0.25, R.range(0.9, 1.5), R.range(0.55, 0.85)) });
+  blazes = new Blazes(ps);
+  const rocks = new Bits({ ground: floor }), lights = new Lights(), flashes = [], rings = [];
+  const Y = -RAD * 0.3;
+  let t = 0;
+
+  // the fireball
+  flashes.push({ r: RAD * 1.05, life: 0.06, max: 0.06 });
+  rings.push({ r0: RAD * 0.45, r1: RAD * 2.7, life: 0.34, max: 0.34, thick: 3, c: F[5] }, { r0: RAD * 0.3, r1: RAD * 1.6, life: 0.22, max: 0.22, thick: 1.8, c: F[3] });
+  lights.add(0, Y, RAD * 3.4, WARM, 0.6 * POWER, 0.7);
+  lights.add(0, Y, RAD * 1.6, WHITE, 0.6, 0.08);
+  for (let i = 0; i < 5; i++) ps.spawn(P.FIRE, R.range(-2.5, 2.5), Y + R.range(-2.5, 2.5), R.range(-20, 20), R.range(-40, -10), R.range(0.18, 0.3), 0, R.range(RAD * 0.4, RAD * 0.55));
+  for (let i = 0; i < Math.round(28 * POWER); i++) {
+    const a = R.range(0, TAU), d = R.range(0, RAD * 0.55), sp = R.range(40, 210) * POWER;
+    ps.spawn(P.FIRE, Math.cos(a) * d, Y + Math.sin(a) * d, Math.cos(a) * sp, Math.sin(a) * sp * 0.8 - 40, R.range(0.55, 1.15), 0, R.range(RAD * 0.22, RAD * 0.46), 0, R.chance(0.45) ? PF.SMOKES | PF.BIG : 0);
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = R.range(0, TAU), d = R.range(RAD * 0.1, RAD * 0.5);
+    ps.spawn(P.SMOKE, Math.cos(a) * d, Y + Math.sin(a) * d, Math.cos(a) * 30, Math.sin(a) * 20 - 30, R.range(0.9, 1.5), rgb(34, 29, 38), R.range(RAD * 0.15, RAD * 0.26), R.range(0.06, 0.2), PF.BIG);
+  }
+  for (let i = 0; i < 5; i++) ps.spawn(P.FIRE, R.range(-RAD * 0.25, RAD * 0.25), Y, R.range(-12, 12), R.range(-180, -100), R.range(0.8, 1.3), 0, R.range(RAD * 0.24, RAD * 0.36), R.range(0, 0.1), R.chance(0.6) ? PF.SMOKES | PF.BIG : 0);
+  for (let i = 0; i < Math.round(10 * POWER); i++) {
+    const a = R.range(0, TAU), d = R.range(0, RAD * 0.7), sp = R.range(15, 100);
+    ps.spawn(P.SMOKE, Math.cos(a) * d, Y + Math.sin(a) * d, Math.cos(a) * sp, Math.sin(a) * sp * 0.6 - 35, R.range(1.8, 2.8), 0, R.range(RAD * 0.26, RAD * 0.44), R.range(0.12, 0.45), PF.BIG);
+  }
+  for (let i = 0; i < Math.round(80 * POWER); i++) {
+    const a = R.range(0, TAU), sp = R.range(140, 380) * POWER;
+    ps.spawn(P.SPARK, 0, Y, Math.cos(a) * sp, Math.sin(a) * sp - 70, R.range(0.18, 0.6));
+  }
+  for (let i = 0; i < Math.round(40 * POWER); i++) {
+    const a = R.range(0, TAU), sp = R.range(30, 150);
+    ps.spawn(P.EMBER, Math.cos(a) * RAD * 0.4, Y + Math.sin(a) * RAD * 0.4, Math.cos(a) * sp, Math.sin(a) * sp - 75, R.range(1.2, 2.6), F[3]);
+  }
+  for (let i = 0; i < Math.round(R.range(9, 14) * Math.max(0, POWER - 0.55)); i++) {
+    const a = -Math.PI / 2 + R.range(-1.35, 1.35), sp = R.range(170, 330);
+    ps.spawn(P.BRAND, 0, Y, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.7, 1.3));
+  }
+  // the ground's part: dust rolling out along the floor, rocks and grit thrown up, a dust column
+  for (let i = 0; i < Math.round(RAD * 0.5); i++) {
+    const s = R.sign();
+    ps.spawn(P.SMOKE, s * R.range(0, RAD * 0.6), -R.range(1, 5 + RAD * 0.04), s * R.range(3, 9.5) * RAD, -R.range(2, 15), R.range(1.1, 2.0), st.dust, R.range(4, 7) + RAD / 6, R.range(0, 0.06), PF.BIG);
+  }
+  for (let i = 0; i < 26 * Math.min(1.5, S); i++)
+    rocks.add({ kind: B.CHUNK, x: R.range(-0.4, 0.4) * RAD, y: -3, vx: R.range(-9, 9) * RAD * 0.25, vy: -R.range(7, 16) * RAD * 0.9, g: 1, drag: 0.4, bounce: 0.3, life: R.range(1.8, 2.6), a: R.range(0, TAU), va: R.range(-16, 16), s: R.int(1, 3) });
+  for (let i = 0; i < Math.round(EARTH * RAD * 4); i++) {
+    const u = R.range(-1, 1), a = -Math.PI / 2 + u * 0.5, sp = R.range(5, 15) * RAD * (1 - 0.45 * Math.abs(u));
+    ps.spawn(P.GRIT, u * 0.25 * RAD, -1, Math.cos(a) * sp, Math.sin(a) * sp, R.range(1.2, 2.2), R.pick([st.light, st.body, st.body, st.shade]), R.chance(0.45) ? 2 : 1);
+  }
+  for (let i = 0; i < Math.round(EARTH * 12); i++)
+    ps.spawn(P.SMOKE, R.range(-0.3, 0.3) * RAD, -R.range(2, RAD * 0.6), R.range(-15, 15), -R.range(60, 190) * EARTH * 0.6, R.range(1.6, 2.6), st.dust, R.range(5, 9) * Math.sqrt(S) + RAD / 7, R.range(0, 0.15), PF.BIG);
+
+  return {
+    update(dt) {
+      t += dt;
+      for (const a of [flashes, rings]) for (let i = a.length - 1; i >= 0; i--) if ((a[i].life -= dt) <= 0) a.splice(i, 1);
+      rocks.update(dt);
+      // rocks that hit hard kick up dust
+      for (const b of rocks.list)
+        if (b.rest && !b.dusted) {
+          b.dusted = true;
+          for (let i = 0; i < 3; i++) ps.spawn(P.DUST, b.x + R.range(-1.5, 1.5), -0.5, R.sign() * R.range(10, 55) * 0.6, -R.range(2, 22), R.range(0.3, 0.65), st.dust, R.range(1.3, 2.8));
+        }
+      blazes.update(dt);
+      ps.update(dt);
+      lights.update(dt);
+    },
+    drawBack(p) {
+      scorch(p, F, t, 22 * S, 1.2 + RAD / 14, 1 - smooth(meta.duration - 1.2, meta.duration - 0.2, t));
+      ps.draw(p, "back");
+      blazes.drawBack(p);
+      const k = t / 0.5;
+      if (k < 1) band(p, 0, 0.5, 80 * S * ease.outCubic(k), 0.16, Math.max(1, (2 + RAD / 9) * (1 - k)), 1.15 - k, [st.body, st.light, F[3], F[6]], (g) => Math.sin(g) < 0);
+    },
+    draw(p) {
+      const k = t / 0.5;
+      if (k < 1) band(p, 0, 0.5, 80 * S * ease.outCubic(k), 0.16, Math.max(1, (2 + RAD / 9) * (1 - k)), 1.15 - k, [st.body, st.light, F[3], F[6]], (g) => Math.sin(g) >= 0);
+      for (const b of rocks.list) rock(p, b, st);
+      ps.draw(p, "front");
+      for (const f of flashes) {
+        const k2 = f.life / f.max, r = f.r * (0.8 + 0.2 * k2);
+        p.circle(0, Y, r + 1.2, F[2]);
+        p.circle(0, Y, r, k2 > 0.45 ? F[6] : F[5]);
+        p.circle(0, Y, r * 0.6, k2 > 0.45 ? WHITE : F[6]);
+      }
+      for (const r of rings) {
+        const k2 = r.life / r.max, e = 1 - Math.pow(k2, 3);
+        p.ring(0, Y, r.r0 + (r.r1 - r.r0) * e, Math.max(1, r.thick * k2 + 0.4), r.c, Math.min(1, k2 * 1.6));
+      }
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/explosions/implosion.js"] = function (exports, __req) {
+// The gathering streaks, the pulse rings and the release (cross flare, rings, light) are adapted from Sprite Fusion's
+// open-source energy charge (https://www.spritefusion.com/pixel-art-vfx/energy), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Lights, P, Rng, fit, sparkle, clamp, smooth, ease, TAU, WHITE, hex, mix } = __req("core/index.js");
+const { cull } = __req("fx/explosions/_lib.js");
+
+const meta = {
+  name: "Implosion",
+  desc: "Everything is sucked in: streaks and grit rush inward, rings contract and a dark sphere collapses onto a crushed white point; a beat of stillness, then a sharp pop.",
+  tags: ["implosion", "energy", "magic", "collapse", "pop", "one-shot"],
+  size: [208, 184],
+  origin: [104, 92],
+  duration: 1.65,
+  loop: false,
+  fps: 30,
+  bg: "dark",
+  options: { palette: ["#0a0614", "#1c1236", "#3a2470", "#6a44c0", "#a080f0", "#d8c8ff", "#ffffff"], seed: 2 },
+};
+
+const SUCK = 0.8, STILL = 1.02, VOID = hex("#05040a");
+
+function create(o) {
+  const C = fit(o.palette, 7), R = new Rng(o.seed);
+  const ps = new Particles({ rng: R, sparks: [C[6], C[5], C[4], C[3]] }), lights = new Lights();
+  // grit pulled in: specks that spiral toward the middle, faster and faster
+  const grit = Array.from({ length: 70 }, () => {
+    const t0 = R.range(0, 0.4);
+    return { a: R.range(0, TAU), d: R.range(40, 86), t0, T: R.range(0.3, SUCK - 0.04 - t0), spin: R.sign() * R.range(0.6, 1.6), c: R.pick([C[2], C[3], C[4], hex("#4a4458"), hex("#6e6880")]) };
+  });
+  const rays = Array.from({ length: 4 }, (_, i) => (i * TAU) / 4 + Math.PI / 4);
+  let t = 0, popped = false;
+  return {
+    update(dt) {
+      t += dt;
+      if (t < SUCK - 0.26) {
+        // streaks of light rushing in from all round, accelerating, more of them as it goes
+        const k = t / SUCK;
+        for (let n = 0; n < 1 + Math.floor(k * 4); n++) {
+          if (!R.chance(0.9)) continue;
+          const a = R.range(0, TAU), D = R.range(34, 82) * (1 - 0.3 * k), T = R.range(0.14, 0.24), v = (D * 3) / (Math.exp(3 * T) - 1);
+          ps.spawn(P.STREAK, Math.cos(a) * D, Math.sin(a) * D, -Math.cos(a) * v, -Math.sin(a) * v, T, R.chance(0.5) ? C[5] : C[4]);
+        }
+        // vapour drawn in along the way
+        if (R.chance(14 * dt)) {
+          const a = R.range(0, TAU), D = R.range(50, 80);
+          ps.spawn(P.VAPOUR, Math.cos(a) * D, Math.sin(a) * D, -Math.cos(a) * 90, -Math.sin(a) * 90, R.range(0.4, 0.6), C[3], R.range(3, 5));
+        }
+      }
+      if (!popped && t >= STILL) {
+        popped = true;
+        lights.add(0, 0, 90, C[4], 1, 0.4);
+        lights.add(0, 0, 30, WHITE, 0.9, 0.08);
+        for (let i = 0; i < 34; i++) {
+          const a = R.range(0, TAU), sp = R.range(120, 330);
+          ps.spawn(R.chance(0.6) ? P.MOTE : P.STAR, 0, 0, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.2, 0.45), R.pick([C[6], C[5], C[4]]), R.range(0.8, 1.8));
+        }
+      }
+      ps.update(dt);
+      cull(ps, -meta.origin[0] + 3, -meta.origin[1] + 3, meta.size[0] - meta.origin[0] - 3, meta.size[1] - meta.origin[1] - 3);
+      lights.update(dt);
+    },
+    draw(p) {
+      const k = clamp(t / SUCK);
+      if (t < STILL) {
+        // the void: a dark sphere edged with light, collapsing onto the core
+        const vr = 64 * (1 - ease.inCubic(k)) + 3;
+        if (k < 1) {
+          p.disc(0, 0, vr, VOID, 0.35 + 0.35 * k);
+          p.ring(0, 0, vr + 1, 1, k < 0.5 ? C[3] : C[4], 0.5 + 0.5 * k);
+          p.glowRing(0, 0, vr, 5, C[4], 0.18 + 0.3 * k);
+        }
+        // rings pulled in after it, one after another, brighter as they go
+        for (let i = 0; i < 4; i++) {
+          const u = (t - i * 0.17) / 0.34;
+          if (u <= 0 || u >= 1) continue;
+          const r = (70 - i * 8) * (1 - ease.inQuad(u)) + 2;
+          p.ring(0, 0, r, u > 0.7 ? 2 : 1, u > 0.6 ? C[5] : C[3], 0.4 + 0.6 * u);
+        }
+        // the grit, spiralling in
+        for (const q of grit) {
+          const u = (t - q.t0) / q.T;
+          if (u <= 0 || u >= 1) continue;
+          const d = q.d * (1 - ease.inCubic(u)), a = q.a + q.spin * ease.inQuad(u) * 2, x = Math.cos(a) * d, y = Math.sin(a) * d;
+          const x2 = Math.cos(a - q.spin * 0.1) * (d + 4 * u * u + 0.5), y2 = Math.sin(a - q.spin * 0.1) * (d + 4 * u * u + 0.5);
+          p.line(x2, y2, x, y, (v) => (v < 0.5 ? mix(q.c, VOID, 0.4) : q.c));
+        }
+        // the core: growing hotter as it's crushed, then a white point trembling in the stillness
+        const still = t > SUCK, jit = still ? (Math.floor(t * 40) % 2 ? 0.5 : -0.5) : 0, cr = still ? 1.6 : 1 + 3.5 * (1 - k) * k * 4;
+        p.disc(jit, 0, cr + 3.5, VOID, 0.85);
+        p.circle(jit, 0, cr + 1.2, C[4]);
+        p.circle(jit, 0, cr, WHITE);
+        p.glow(0, 0, 10 + 26 * k, C[4], 0.3 + 0.5 * k);
+        if (still) p.glow(0, 0, 8, WHITE, 0.4 + 0.2 * Math.sin(t * 60));
+      } else {
+        // the pop: a white point bursting, a cross flare, a fast thin ring and a slower one
+        const q = (t - STILL) / 0.5, e = ease.outCubic(clamp(q));
+        if (q < 0.08) p.circle(0, 0, 6 * (1 - q / 0.08) + 1, WHITE);
+        if (q < 0.35) {
+          const L = (1 - q / 0.35) * 34 + 3;
+          for (const a of rays) for (let d = 0; d <= L; d += 0.5) p.dot(Math.cos(a) * d, Math.sin(a) * d, d < L * 0.4 ? WHITE : C[5], d < L * 0.7 ? 1 : 1 - (d / L - 0.7) / 0.3);
+          for (const a of rays) for (let d = 0; d <= L * 0.45; d += 0.5) p.dot(Math.cos(a + Math.PI / 4) * d, Math.sin(a + Math.PI / 4) * d, C[5], 1 - d / (L * 0.45));
+        }
+        if (q < 1) {
+          p.ring(0, 0, 4 + 74 * e, Math.max(1, 2.5 * (1 - q)), q < 0.2 ? WHITE : C[5], 1.15 - q);
+          p.ring(0, 0, 2 + 40 * ease.outCubic(clamp(q * 1.4)), 1, C[4], 1 - q);
+        }
+        if (q < 0.6) sparkle(p, 0, 0, 5 * (1 - q / 0.6), WHITE, C[5], 0.6);
+      }
+      ps.draw(p);
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/holy/heal-aoe.js"] = function (exports, __req) {
+const { Particles, Lights, P, Rng, fit, sparkle, flare, band, clamp, smooth, seg, ease, rand, TAU, WHITE } = __req("core/index.js");
+const { GREEN, plus, oval } = __req("fx/holy/_lib.js");
+
+const meta = {
+  name: "Healing ring",
+  desc: "A seed of green light sinks into the floor and a soft ring rolls out from it; the floor glows where it passes and plus signs sprout and float up.",
+  tags: ["holy", "heal", "aoe", "ring", "plus", "ground", "one-shot"],
+  size: [256, 136],
+  origin: [128, 104],
+  duration: 2.9,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: GREEN, reach: 104, seed: 6 },
+};
+
+const SY = 0.2, SEED = 0.3, ROLL = 1.0;
+
+function create(o) {
+  const C = fit(o.palette, 8), REACH = o.reach, R = new Rng(o.seed);
+  const ps = new Particles({ rng: R, ground: () => 0, sparks: [WHITE, C[6], C[5], C[4]] });
+  const lights = new Lights();
+  const front = (tt) => (tt < SEED ? 0 : REACH * ease.outCubic(seg(tt, SEED, SEED + ROLL)));
+  const passed = (d) => SEED + ROLL * (1 - Math.cbrt(1 - Math.min(0.999, d / REACH)));
+  // where plus signs sprout: scattered over the floor, each waiting for the ring to reach it
+  const sites = Array.from({ length: 26 }, (_, i) => {
+    const a = R.range(0, TAU), d = REACH * Math.sqrt(R.range(0.04, 0.92)), big = i % 5 < 2;
+    return { x: Math.cos(a) * d, z: Math.sin(a) * d, t0: passed(d) + R.range(0, 0.06), rise: R.range(18, 34), life: R.range(0.9, 1.3), sway: R.range(0, TAU), L: big ? 3 + (i % 5 === 0 ? 1 : 0) : i % 5 === 2 ? 1 : 2, thick: big ? 3 : 1, popped: false };
+  });
+  // the rolling ring carries little lights round with it
+  const riders = Array.from({ length: 14 }, (_, i) => ({ a: (i / 14) * TAU + R.range(-0.2, 0.2), w: R.range(0.6, 1.1) * (i % 2 ? 1 : -1) }));
+  let t = 0, released = false;
+
+  function wash(p) {
+    // the floor glows behind the front and fades after it
+    const fr = front(t);
+    if (fr < 2 || t > 2.6) return;
+    p.shade(-fr - 1, -fr * SY - 1, fr + 1, fr * SY + 1, (x, y, out) => {
+      const d = Math.hypot(x, y / SY);
+      if (d > fr) return;
+      const age = t - passed(d), k = Math.exp(-age / 0.35) * smooth(fr, fr - 6, d) * (1 - smooth(1.4, 1.9, t));
+      if (k < 0.04) return;
+      out.l = C[4];
+      out.k = 0.32 * k;
+    });
+  }
+
+  function ring(p, back) {
+    if (t < SEED) return;
+    const u = seg(t, SEED, SEED + ROLL + 0.25), fr = front(t), k = u < 0.7 ? 1 : (1 - u) / 0.3;
+    if (k <= 0) return;
+    const keep = back ? (g) => Math.sin(g) < 0 : (g) => Math.sin(g) >= 0;
+    band(p, 0, 0, fr, SY, Math.max(2, 7 * (1 - u * 0.7)), k, C.slice(2), keep, t < SEED + 0.08);
+    oval(p, 0, 0, fr + 1, (fr + 1) * SY, (g) => (Math.sin(g) > 0.3 ? WHITE : C[6]), k * (back ? 0.7 : 1), keep);
+    // a crest of light blades flickers up along the front as it rolls
+    for (let j = 0, n = Math.ceil(fr * 0.9); j < n; j++) {
+      const g = (j / n) * TAU, near = Math.sin(g) >= 0;
+      if (near === back || rand(j, Math.floor(t * 20)) > 0.45) continue;
+      const x = Math.cos(g) * fr, y = Math.sin(g) * fr * SY, h = (1 + rand(j, 7) * 4) * k * (near ? 1 : 0.6);
+      for (let i = 1; i <= h; i++) p.dot(x, y - i, i > h - 1 ? WHITE : C[6], k * (1.2 - i / (h + 1)));
+    }
+    // lights riding round the ring as it rolls
+    for (const r of riders) {
+      const g = r.a + r.w * (t - SEED) * 2.2, near = Math.sin(g) >= 0;
+      if (near === back) continue;
+      const x = Math.cos(g) * fr, y = Math.sin(g) * fr * SY;
+      if (near) sparkle(p, x, y - 1, 2 + (Math.sin(t * 9 + r.a * 5) > 0.3 ? 1 : 0), WHITE, C[6], 0.35 * k);
+      else p.dot(x, y, C[6], k);
+    }
+    if (!back) for (let i = 0; i < 8; i++) {
+      const g = (i / 8) * TAU;
+      p.glow(Math.cos(g) * fr, Math.sin(g) * fr * SY - 2, 16, C[4], 0.22 * k);
+    }
+  }
+
+  function sprouts(p, back) {
+    for (const s of sites) {
+      const a = t - s.t0;
+      if (a < 0 || a > s.life || s.z < 0 !== back) continue;
+      const u = a / s.life, h = s.rise * ease.outCubic(u), x = s.x + Math.sin(a * 4 + s.sway) * 1.5 * u, y = s.z * SY - 2 - h;
+      const pop = ease.outBack(clamp(a / 0.12), 2.6), end = s.life - 0.15, L = Math.max(1, Math.round(s.L * pop - (back ? 1 : 0)));
+      if (a < 0.04) sparkle(p, x, y, 3, WHITE, C[6], 0.5);
+      else if (a < end) plus(p, x, y, L, back && L < 3 ? 1 : s.thick, back ? C.slice(0, 7) : C, back ? 0.8 : 1, !back && Math.sin(a * 12 + s.sway * 3) > 0.8);
+      else {
+        const v = (a - end) / 0.15;
+        for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.dot(x + dx * (2 + v * 5), y + dy * (2 + v * 5) - v * 2, v < 0.4 ? WHITE : C[6], 1 - v);
+      }
+      // a thread of light still ties it to the floor while it rises
+      if (u < 0.5) for (let j = 1; j < h * (1 - u * 2); j += 1.5) p.dot(s.x, s.z * SY - 2 - h + j + 3, C[5], (1 - j / h) * (1 - u * 2) * (back ? 0.5 : 0.8));
+      p.glow(x, y, 7 + L * 2, C[5], (back ? 0.2 : 0.34) * (a < end ? 1 : 1 - (a - end) / 0.15));
+    }
+  }
+
+  return {
+    update(dt) {
+      t += dt;
+      // the seed gathers: motes slide in over the floor to a point that brightens
+      if (t < SEED - 0.04 && R.chance(0.7)) {
+        const a = R.range(0, TAU), D = R.range(24, 48), x = Math.cos(a) * D, y = Math.sin(a) * D * SY - R.range(1, 8);
+        const T = R.range(0.16, 0.24), l = Math.hypot(x, y + 3) || 1, v = (l * 3) / (Math.exp(3 * T) - 1);
+        ps.spawn(P.STREAK, x, y, (-x / l) * v, ((-3 - y) / l) * v, T, R.chance(0.5) ? C[6] : C[5]);
+      }
+      if (!released && t >= SEED) {
+        released = true;
+        lights.add(0, -16, 76, C[5], 0.85, 0.55);
+        lights.add(0, -6, 28, WHITE, 0.8, 0.12);
+        for (let i = 0; i < 10; i++) ps.spawn(P.MOTE, R.range(-2, 2), -R.range(2, 10), R.range(-25, 25), -R.range(80, 170), R.range(0.3, 0.6), R.chance(0.5) ? WHITE : C[6], R.range(0.6, 1));
+        for (let i = 0; i < 16; i++) {
+          const a = R.range(Math.PI * 1.05, Math.PI * 1.95), sp = R.range(40, 120);
+          ps.spawn(P.STAR, 0, -3, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.4, 0.8), R.chance(0.5) ? WHITE : C[6], R.range(0.6, 2));
+        }
+      }
+      for (const s of sites)
+        if (!s.popped && t >= s.t0) {
+          s.popped = true;
+          // a splash of dew where each one breaks the floor
+          for (let i = 0; i < 3; i++) ps.spawn(P.STAR, s.x + R.range(-3, 3), s.z * SY - 1, R.range(-10, 10), -R.range(15, 40), R.range(0.3, 0.6), R.chance(0.5) ? WHITE : C[6], R.range(0.5, 1.2), 0, s.z < 0 ? 4 : 0);
+        }
+      // dew rising off the glowing floor behind the ring
+      if (t > SEED + 0.1 && t < 1.9 && R.chance(0.35)) {
+        const fr = front(t), a = R.range(0, TAU), d = fr * Math.sqrt(R.next());
+        ps.spawn(P.EMBER, Math.cos(a) * d, Math.sin(a) * d * SY - 1, R.range(-5, 5), -R.range(10, 30), R.range(0.5, 1), C[5], 1, 0, Math.sin(a) < 0 ? 4 : 0);
+      }
+      ps.update(dt);
+      lights.update(dt);
+    },
+    drawBack(p) {
+      wash(p);
+      ring(p, true);
+      sprouts(p, true);
+      ps.draw(p, "back");
+    },
+    draw(p) {
+      ring(p, false);
+      // the seed: a point of light pulsing on the floor, then a flare as it lets go
+      if (t < SEED) {
+        const k = t / SEED;
+        sparkle(p, 0, -3, 2 + 4 * k * k, WHITE, C[6], 0.3 + 0.4 * k);
+        p.glow(0, -3, 10 + 16 * k, C[4], 0.5 * k);
+      } else if (t < SEED + 0.2) flare(p, 0, -3, 22 * Math.pow(1 - (t - SEED) / 0.2, 1.5), 1 - (t - SEED) / 0.2, C.slice(3));
+      // as it lets go, a jet of light leaps out of the floor, lets go of it and dissolves upward
+      const g = seg(t, SEED, SEED + 0.5);
+      if (g > 0 && g < 1) {
+        const top = -4 - 46 * ease.outCubic(Math.min(1, g * 2.2)) - 10 * g, bot = -2 - 50 * ease.inQuad(seg(g, 0.35, 1)), w = 1 + 2.4 * (1 - g);
+        if (bot - top > 2) {
+          p.beam(0, bot, 0, top, w * 2, (u, v) => (v < 0.45 ? WHITE : u > 0.8 ? C[5] : C[6]));
+          p.glowLine(0, bot, 0, top, 12, C[5], 0.55 * (1 - g));
+          sparkle(p, 0, top, 4 * (1 - g) + 1, WHITE, C[6], 0.5 * (1 - g));
+        }
+      }
+      sprouts(p, false);
+      ps.draw(p, "front");
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/pickups/collect-burst.js"] = function (exports, __req) {
+// The pop (a white flash, a ring snapping out, star sparks with short trails) follows Sprite Fusion's
+// open-source pickup (https://www.spritefusion.com/pixel-art-vfx/pickup), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Lights, Rng, fit, clamp, ease, TAU, WHITE } = __req("core/index.js");
+const { glint } = __req("fx/pickups/_lib.js");
+
+const meta = {
+  name: "Collect burst",
+  desc: "The moment of pickup: a white flash and a cross of light, a thin ring snapping out ahead of a softer one, twinkles thrown wide on curving paths that brake, hang and wink out.",
+  tags: ["pickup", "collect", "burst", "sparkle", "reward", "one-shot"],
+  size: [112, 108],
+  origin: [56, 94],
+  duration: 1.35,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: ["#1a0516", "#3d0a33", "#701560", "#b0228f", "#f53cd1", "#ff86e6", "#ffd2f6", "#ffffff"], seed: 3 },
+};
+
+const CY = -30;
+
+function create(o) {
+  const C = fit(o.palette, 8), R = new Rng(o.seed), lights = new Lights();
+  lights.add(0, CY, 36, C[5], 0.85, 0.32);
+  lights.add(0, CY, 14, WHITE, 0.75, 0.08);
+  // twinkles thrown out on curving paths: each one's heading turns as it flies, and drag brakes it
+  const stars = Array.from({ length: 14 }, (_, i) => {
+    const a = (i / 14) * TAU + R.range(-0.2, 0.2), sp = R.range(145, 225) * (i % 3 === 0 ? 1.12 : 0.85);
+    return { x: 0, y: CY, a, sp, turn: (i % 2 ? 1 : -1) * R.range(2.5, 5), life: R.range(0.75, 1.15), age: 0, size: i % 3 === 0 ? 2.6 : R.range(1.2, 2), tr: [], c: i % 4 === 0 ? WHITE : i % 2 ? C[6] : C[5], ph: R.range(0, TAU) };
+  });
+  const motes = Array.from({ length: 7 }, () => ({ x: R.range(-8, 8), y: CY + R.range(-4, 6), vy: -R.range(12, 30), life: R.range(0.5, 0.9), d: R.range(0.05, 0.25), w: R.range(0, TAU) }));
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt;
+      for (const s of stars) {
+        if (s.age > s.life) continue;
+        s.age += dt;
+        s.tr.unshift([s.x, s.y]);
+        if (s.tr.length > 4) s.tr.pop();
+        s.a += s.turn * dt * Math.max(0, 1 - s.age * 1.5);
+        s.sp -= s.sp * 4.3 * dt;
+        s.x += Math.cos(s.a) * s.sp * dt;
+        s.y += Math.sin(s.a) * s.sp * dt + 6 * s.age * dt;
+        // the floor turns them back up
+        if (s.y > -2) (s.y = -2), (s.a = -Math.abs(s.a)), (s.sp *= 0.5);
+      }
+      lights.update(dt);
+    },
+    draw(p) {
+      // the flash: a white disc and a cross of light, gone in a few frames
+      if (t < 0.07) p.circle(0, CY, 5.5 * (1 - t / 0.07) + 1, WHITE);
+      if (t < 0.16) {
+        const k = 1 - t / 0.16, L = 26 * ease.outCubic(Math.min(1, t / 0.03 + 0.4)) * k;
+        for (const [dx, dy, l] of [[1, 0, 1], [-1, 0, 1], [0, 1, 0.6], [0, -1, 0.6]])
+          p.line(0, CY, dx * L * l, CY + dy * L * l, (u) => (u < 0.3 ? WHITE : u < 0.65 ? C[6] : C[5]), (u) => (u < 0.5 ? 1 : (1 - u) * 2) * (0.5 + k));
+        p.glow(0, CY, 20 * k + 4, C[5], 0.6 * k);
+      }
+      // a thin ring snapping out fast, a softer ring following
+      const u1 = t / 0.32;
+      if (u1 < 1) {
+        const r = 3 + 23 * ease.outExpo(u1);
+        p.ring(0, CY, r, 1, u1 < 0.3 ? WHITE : C[6], 1.3 - u1 * 1.2);
+        p.glowRing(0, CY, r, 4, C[5], 0.4 * (1 - u1));
+      }
+      const u2 = (t - 0.04) / 0.5;
+      if (u2 > 0 && u2 < 1) {
+        const r = 2 + 16 * ease.outCubic(u2);
+        p.ring(0, CY, r, Math.max(1, 2.6 * (1 - u2)), C[5], 1 - u2);
+      }
+      // the twinkles, with short trails, flickering as they hang and wink out
+      for (const s of stars) {
+        if (s.age > s.life) continue;
+        const k = 1 - s.age / s.life, tw = 0.65 + 0.35 * Math.sin(s.age * 26 + s.ph);
+        s.tr.forEach(([x, y], i) => i > 0 && p.dot(x, y, i < 2 ? C[5] : C[4], (1 - i / 4) * k * 1.4));
+        if (k < 0.3 && Math.sin(s.age * 40 + s.ph) < 0) continue;
+        glint(p, s.x, s.y, Math.round(s.size * tw * Math.min(1, k * 2.5)), s.c, 0.45 * k);
+      }
+      // motes drifting up after
+      for (const m of motes) {
+        const a = t - m.d;
+        if (a < 0 || a > m.life) continue;
+        const k = 1 - a / m.life, x = m.x + Math.sin(a * 6 + m.w) * 1.5, y = m.y + m.vy * a;
+        p.dot(x, y, k > 0.5 ? C[6] : C[5], k * 1.5);
+        p.glow(x + 0.5, y + 0.5, 3, C[5], 0.3 * k);
+      }
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/spawn/poof.js"] = function (exports, __req) {
+// The soft, top-lit smoke puffs (a body, a denser core, a lit cap) follow Sprite Fusion's open-source explosion
+// (https://www.spritefusion.com/pixel-art-vfx/explosion), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Lights, P, Rng, fit, flare, clamp, smooth, ease, TAU, WHITE, hex } = __req("core/index.js");
+
+const meta = {
+  name: "Poof",
+  desc: "A cartoon death poof: a white pop, a ring of soft round smoke balls bursting out between speed lines, little stars spinning off, and the cloud lifting and thinning away.",
+  tags: ["spawn", "death", "despawn", "smoke", "poof", "cartoon", "one-shot"],
+  size: [112, 92],
+  origin: [56, 80],
+  duration: 1.6,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: {
+    palette: ["#2a2440", "#5e5878", "#9a94b4", "#cdc8e0", "#f2f0fa", "#ffffff"],
+    stars: ["#ffd84a", "#fff3a6", "#ffffff"],
+    seed: 21,
+  },
+};
+
+const CY = -17;
+
+function create(o) {
+  const C = fit(o.palette, 6), S = fit(o.stars, 3), R = new Rng(o.seed), floor = () => 0;
+  const ps = new Particles({ rng: R, ground: floor, sparks: [WHITE, S[1], S[0], C[2]] }), lights = new Lights();
+  const balls = [], lines = [];
+  // a ring of fat balls round a fat core, thrown out fast and stopped by drag, each swelling as it slows
+  const ring = 9;
+  for (let i = 0; i < ring; i++) {
+    const a = (i / ring) * TAU + R.range(-0.2, 0.2), sp = R.range(95, 140), r = R.range(5, 7);
+    balls.push({ x: Math.cos(a) * 3, y: CY + Math.sin(a) * 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 12, r0: r * 0.5, r1: r, life: R.range(0.7, 1.05), delay: R.range(0, 0.03) });
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = R.range(0, TAU), sp = R.range(20, 60);
+    balls.push({ x: Math.cos(a) * 2, y: CY + Math.sin(a) * 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 16, r0: 4, r1: R.range(6.5, 8.5), life: R.range(0.85, 1.2), delay: R.range(0.02, 0.06) });
+  }
+  // a few small puffs flung further out, gone quickly, so the cloud's edge is ragged
+  for (let i = 0; i < 7; i++) {
+    const a = R.range(0, TAU), sp = R.range(170, 240), r = R.range(2.2, 3.6);
+    balls.push({ x: Math.cos(a) * 4, y: CY + Math.sin(a) * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.75 - 10, r0: r * 0.6, r1: r, life: R.range(0.32, 0.5), delay: R.range(0.01, 0.04) });
+  }
+  for (const b of balls) b.max = b.life;
+  // speed lines between the balls, flicked out and gone in a few frames
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU + R.range(-0.12, 0.12) + 0.13, sa = Math.sin(a);
+    // the ones that point down stop at the floor
+    lines.push({ a, r1: Math.min(R.range(24, 34), sa > 0.1 ? (-2 - CY) / sa : 99), d: R.range(0, 0.04) });
+  }
+  // little stars spun off the pop
+  for (let i = 0; i < 7; i++) {
+    const a = R.range(-Math.PI, 0.3), sp = R.range(70, 125);
+    ps.spawn(P.STAR, Math.cos(a) * 6, CY + Math.sin(a) * 6, Math.cos(a) * sp, Math.sin(a) * sp - 30, R.range(0.55, 0.95), R.pick([S[2], S[1], S[1], S[0]]), R.range(1.3, 2.4), R.range(0.02, 0.1));
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = R.range(0, TAU), sp = R.range(40, 110);
+    ps.spawn(P.STAR, Math.cos(a) * 5, CY + Math.sin(a) * 5, Math.cos(a) * sp, Math.sin(a) * sp - 20, R.range(0.3, 0.6), R.pick([WHITE, S[1]]), 0.6, R.range(0, 0.08));
+  }
+  // the feet go too: a skid of dust along the floor
+  for (let i = 0; i < 6; i++) {
+    const s = R.sign();
+    ps.spawn(P.DUST, s * R.range(1, 6), -1, s * R.range(25, 70), -R.range(2, 10), R.range(0.4, 0.7), C[2], R.range(1.6, 3), R.range(0.02, 0.08));
+  }
+  lights.add(0, CY, 46, C[4], 0.8, 0.4);
+  lights.add(0, CY, 22, WHITE, 0.8, 0.1);
+  let t = 0;
+
+  // a ball swells out, breathes, then shrinks to nothing (a cartoon puff goes out ball by ball, it doesn't fade)
+  const radius = (b) => {
+    const age = b.max - b.life, u = age / b.max;
+    const grow = b.r0 + (b.r1 - b.r0) * ease.outBack(clamp(age / 0.22), 2), breathe = 1 + 0.06 * Math.sin(age * 14 + b.r1);
+    return grow * breathe * (u < 0.62 ? 1 : 1 - ease.inBack(clamp((u - 0.62) / 0.38), 1.4));
+  };
+  const drawBall = (p, b, layer) => {
+    const age = b.max - b.life, r = radius(b), a = Math.min(1, age * 20), lit = age < 0.12;
+    if (r < 0.6) return;
+    // the whole cloud is lit from above: the balls underneath are a step darker
+    const hy = (b.y - CY + 6) / 14, lo = hy > 0.4, hi = hy < -0.3;
+    if (layer === "shade") p.disc(b.x + r * 0.16, b.y + r * 0.2, r, lit ? C[3] : lo ? C[1] : C[2], 0.8 * a);
+    else if (layer === "body") p.disc(b.x - r * 0.06, b.y - r * 0.08, r * 0.86, lit ? C[4] : lo ? C[2] : C[3], 0.88 * a);
+    else if (!lo || lit) {
+      p.disc(b.x - r * 0.28, b.y - r * 0.34, r * 0.42, lit || hi ? WHITE : C[4], 0.85 * a);
+      if (age < 0.25) p.disc(b.x - r * 0.3, b.y - r * 0.38, r * 0.2, WHITE, 0.9 * a * (1 - age / 0.25));
+    }
+  };
+
+  return {
+    update(dt) {
+      t += dt;
+      for (let i = balls.length - 1; i >= 0; i--) {
+        const b = balls[i];
+        if (b.delay > 0) {
+          b.delay -= dt;
+          continue;
+        }
+        if ((b.life -= dt) <= 0) {
+          // each ball goes with a pip of light
+          if (b.r1 > 4) ps.spawn(P.STAR, b.x, b.y, 0, -8, 0.22, WHITE, 0.6);
+          balls.splice(i, 1);
+          continue;
+        }
+        // fast burst, hard drag, then a slow lift
+        b.vx -= b.vx * 7 * dt;
+        b.vy -= b.vy * 7 * dt + 30 * dt;
+        b.x += b.vx * dt;
+        b.y = Math.min(b.y + b.vy * dt, -radius(b) * 0.7);
+      }
+      ps.update(dt);
+      lights.update(dt);
+    },
+    drawBack(p) {
+      // a soft shadow where the body stood, and the light of the pop on the floor
+      const s = 1 - smooth(0.1, 0.9, t);
+      if (s > 0) p.glow(0, -1, 26, C[4], 0.25 * s);
+      ps.draw(p, "back");
+    },
+    draw(p) {
+      // the cloud: shade, body, then caps, so neighbouring balls merge into one lumpy cloud
+      const live = balls.filter((b) => b.delay <= 0);
+      for (const layer of ["shade", "body", "cap"]) for (const b of live) drawBall(p, b, layer);
+      // the pop: a white ball and an 8-ray flare for a couple of frames, then a ring
+      if (t < 0.07) {
+        const k = t / 0.07;
+        p.circle(0, CY, 9 + 3 * k, C[4]);
+        p.circle(0, CY, 7 + 3 * k, WHITE);
+        flare(p, 0, CY, 20 * (1 - k * 0.5), 1 - k, C);
+      }
+      const rk = (t - 0.03) / 0.2;
+      if (rk > 0 && rk < 1) p.ring(0, CY, 8 + 18 * ease.outCubic(rk), Math.max(1, 2.5 * (1 - rk)), rk < 0.3 ? WHITE : C[4], 1.1 - rk);
+      for (const l of lines) {
+        const u = (t - l.d) / 0.2;
+        if (u <= 0 || u >= 1) continue;
+        const head = 8 + (l.r1 - 8) * ease.outExpo(clamp(u / 0.6)), tail = 8 + (l.r1 - 8) * ease.inCubic(u), ca = Math.cos(l.a), sa = Math.sin(l.a);
+        p.line(ca * tail, CY + sa * tail, ca * head, CY + sa * head, (v) => (v > 0.6 ? WHITE : C[4]));
+        p.glowLine(ca * tail, CY + sa * tail, ca * head, CY + sa * head, 3, C[4], 0.25);
+      }
+      ps.draw(p, "front");
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
   };
 
   __factories["fx/nature/acid-splash.js"] = function (exports, __req) {
@@ -7644,9 +8215,1458 @@ function create(o) {
   };
 }
 
+
 exports.meta = meta;
 exports.create = create;
+  };
 
+  __factories["fx/melee/thrust.js"] = function (exports, __req) {
+// The speed lines are adapted from Sprite Fusion's open-source dash and the ray star from his sparkle
+// (https://www.spritefusion.com/pixel-art-vfx), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Lights, P, Rng, fit, sparkle, clamp, smooth, ease, TAU, WHITE, READY } = __req("core/index.js");
+
+const meta = {
+  name: "Thrust",
+  desc: "A piercing stab: a bundle of streaks shoots out from the hand to a point, a long four-point star flares at the tip with a pierce ring, sparks and speed lines.",
+  tags: ["melee", "thrust", "stab", "spear", "rapier", "pierce", "combat", "directional", "one-shot"],
+  size: [196, 76],
+  origin: [34, 62],
+  duration: 0.75,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  actor: 2,
+  options: {
+    palette: ["#2a1608", "#6b3c10", "#b8701a", "#f0b42e", "#ffe27a", "#fff6cf", "#ffffff"],
+    sparks: ["#fff3a6", "#ffe26b", "#ff8a2a", "#f2561d"],
+    reach: 66,
+    seed: 4,
+  },
+};
+
+const STANCE = { ...READY, weapon: "sword", x: -14, fx: 12, fy: -21, sa: -0.3 };
+// the hand comes back to the hip with the point forward, then the whole arm goes out along the blade
+const BACK = { ...STANCE, crouch: 5, lean: -3, fx: -3, fy: -19, sa: -0.05, bx: 8, by: -30, armsFront: true, ffx: 10, fbx: -8 };
+const LUNGE = { ...STANCE, crouch: 6, lean: 6, fx: 23, fy: -20, sa: 0, bx: -8, by: -24, ffx: 15, fbx: -11, toeB: true };
+const act = {
+  target: { x: 80 },
+  poses: [
+    [-0.46, STANCE],
+    [-0.24, BACK],
+    [-0.05, { ...BACK, crouch: 6, fx: -5 }],
+    [0, { ...LUNGE, ghost: 1 }, "snap"],
+    [0.07, LUNGE, "snap"],
+    [0.3, { ...LUNGE, crouch: 5, lean: 5 }],
+    [0.7, STANCE],
+  ],
+  hits: [{ t: 0.07, stop: 0.12, shake: 0.14, amp: 2, push: 2.8, straw: 16, y: -26 }],
+  dust: [{ t: 0, x: -24, n: 6, dir: -1 }, { t: 0.07, x: 1, n: 6, dir: 1 }],
+};
+
+const OUT = 0.07; // the point arrives
+const HOLD = 0.06, PULL = 0.2;
+
+// a long four-point star: the forward and back arms long, up and down shorter, thick at the heart
+function longStar(p, x, y, L, k, C) {
+  if (L < 1) return;
+  const arms = [[1, 0, L], [-1, 0, L * 0.7], [0, -1, L * 0.42], [0, 1, L * 0.42]];
+  for (const [dx, dy, len] of arms)
+    for (let d = 1; d <= len; d += 0.5) {
+      const u = d / len, c = u < 0.3 ? WHITE : u < 0.65 ? C[5] : C[4];
+      p.dot(x + dx * d, y + dy * d, c, u < 0.7 ? 1 : 1 - (u - 0.7) / 0.35);
+      if (u < 0.25 && len > 6) (p.dot(x + dx * d - dy, y + dy * d + dx, C[5]), p.dot(x + dx * d + dy, y + dy * d - dx, C[5]));
+    }
+  for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) for (let d = 1; d <= Math.min(3, L * 0.14); d++) p.px(x + dx * d, y + dy * d, d < 2 ? C[5] : C[4]);
+  p.px(x, y, WHITE);
+  p.glow(x, y, 6 + L * 1.3, C[4], 0.35 * k);
+  p.glow(x, y, 3 + L * 0.4, WHITE, 0.3 * k);
+}
+
+function create(o) {
+  const C = fit(o.palette, 7), Rg = new Rng(o.seed), ps = new Particles({ rng: Rg, ground: () => 0, sparks: o.sparks }), lights = new Lights();
+  const HX = 9, HY = -20, TX = HX + o.reach, TY = HY;
+  // the bundle: streaks fanned at the hand, meeting at the point; the middle one hottest
+  const streaks = [-7, -4, -2, 0, 2, 4, 7].map((off) => ({ off, x0: HX + 1 + Rg.range(0, 5) + Math.abs(off) * 0.6, t0: Rg.range(0, 0.02) + Math.abs(off) * 0.003, w: off === 0 ? 2 : 1, hot: off === 0, len: Rg.range(0.75, 1) }));
+  const lines = [];
+  let t = 0, struck = false;
+  return {
+    update(dt) {
+      t += dt;
+      // speed lines race forward beside the bundle while it shoots out and just after
+      if (t < OUT + 0.08 && Rg.chance(0.5)) {
+        const s = Rg.sign();
+        lines.push({ x: HX + Rg.range(0, o.reach * 0.6), y: HY + s * Rg.range(7, 17), l: Rg.range(18, 42), v: Rg.range(200, 340), t });
+      }
+      for (let i = lines.length - 1; i >= 0; i--) if (t - lines[i].t > 0.24) lines.splice(i, 1);
+      for (const l of lines) l.x += l.v * dt;
+      if (!struck && t >= OUT) {
+        struck = true;
+        lights.add(TX, TY, 44, C[4], 0.45, 0.3);
+        lights.add(TX, TY, 14, WHITE, 0.6, 0.06);
+        for (let i = 0; i < 12; i++) {
+          const a = Rg.range(-0.55, 0.45), sp = Rg.range(150, 330);
+          ps.spawn(P.SPARK, TX, TY, Math.cos(a) * sp, Math.sin(a) * sp - 30, Rg.range(0.12, 0.35));
+        }
+        for (let i = 0; i < 10; i++) {
+          const a = Rg.range(-0.9, 0.9) + (Rg.chance(0.3) ? Math.PI : 0), sp = Rg.range(40, 120);
+          ps.spawn(P.MOTE, TX + Rg.range(-6, 2), TY + Rg.range(-2, 2), Math.cos(a) * sp, Math.sin(a) * sp, Rg.range(0.25, 0.5), Rg.chance(0.5) ? C[5] : C[4], 0.6);
+        }
+        for (let i = 0; i < 4; i++) ps.spawn(P.STAR, TX + Rg.range(-10, 8), TY + Rg.range(-9, 9), 0, -3, Rg.range(0.2, 0.4), Rg.chance(0.5) ? C[5] : WHITE, Rg.range(1, 2), Rg.range(0.06, 0.2));
+      }
+      ps.update(dt);
+      lights.update(dt);
+    },
+    draw(p) {
+      // the point catches the light before it goes
+      if (t < 0.05) sparkle(p, HX + 2, HY, 5 * (1 - t / 0.05) + 1, C[5], C[3], 0.4);
+      // speed lines: dotted, white at the head, dimming back along their length
+      for (const l of lines) {
+        const k = (t - l.t) / 0.24;
+        for (let d = 0; d < l.l * (1 - k * 0.6); d++) p.dot(l.x - d, l.y, d < 3 ? WHITE : d < l.l * 0.4 ? C[5] : C[3], (1 - d / l.l) * (1 - k));
+      }
+      // the bundle: each streak shoots from the hand to the point, holds, then is drawn in to the point
+      const pull = smooth(OUT + HOLD, OUT + HOLD + PULL, t);
+      for (const s of streaks) {
+        const u = clamp((t - s.t0) / OUT), head = ease.outExpo(u);
+        if (u <= 0 || pull >= 1) continue;
+        // the outer streaks stop short of the point and trail a little behind, so each reads on its own
+        const y0 = HY + s.off, end = s.x0 + (TX - s.x0) * s.len, x1 = s.x0 + (end - s.x0) * head, xa = s.x0 + (end - s.x0) * Math.max(pull, head * 0.35 * (1 - s.len) * 3);
+        const yAt = (x) => y0 + (TY - y0) * clamp((x - s.x0) / (TX - s.x0)) * 0.85;
+        for (let x = xa; x <= x1; x += 0.5) {
+          const v = (x - xa) / Math.max(1, x1 - xa), c = v > 0.88 ? WHITE : s.hot ? (v > 0.35 ? C[6] : C[5]) : v > 0.55 ? C[5] : v > 0.25 ? C[4] : C[3];
+          p.dot(x, yAt(x), c, v < 0.12 ? v / 0.12 : 1);
+          if (s.w > 1 && v > 0.1) p.dot(x, yAt(x) + 1, v > 0.6 ? C[5] : C[3], v < 0.2 ? v / 0.2 : 1);
+        }
+      }
+      if (t < OUT + HOLD + PULL) p.glowLine(HX + (TX - HX) * pull, HY, HX + (TX - HX) * ease.outExpo(clamp(t / OUT)), TY, 6, C[4], 0.22 * (1 - pull));
+      // the long star at the point, and a pierce ring shed from it
+      const q = t - OUT;
+      if (q >= 0 && q < 0.4) {
+        const g = ease.outBack(clamp(q / 0.04), 2.4) * (1 - smooth(0.08, 0.4, q)) * (1 + 0.12 * Math.sin(q * 70));
+        longStar(p, TX, TY, 24 * g, 1 - q / 0.4, C);
+      }
+      if (q >= 0 && q < 0.2) {
+        const k = q / 0.2, rx = 2 + 7 * ease.outCubic(k), ry = 4 + 12 * ease.outCubic(k);
+        for (let a = 0; a < TAU; a += 0.05) p.dot(TX + 4 + 10 * k + Math.cos(a) * rx, TY + Math.sin(a) * ry, k < 0.3 ? WHITE : C[5], 1.15 - k);
+      }
+      ps.draw(p);
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.act = act;
+exports.create = create;
+  };
+
+  __factories["fx/fire/flame-pillar.js"] = function (exports, __req) {
+// The flame-puff, smoke, spark, debris and floor-ring recipe is adapted from Sprite Fusion's open-source explosion
+// (https://www.spritefusion.com/pixel-art-vfx/explosion), and the column's levels, pulses and strands from its
+// holy light (https://www.spritefusion.com/pixel-art-vfx/holy-light), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Bits, Lights, P, PF, B, Rng, fit, band, clamp, smooth, ease, noise, rand, TAU, WHITE, hex, mix, scale, rgb } = __req("core/index.js");
+const { hotFirst, flameTongue, simDraw, floorLight, LAYERS } = __req("fx/fire/_lib.js");
+
+const meta = {
+  name: "Flame pillar",
+  desc: "The floor cracks and glows, a column of fire erupts white-hot and roars, spewing embers and shedding flame, then collapses into rolling smoke.",
+  tags: ["fire", "pillar", "eruption", "spell", "ground", "one-shot"],
+  size: [184, 256],
+  origin: [92, 232],
+  duration: 5,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: {
+    palette: ["#4a1712", "#8a1f17", "#c9281f", "#f2561d", "#ff8a2a", "#ffc23d", "#ffe26b", "#fff3a6", "#ffffff"],
+    stone: "#4a3f69",
+    height: 140,
+    seed: 5,
+  },
+};
+
+const ERUPT = 0.55, RISE = 0.12, FALL = 1.95, GONE = 2.45, SOOT = hex("#0d0a12"), OUTLINE = hex("#1a1422"), WARM = rgb(255, 176, 96);
+
+function stone(c) {
+  c = hex(c);
+  return { light: mix(scale(c, 1.35), WHITE, 0.08), body: c, shade: scale(c, 0.64), dust: mix(scale(c, 1.2), rgb(150, 140, 150), 0.3) };
+}
+function rock(p, b, st) {
+  const r = 0.6 + b.s * 0.75, fade = Math.min(1, b.life / 0.5), lx = Math.cos(b.a) * r * 0.4, ly = Math.sin(b.a) * r * 0.4;
+  p.shade(b.x - r - 1, b.y - r - 1, b.x + r + 1, b.y + r + 1, (x, y, out) => {
+    const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx * 1.15, dy);
+    if (d > r + 0.9) return;
+    const lit = dx * lx + dy * ly;
+    out.c = d > r ? OUTLINE : lit < -0.4 ? st.light : lit > 0.6 ? st.shade : st.body;
+    out.a = fade;
+  });
+}
+
+function create(o) {
+  const F = fit(o.palette, 9), H = hotFirst(F), HMAX = o.height, st = stone(o.stone), R = new Rng(o.seed), floor = () => 0;
+  const ps = new Particles({ rng: R, ground: floor, sparks: [H[1], H[2], H[4], H[5]] });
+  const bits = new Bits({ ground: floor }), lights = new Lights();
+  const GLOW = mix(mix(H[3], H[4], 0.5), WHITE, 0.25), S = o.seed * 13;
+  // the cracks: jagged lines racing out from the middle across the floor (squashed for perspective), with branches
+  const cracks = [];
+  const crack = (x, y, a, len, t0, w) => {
+    const pts = [[x, y]];
+    for (let d = 0; d < len; d += 2) (a += R.range(-0.55, 0.55)), (x += Math.cos(a) * 2), (y += Math.sin(a) * 0.76), pts.push([x, y]);
+    cracks.push({ pts, t0, grow: R.range(0.22, 0.36), w });
+    return pts;
+  };
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU + R.range(-0.25, 0.25), pts = crack(R.range(-1, 1), R.range(-0.3, 0.3), a, R.range(20, 40), R.range(0, 0.16), 1);
+    const j = 3 + R.int(0, pts.length - 6);
+    if (pts.length > 8) crack(pts[j][0], pts[j][1], a + R.sign() * R.range(0.5, 1), R.range(6, 14), 0.18 + R.range(0, 0.15), 0);
+  }
+  // strands of hotter flame running up the column
+  const strands = Array.from({ length: 7 }, (_, i) => ({ o: (rand(i, S, 1) - 0.5) * 1.4, w: 0.05 + rand(i, S, 2) * 0.06, f: 1 + rand(i, S, 3) * 2 }));
+  let t = 0, erupted = false, fell = false;
+
+  const height = (tt) => (tt < ERUPT ? 0 : tt < ERUPT + RISE ? HMAX * ease.outCubic((tt - ERUPT) / RISE) : tt < FALL ? HMAX * (1 + 0.05 * noise(tt * 3, S)) : HMAX * (1 - ease.inQuad(clamp((tt - FALL) / (GONE - FALL)))));
+  const width = (tt) => (tt < ERUPT ? 0 : tt < FALL ? 12 * (1 + 0.45 * Math.exp(-(tt - ERUPT) * 7)) * (0.94 + 0.06 * noise(tt * 9, S + 1)) : 12 * (1 - smooth(FALL, GONE, tt)) + 1.5 * (1 - smooth(GONE - 0.1, GONE, tt)));
+  const heat = (tt) => smooth(0, ERUPT, tt) * 0.75 + 0.25 * smooth(ERUPT - 0.05, ERUPT + 0.1, tt) - smooth(GONE - 0.3, meta.duration - 0.6, tt) * 1.05;
+
+  function column(p) {
+    const h = height(t), w0 = width(t);
+    if (h < 1 || w0 < 0.3) return;
+    // a crown of tongues where the column breaks into the air, drawn first so the column flows up into them
+    if (t < FALL + 0.25) {
+      const k = clamp(w0 / 12), NZ = (rate, seed, off) => noise(t * rate + off, seed);
+      for (let i = 0; i < 5; i++) {
+        const n = (S + i) * 17, dx = (i - 2) * w0 * 0.4, th = (12 + 12 * (0.5 + 0.5 * noise(t * 3.3 + i, n))) * k * (i === 2 ? 1.2 : i % 4 === 0 ? 0.6 : 0.9);
+        flameTongue(p, dx + noise(t * 2, n + 2) * 1.5, -h + 12, th, 3.4 * k * (i % 4 === 0 ? 0.7 : 1), -dx * 0.3 + noise(t * 2.2, n + 1) * 3, NZ, n, H, LAYERS);
+      }
+    }
+    const lvlC = [H[0], H[1], H[2], H[3], H[4], H[5], H[6], H[7]];
+    for (let y = 0; y >= -h; y--) {
+      const v = -y / h, cx = noise(-y * 0.04 + t * 1.6, S + 2) * 1.6 * v;
+      // licks bulge out of the sides and run up them; a wider splash at the foot; the top thins into tongues
+      const foot = 1 + 0.7 * Math.max(0, 1 - -y / 12) ** 2, top = 1 - smooth(0.82, 1, v) * 0.7;
+      const wl = w0 * foot * top * (1 + 0.65 * Math.max(0, noise(y * 0.2 + t * 8, S + 3)) ** 1.5), wr = w0 * foot * top * (1 + 0.65 * Math.max(0, noise(y * 0.2 + t * 8, S + 4)) ** 1.5);
+      const pulse = ((-y * 0.032 + t * 3.6) % 1) < 0.09 ? 1 : 0;
+      for (let x = Math.floor(cx - wl * 1.15); x <= Math.ceil(cx + wr * 1.15); x++) {
+        const dx = x + 0.5 - cx, q = Math.abs(dx) / (dx < 0 ? wl : wr);
+        if (q > 1.15) continue;
+        let lvl = q < 0.12 ? 0 : q < 0.26 ? 1 : q < 0.42 ? 2 : q < 0.56 ? 3 : q < 0.7 ? 4 : q < 0.84 ? 5 : q < 0.96 ? 6 : 7;
+        for (const s of strands) if (Math.abs(dx / w0 - s.o - 0.06 * Math.sin(t * s.f * 3 + s.o * 9)) < s.w) lvl = Math.max(0, lvl - 1);
+        lvl = Math.max(0, lvl - pulse);
+        if (lvl === 7 && rand(x, y, Math.floor(t * 20)) < 0.5) continue;
+        p.px(x, y, lvlC[lvl]);
+      }
+      if (y % 12 === 0) p.glow(cx, y, w0 * 2.4 + 8, GLOW, 0.28 * clamp(w0 / 12));
+    }
+    p.glow(0, -h * 0.45, 92, GLOW, 0.3 * clamp(w0 / 12));
+  }
+
+  function cracksDraw(p) {
+    const k = heat(t);
+    if (k <= -0.05) return;
+    for (const c of cracks) {
+      const n = Math.floor(c.pts.length * clamp((t - c.t0) / c.grow));
+      for (let i = 1; i < n; i++) {
+        const u = i / c.pts.length, hot = k * (1 - 0.45 * u), [x0, y0] = c.pts[i - 1], [x1, y1] = c.pts[i];
+        if (hot < 0) {
+          // cooled: soot that fades away
+          const a = 1 + hot * 3;
+          if (a > 0) p.line(x0, y0, x1, y1, SOOT, a);
+          continue;
+        }
+        const col = hot > 0.85 ? H[1] : hot > 0.65 ? H[2] : hot > 0.45 ? H[4] : hot > 0.25 ? H[5] : hot > 0.1 ? H[6] : H[7];
+        // the crack: a hot seam with a darker glowing lip, wider near the middle
+        if (c.w && i < c.pts.length * 0.5 && hot > 0.2) p.line(x0, y0 + 1, x1, y1 + 1, hot > 0.6 ? H[5] : H[6]), p.line(x0, y0 - 1, x1, y1 - 1, H[7]);
+        p.line(x0, y0, x1, y1, col);
+        if (i % 2 === 0) p.glow(x1, y1, 5 + 7 * hot, GLOW, 0.3 * hot);
+      }
+    }
+    // the floor glows from beneath while it's hot
+    if (k > 0) floorLight(p, 0, 0.5, 44, 8, GLOW, 0.35 * k);
+  }
+
+  return {
+    update(dt) {
+      t += dt;
+      // the charge: the crust in the middle glows, little flames lick out of it, heat leaks up the cracks
+      if (t < ERUPT && R.chance(0.6 * dt * 60 * smooth(0.15, ERUPT, t))) ps.spawn(P.FIRE, R.range(-5, 5), -1, R.range(-6, 6), -R.range(20, 45), R.range(0.15, 0.3), 0, R.range(1, 2.2));
+      if (t < ERUPT && R.chance(0.5 * dt * 60 * smooth(0, ERUPT, t))) {
+        const c = R.pick(cracks), i = R.int(0, Math.floor(c.pts.length * clamp((t - c.t0) / c.grow)) - 1);
+        if (i >= 0) {
+          const [x, y] = c.pts[i];
+          if (R.chance(0.5)) ps.spawn(P.FIRE, x, y - 1, R.range(-5, 5), -R.range(15, 35), R.range(0.15, 0.3), 0, R.range(0.8, 1.6));
+          else ps.spawn(P.EMBER, x, y - 1, R.range(-15, 15), -R.range(30, 70), R.range(0.5, 1), H[3], 1);
+        }
+      }
+      if (!erupted && t >= ERUPT) {
+        erupted = true;
+        lights.add(0, -40, 90, WARM, 0.7, 0.6);
+        lights.add(0, -8, 44, WHITE, 0.7, 0.1);
+        for (let i = 0; i < 70; i++) {
+          const a = -Math.PI / 2 + R.range(-1.1, 1.1), sp = R.range(100, 260);
+          ps.spawn(P.SPARK, R.range(-4, 4), -2, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.25, 0.7));
+        }
+        for (let i = 0; i < 18; i++) bits.add({ kind: B.CHUNK, x: R.range(-6, 6), y: -2, vx: R.range(-110, 110), vy: -R.range(150, 330), g: 1, drag: 0.4, bounce: 0.3, life: R.range(1.6, 2.4), a: R.range(0, TAU), va: R.range(-16, 16), s: R.int(1, 3) });
+        for (let i = 0; i < 60; i++) {
+          const a = -Math.PI / 2 + R.range(-0.9, 0.9), sp = R.range(80, 260);
+          ps.spawn(P.GRIT, R.range(-5, 5), -1, Math.cos(a) * sp, Math.sin(a) * sp, R.range(1, 1.8), R.pick([st.light, st.body, st.body, st.shade]), R.chance(0.4) ? 2 : 1);
+        }
+        for (let i = 0; i < 14; i++) {
+          const s = R.sign();
+          ps.spawn(P.SMOKE, s * R.range(2, 10), -R.range(1, 4), s * R.range(40, 110), -R.range(2, 10), R.range(1, 1.8), st.dust, R.range(4, 7), R.range(0, 0.06), PF.BIG);
+        }
+      }
+      // the roar: flame shed off the sides, a billowing cap, embers spewed high
+      const h = height(t), w = width(t);
+      if (t > ERUPT && t < GONE && h > 4) {
+        if (R.chance(0.9 * dt * 60)) {
+          const s = R.sign(), y = -R.range(4, h * 0.9);
+          ps.spawn(P.FIRE, s * w * R.range(0.7, 1.1), y, s * R.range(15, 40), -R.range(30, 70), R.range(0.25, 0.5), 0, R.range(1.6, 3.2), 0, R.chance(0.35) ? PF.SMOKES : 0);
+        }
+        if (R.chance(0.7 * dt * 60)) ps.spawn(P.FIRE, R.range(-w, w), -h + R.range(0, 6), R.range(-20, 20), -R.range(30, 80), R.range(0.35, 0.7), 0, R.range(3, 5.5), 0, R.chance(0.6) ? PF.SMOKES | (t < FALL - 0.3 ? PF.BIG : 0) : 0);
+        if (t < FALL && R.chance(0.5 * dt * 60)) ps.spawn(P.EMBER, R.range(-w, w) * 0.6, -h + 4, R.range(-60, 60), -R.range(50, 110), R.range(0.7, 1.3), H[3], R.chance(0.2) ? 2 : 1);
+      }
+      // the collapse: the falling top breaks into puffs that roll off as smoke
+      if (t >= FALL && !fell) fell = true;
+      if (fell && t < GONE - 0.1 && R.chance(1.6 * dt * 60)) ps.spawn(P.FIRE, R.range(-w - 2, w + 2), -h - R.range(0, 8), R.range(-30, 30), -R.range(10, 50), R.range(0.4, 0.75), 0, R.range(3.5, 6.5), 0, PF.SMOKES);
+      bits.update(dt);
+      for (const b of bits.list)
+        if (b.rest && !b.dusted) {
+          b.dusted = true;
+          for (let i = 0; i < 3; i++) ps.spawn(P.DUST, b.x + R.range(-1.5, 1.5), -0.5, R.sign() * R.range(8, 35), -R.range(2, 18), R.range(0.3, 0.6), st.dust, R.range(1.3, 2.6));
+        }
+      ps.update(dt);
+      lights.update(dt);
+    },
+    drawBack(p) {
+      cracksDraw(p);
+      simDraw(p, ps, H, "back");
+      const k = (t - ERUPT) / 0.45;
+      if (k > 0 && k < 1) band(p, 0, 0.5, 84 * ease.outCubic(k), 0.18, Math.max(1, 4 * (1 - k)), 1.15 - k, [st.body, st.light, H[4], H[1]], (g) => Math.sin(g) < 0);
+    },
+    draw(p) {
+      column(p);
+      for (const b of bits.list) rock(p, b, st);
+      simDraw(p, ps, H, "front");
+      const k = (t - ERUPT) / 0.45;
+      if (k > 0 && k < 1) band(p, 0, 0.5, 84 * ease.outCubic(k), 0.18, Math.max(1, 4 * (1 - k)), 1.15 - k, [st.body, st.light, H[4], H[1]], (g) => Math.sin(g) >= 0, k < 0.15);
+      // the eruption's white flash at the foot
+      const f = (t - ERUPT) / 0.08;
+      if (f > 0 && f < 1) {
+        p.ellipse(0, -2, 16 * (1 - f * 0.3), 6, H[2]);
+        p.ellipse(0, -3, 11 * (1 - f * 0.3), 4, f < 0.5 ? WHITE : H[1]);
+      }
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/explosions/smoke-bomb.js"] = function (exports, __req) {
+const { Particles, Lights, P, Rng, fit, flare, clamp, smooth, TAU, WHITE, hex } = __req("core/index.js");
+const { lobe, cull, fadeEdges, pool, OUTLINE } = __req("fx/explosions/_lib.js");
+
+const meta = {
+  name: "Smoke bomb",
+  desc: "A round canister clinks down, fuse sparking, and pops: thick grey-violet smoke gushes out, rolls along the floor, billows into a cloud that hides all, then thins to wisps.",
+  tags: ["smoke", "smoke-bomb", "ninja", "vanish", "escape", "ground", "one-shot"],
+  size: [260, 176],
+  origin: [130, 156],
+  duration: 5,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: {
+    palette: ["#0e0b14", "#1e1828", "#30283e", "#463c58", "#62567a", "#867a9e", "#aea4c4"],
+    canister: ["#16121e", "#2a2434", "#443c52", "#686078", "#9c94ac"],
+    sparks: ["#fff3a6", "#ffe26b", "#ff8a2a", "#f2561d"],
+    seed: 3,
+  },
+};
+
+const POP = 0.95, R0 = 4, BAND = [hex("#3a1418"), hex("#7a2a24"), hex("#b84a34")];
+const GRIT = [hex("#5a4f6b"), hex("#3e3650"), hex("#776c88")];
+
+// the canister's flight: it arcs down, bounces with a clink, rolls and stops. hit(x, speed) on each bounce
+function step(c, dt, hit) {
+  if (c.rest) return;
+  c.vy += 900 * dt;
+  c.x += c.vx * dt;
+  c.y += c.vy * dt;
+  if (c.y >= -R0 && c.vy > 0) {
+    c.y = -R0;
+    if (c.vy > 80) {
+      hit?.(c.x, c.vy);
+      c.vy = -c.vy * 0.38;
+      c.vx *= 0.78;
+    } else c.vy = 0;
+  }
+  if (c.vy === 0 && c.y >= -R0 - 0.01) {
+    c.vx -= c.vx * 3 * dt;
+    if (Math.abs(c.vx) < 2) (c.vx = 0), (c.rest = true);
+  }
+  c.a += (c.vy === 0 ? c.vx / R0 : c.va) * dt;
+}
+
+function create(o) {
+  const C = fit(o.palette, 7), K = fit(o.canister, 5), R = new Rng(o.seed), floor = () => 0;
+  const SM = [C[5], C[4], C[3], C[2], C[1]];
+  const [W, H] = meta.size, [OX, OY] = meta.origin, X0 = -OX + 3, X1 = W - OX - 3, Y0 = -OY + 3, Y1 = H - OY - 3;
+  const ps = new Particles({ rng: R, ground: floor, sparks: o.sparks }), lights = new Lights();
+  // thrown in from the left so that it comes to rest on the anchor: run its path once to see where it stops
+  const start = { x: -70, y: -60, vx: 125, vy: -80, va: 7, a: 0, rest: false };
+  const sim = { ...start };
+  for (let i = 0; i < 2400 && !sim.rest; i++) step(sim, 1 / 240);
+  const can = { ...start, x: start.x - sim.x };
+  // the smoke, gushing out front-loaded: rollers that slide out low along the floor, a fat core that stays over the
+  // canister, a plume driven up, and a low trickle that keeps the base filled; they rise as they billow
+  const N = 52, lobes = Array.from({ length: N }, (_, i) => {
+    const kind = [0, 0, 1, 1, 2, 3][i % 6], side = R.sign();
+    const ang = kind === 0 || kind === 3 ? (side > 0 ? -R.range(0, 0.25) : Math.PI + R.range(0, 0.25)) : -Math.PI / 2 + R.range(-0.6, 0.6);
+    const sp = [R.range(70, 170), R.range(0, 25), R.range(45, 95), R.range(20, 60)][kind];
+    const r1 = [R.range(12, 17), R.range(16, 22), R.range(13, 18), R.range(14, 19)][kind];
+    const t0 = kind === 3 ? POP + R.range(0.45, 1.5) : POP + 0.6 * Math.pow(i / (N - 1), 1.6) + R.range(0, 0.03);
+    return { kind, t0, vx: Math.cos(ang) * sp, vh: -Math.sin(ang) * sp, d: R.range(-1, 1), r0: R.range(5, 8), r1, f: R.range(-0.45, 0.4), wob: R.range(0, TAU), on: false, x: 0, h: 0, age: 0 };
+  });
+  let t = 0, popped = false;
+  const fuseTip = () => [can.x + Math.sin(can.a) * (R0 + 2.5), can.y - Math.cos(can.a) * (R0 + 2.5)];
+  const radius = (b) => (b.r0 + (b.r1 - b.r0) * (1 - Math.exp(-b.age / 0.28))) * (1 + 0.05 * Math.sin(t * 3 + b.wob)) * (1 + 0.35 * thin(b));
+  const thin = (b) => smooth(2.5 + b.f, 3.9 + b.f * 0.6, t);
+
+  return {
+    update(dt) {
+      t += dt;
+      step(can, dt, (x, sp) => {
+        // a clink: a few bright specks and a puff of dust
+        for (let i = 0; i < 3; i++) ps.spawn(P.SPARK, x, -1, R.range(-70, 70), -R.range(40, 110), R.range(0.06, 0.14));
+        for (let i = 0; i < 3; i++) ps.spawn(P.DUST, x + R.range(-2, 2), -0.5, R.sign() * R.range(10, 40), -R.range(4, 14), R.range(0.3, 0.55), GRIT[2], R.range(1.4, 2.4));
+      });
+      if (t < POP) {
+        // the fuse: sparks spitting off its tip, quicker as it burns down, and a thread of smoke
+        const [fx, fy] = fuseTip(), hurry = smooth(POP - 0.4, POP, t);
+        if (R.chance((26 + 50 * hurry) * dt)) ps.spawn(P.SPARK, fx, fy, R.range(-50, 50), -R.range(30, 100), R.range(0.08, 0.18));
+        if (R.chance(8 * dt)) ps.spawn(P.VAPOUR, fx, fy - 1, R.range(-4, 4), -R.range(10, 18), R.range(0.5, 0.8), C[5], R.range(1, 1.8));
+      } else if (!popped) {
+        popped = true;
+        // the pop: a flash, a soft light that dies fast, sparks and grit, the canister jolted
+        lights.add(can.x, -9, 64, C[6], 0.75, 0.22);
+        lights.add(can.x, -5, 22, WHITE, 0.7, 0.06);
+        for (let i = 0; i < 30; i++) {
+          const a = R.range(-Math.PI - 0.35, 0.35), sp = R.range(120, 300);
+          ps.spawn(P.SPARK, can.x, -5, Math.cos(a) * sp, Math.sin(a) * sp - 40, R.range(0.15, 0.4));
+        }
+        for (let i = 0; i < 26; i++) {
+          const u = R.range(-1, 1), a = -Math.PI / 2 + u * 0.9, sp = R.range(80, 220) * (1 - 0.35 * Math.abs(u));
+          ps.spawn(P.GRIT, can.x + u * 4, -1, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.9, 1.6), R.pick(GRIT), R.chance(0.35) ? 2 : 1);
+        }
+        Object.assign(can, { vy: -95, vx: R.range(-25, 25), va: R.sign() * 9, rest: false });
+      }
+      // the cloud: lobes slide out low, slow, then rise as they billow; a breeze takes them late on
+      const wind = 6 * smooth(1.8, 3.2, t);
+      for (const b of lobes) {
+        if (!b.on) {
+          if (t < b.t0) continue;
+          (b.on = true), (b.x = can.x + R.range(-2, 2)), (b.h = 1);
+        }
+        b.age += dt;
+        b.vx -= b.vx * 2.4 * dt;
+        // rollers hug the floor for a while; everything rises as it billows, gently
+        b.vh += [14 * smooth(0.7, 1.6, b.age), 3 + 9 * smooth(0.8, 1.8, b.age), 6 + 12 * smooth(0.3, 1.4, b.age), 10 * smooth(0.8, 1.6, b.age)][b.kind] * dt;
+        b.vh -= b.vh * 1.6 * dt;
+        b.x += (b.vx + wind) * dt;
+        b.h = Math.max(0, b.h + b.vh * dt);
+        // thinning, it sheds wisps that drift off
+        const k = thin(b);
+        if (k > 0.12 && k < 0.85 && R.chance(1.8 * dt)) {
+          const r = radius(b), life = Math.min(R.range(1, 1.6), meta.duration - 0.15 - t);
+          if (life > 0.3) ps.spawn(P.VAPOUR, b.x + R.range(-r, r) * 0.5, -(b.h + r * 1.4), wind + R.range(-6, 10), -R.range(8, 20), life, C[4], r * R.range(0.3, 0.45));
+        }
+      }
+      // the spent canister keeps smoking a little
+      if (t > POP + 0.5 && t < 4.1 && R.chance(4 * dt)) ps.spawn(P.VAPOUR, can.x, can.y - 3, R.range(-3, 3), -R.range(8, 16), R.range(0.6, 0.9), C[4], R.range(1.5, 2.5));
+      ps.update(dt);
+      cull(ps, X0, Y0, X1, Y1);
+      fadeEdges(ps, X0, X1, 20, Y1);
+      lights.update(dt);
+    },
+    drawBack(p) {
+      ps.draw(p, "back");
+      clouds(p, true);
+    },
+    draw(p) {
+      // the canister: live with its fuse burning, then spent; it fades as the last smoke clears
+      const fade = 1 - smooth(4.3, 4.8, t);
+      if (fade > 0) drawCanister(p, K, can, t < POP, fade);
+      if (t < POP) {
+        const [fx, fy] = fuseTip();
+        p.px(fx, fy, Math.sin(t * 50) > 0 ? WHITE : hex(o.sparks[1]));
+        p.glow(fx, fy, 6, hex(o.sparks[2]), 0.45 + 0.2 * Math.sin(t * 37));
+      }
+      clouds(p, false);
+      ps.draw(p, "front");
+      // the flash of the pop
+      const u = t - POP;
+      if (u >= 0 && u < 0.067) {
+        p.circle(can.x, -5, 6.5, C[5]);
+        p.circle(can.x, -5, 4.5, WHITE);
+      }
+      if (u >= 0 && u < 0.16) flare(p, can.x, -5, 22 * (1 - u / 0.16), 1 - u / 0.16, [C[3], C[4], C[5], C[6]]);
+      if (u >= 0 && u < 0.35) pool(p, can.x, 1, 50, 8, C[6], 0.5 * (1 - u / 0.35));
+      lights.draw(p);
+    },
+  };
+
+  // far lobes behind, near ones in front; each a cel-shaded ball: a lit crescent on top, a mid tone, a dark underside.
+  // The cloud is lit from above, so lobes low in it sit in its shadow a step darker; anything nearing the top of the
+  // canvas thins out
+  function clouds(p, back) {
+    const on = lobes.filter((b) => b.on);
+    if (!on.length) return;
+    let top = 0;
+    for (const b of on) top = Math.min(top, -(b.h + radius(b) * 1.92));
+    for (const b of on.filter((b) => b.d < -0.35 === back).sort((a, b) => a.d - b.d)) {
+      const r = radius(b), y = -(b.h + r * 0.92) + b.d * 2.5, k = thin(b);
+      const a = Math.min(1, b.age / 0.05) * Math.pow(1 - k, 1.4) * 0.97 * (1 - smooth(-OY + 34, -OY + 6, y - r));
+      if (a <= 0.01) continue;
+      const shade = (y - top) / Math.max(20, -top) > 0.55 ? 1 : 0;
+      lobe(p, b.x, y, r, SM, SM, 0, 0, a, b.d, Math.min(2, shade + (k > 0.6 ? 1 : 0)), 1);
+    }
+  }
+}
+
+// a round canister turned by its roll: dark metal lit from the top left, a red band, an outline, and a fuse on top
+// while it's live (spent, its cap is blown off)
+function drawCanister(p, K, c, live, a) {
+  const ca = Math.cos(c.a), sa = Math.sin(c.a);
+  p.shade(c.x - R0 - 2, c.y - R0 - 2, c.x + R0 + 2, c.y + R0 + 2, (px, py, out) => {
+    const dx = px - c.x, dy = py - c.y, d = Math.hypot(dx, dy);
+    if (d > R0 + 1) return;
+    out.a = a;
+    if (d > R0) return OUTLINE;
+    const v = -dx * sa + dy * ca, lit = -(dx * 0.6 + dy * 0.8) / R0;
+    if (Math.abs(v) < 0.9) return BAND[lit > 0.3 ? 2 : lit > -0.4 ? 1 : 0];
+    if (d < R0 * 0.5 && lit > 0.45) return K[4];
+    return K[lit > 0.5 ? 3 : lit > 0 ? 2 : lit > -0.5 ? 1 : 0];
+  });
+  const cx = c.x + sa * R0, cy = c.y - ca * R0;
+  if (live) p.line(cx, cy, cx + sa * 2.5, cy - ca * 2.5, hex("#8a6a48"), a);
+  else p.dot(cx, cy, K[0], a);
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/impacts/blunt-hit.js"] = function (exports, __req) {
+// The clods and the dust they kick up are adapted from Sprite Fusion's open-source explosion
+// (https://www.spritefusion.com/pixel-art-vfx/explosion), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Bits, Lights, B, Rng, fit, clamp, ease, TAU, WHITE, mix, hex } = __req("core/index.js");
+const { stone, rock, rockShape } = __req("fx/impacts/_lib.js");
+
+const meta = {
+  name: "Blunt hit",
+  desc: "A heavy, soft thud: a white-hot lumpy blob cools to cream in a warm pool of light, inked wedges jab out and snap back, a squashed ring of dust puffs swells and drifts, clods drop.",
+  tags: ["impact", "hit", "blunt", "punch", "club", "thump", "dust", "comic", "one-shot"],
+  size: [128, 88],
+  origin: [64, 72],
+  duration: 0.9,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: ["#1d1620", "#4a3a3c", "#7d6a66", "#b09c90", "#dccab4", "#f6ead2", "#ffffff"], warm: "#ffc98a", dust: "#b7a8a6", clod: "#6e5a5a", height: 22, seed: 9 },
+};
+
+// a lumpy outline: radius at angle a for a blob of radius r
+const lump = (r, a, ph) => r * (1 + 0.15 * Math.sin(5 * a + ph) + 0.08 * Math.sin(9 * a + ph * 2.3));
+
+function create(o) {
+  const C = fit(o.palette, 7), R = new Rng(o.seed), X = 0, Y = -o.height, PH = R.range(0, TAU), floor = () => 0;
+  const WARM = hex(o.warm), DUST = hex(o.dust), st = stone(o.clod);
+  const lights = new Lights(), bits = new Bits({ ground: floor });
+  // a warm pool of light, a white-hot heart, and a glow on the floor below
+  lights.add(X, Y, 48, WARM, 0.6, 0.4);
+  lights.add(X, Y, 16, WHITE, 0.6, 0.07);
+  lights.add(X, -2, 36, WARM, 0.25, 0.4);
+  // inked wedges: each jabs out at its own length and pace, then snaps back
+  const wedges = Array.from({ length: 9 }, (_, i) => ({ a: (i / 9) * TAU + R.range(-0.2, 0.2), len: R.range(6, 15), w: R.range(3.2, 5), r0: R.range(13, 16), t0: R.range(0.015, 0.04), out: R.range(0.04, 0.06), back: R.range(0.09, 0.14) }));
+  // the squash ring: soft puffs flung out from the blob's rim, wider than tall, each its own size, pace and life
+  const puffs = Array.from({ length: 30 }, (_, i) => {
+    const a = (i / 30) * TAU + R.range(-0.12, 0.12), side = Math.abs(Math.cos(a)), v = R.range(40, 140) * (0.6 + 0.5 * side);
+    return { x: X + Math.cos(a) * 9, y: Y + Math.sin(a) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.5, r: R.range(2.4, 6.2) * (0.75 + 0.35 * side), life: R.range(0.35, 0.85), max: 0, t0: R.range(0.03, 0.1), lift: R.range(4, 16) };
+  });
+  // and a few that billow up off the top and hang longer
+  for (let i = 0; i < 5; i++)
+    puffs.push({ x: X + R.range(-6, 6), y: Y - R.range(3, 6), vx: R.range(-30, 30), vy: -R.range(20, 45), r: R.range(3.5, 5.5), life: R.range(0.6, 0.85), max: 0, t0: R.range(0.05, 0.1), lift: R.range(14, 24) });
+  for (const q of puffs) q.max = q.life;
+  // heavier clods knocked loose: they arc out, drop to the floor, bounce once and settle
+  for (let i = 0; i < 5; i++) {
+    const s = R.sign(), a = -Math.PI / 2 + s * R.range(0.5, 1.3), v = R.range(70, 140);
+    bits.add({ kind: B.CHUNK, x: X + s * R.range(4, 8), y: Y + R.range(-3, 3), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1, drag: 0.6, bounce: 0.28, life: R.range(0.65, 0.85), a: R.range(0, TAU), va: s * R.range(8, 16), s: R.chance(0.4) ? 2 : 1, pts: rockShape(R), pvy: 0 });
+  }
+  const kicks = [];
+
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt;
+      for (const q of puffs) {
+        if (t < q.t0) continue;
+        q.life -= dt;
+        q.vx -= q.vx * 4.5 * dt;
+        q.vy -= q.vy * 4.5 * dt + (q.lift ?? 6) * dt; // they slow, and lift a little as they thin
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
+      }
+      for (const b of bits.list) b.pvy = b.vy;
+      bits.update(dt);
+      // a clod hitting the floor kicks a little dust
+      for (const b of bits.list)
+        if (b.pvy > 60 && b.vy <= 0) {
+          for (let i = 0; i < 2; i++) kicks.push({ x: b.x, y: -1, vx: R.sign() * R.range(8, 22), vy: -R.range(3, 10), r: R.range(1.2, 2), life: 0.4, max: 0.4, t0: 0 });
+          b.pvy = 0;
+        }
+      for (const q of kicks) {
+        q.life -= dt;
+        q.vx -= q.vx * 4 * dt;
+        q.vy -= q.vy * 4 * dt;
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
+      }
+      lights.update(dt);
+    },
+    draw(p) {
+      // dust: each puff swells and thins, warm-lit at first, its top catching the light
+      for (const q of [...puffs, ...kicks]) {
+        const k = q.life / q.max;
+        if (t < q.t0 || k <= 0) continue;
+        const r = q.r * (0.7 + (1 - k) * 0.85), a = Math.pow(k, 1.25) * Math.min(1, (t - q.t0) / 0.03), c = mix(DUST, WARM, clamp(1 - (t - 0.03) / 0.25) * 0.55);
+        p.disc(q.x, q.y, r, c, (d) => 0.58 * a * (1 - d * d * 0.75));
+        p.disc(q.x - r * 0.22, q.y - r * 0.32, r * 0.58, mix(c, WHITE, 0.55), (d) => 0.48 * a * (1 - d * d));
+      }
+      for (const b of bits.list) rock(p, b, st);
+      // the blob: white-hot and lumpy for a frame, then cream and a little bigger, then gone into the dust
+      if (t < 0.058) {
+        const f = t < 0.025 ? 0 : 1, R0 = f ? 13.5 : 11.5;
+        p.shade(X - R0 * 1.4, Y - R0 * 1.4, X + R0 * 1.4, Y + R0 * 1.4, (x, y) => {
+          const dx = x - X, dy = (y - Y) * (f ? 1.25 : 1.1), d = Math.hypot(dx, dy), ro = lump(R0, Math.atan2(dy, dx), PH + f * 0.6);
+          if (d > ro) return;
+          const q = d / ro;
+          return f === 0 ? (q < 0.55 ? WHITE : q < 0.86 ? C[5] : C[4]) : q < 0.3 ? WHITE : q < 0.72 ? C[5] : q < 0.9 ? C[4] : C[3];
+        });
+      }
+      // inked wedges jab out from the blob and snap back
+      for (const w of wedges) {
+        const u = t - w.t0;
+        if (u < 0 || u > w.out + w.back) continue;
+        const s = u < w.out ? ease.outCubic(u / w.out) : 1 - ease.inQuad((u - w.out) / w.back), L = w.len * s;
+        if (L < 1.5) continue;
+        const ca = Math.cos(w.a), sa = Math.sin(w.a), r0 = w.r0 + 2 * s, hw = (w.w * (0.6 + 0.4 * s)) / 2;
+        const tip = [X + ca * r0, Y + sa * r0], end = [X + ca * (r0 + L), Y + sa * (r0 + L)], n = [-sa * hw, ca * hw];
+        const wedge = (g) => [[tip[0] - ca * g, tip[1] - sa * g], [end[0] + n[0] * (1 + g * 0.45) + ca * g, end[1] + n[1] * (1 + g * 0.45) + sa * g], [end[0] - n[0] * (1 + g * 0.45) + ca * g, end[1] - n[1] * (1 + g * 0.45) + sa * g]];
+        p.poly(wedge(1), C[1]);
+        p.poly(wedge(0), u < w.out + 0.02 ? WHITE : C[5]);
+      }
+      const pop = Math.exp(-t / 0.06);
+      if (pop > 0.02) p.glow(X, Y, 28, WARM, 0.5 * pop);
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/arcane/magic-circle-cast.js"] = function (exports, __req) {
+// The column of light (banded across, strands wandering in it, pulses and halos climbing it, stars thrown off,
+// rings shocking out across the floor) is adapted from Sprite Fusion's open-source holy light
+// (https://www.spritefusion.com/pixel-art-vfx/holy-light), MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Lights, P, Rng, PAL, fit, band, flare, sparkle, clamp, smooth, ease, noise2, fract, TAU, WHITE } = __req("core/index.js");
+const { floorRing, bayer, glyph } = __req("fx/arcane/_lib.js");
+
+// the circle on the floor (plane px; the floor squashes depth by SY), the column, the beats
+const R = 40, R2 = 35, RI = 24, RR = 30, SY = 0.3, TOP = 192, W = 11, NRUNE = 8;
+const PEN = [0.04, 0.42], PEN2 = [0.1, 0.48], INNER = [0.3, 0.6], STAR = [0.52, 0.88], RUNES = [0.9, 1.3];
+const FLASH = 1.52, BREAK = 2.42, GONE = 3.45, END = 3.9;
+
+const meta = {
+  name: "Magic circle cast",
+  desc: "A circle draws itself on the floor, runes ignite one by one, it flashes, and a column of light fires up and breaks apart into glints.",
+  tags: ["arcane", "magic", "circle", "rune", "cast", "column", "summon", "ground", "one-shot"],
+  size: [200, 220],
+  origin: [100, 192],
+  duration: END,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: PAL.arcane, seed: 6 },
+};
+
+const wrap = (a) => ((a % TAU) + TAU) % TAU;
+const fromFront = (g) => Math.abs(Math.atan2(Math.sin(g - Math.PI / 2), Math.cos(g - Math.PI / 2)));
+// when the pens pass angle g: the outer rings are drawn from the front round both sides to the back, the inner
+// ring from the back all the way round
+const outerAt = (g, w) => w[0] + (fromFront(g) / Math.PI) * (w[1] - w[0]);
+const innerAt = (g) => INNER[0] + (wrap(g + Math.PI / 2) / TAU) * (INNER[1] - INNER[0]);
+const runeAngle = (k) => -Math.PI / 2 + ((k + 0.5) * TAU) / NRUNE;
+const runeLit = (k) => RUNES[0] + (k * (RUNES[1] - RUNES[0])) / (NRUNE - 1);
+const runeOut = (k) => BREAK + 0.2 + k * 0.08;
+
+// how bright the drawn circle burns: settled while it's drawn, swelling as the runes light, white at the flash
+function level(t) {
+  if (t < RUNES[0]) return 0.55;
+  if (t < FLASH) return 0.55 + 0.4 * smooth(RUNES[0], FLASH, t);
+  if (t < FLASH + 0.07) return 1.2;
+  if (t < BREAK) return 0.92;
+  return 0.92 * (1 - smooth(BREAK, GONE, t));
+}
+
+function create(o) {
+  const C = fit(o.palette, 8), S = o.seed, Rg = new Rng(S);
+  const ps = new Particles({ rng: Rg, ground: () => 0, sparks: [WHITE, C[6], C[5], C[4]] }), lights = new Lights();
+  const COL = [WHITE, C[6], C[5], C[4], C[3]];
+  const strands = Array.from({ length: 9 }, () => ({ o: Rg.range(-0.85, 0.85), w: Rg.range(0.04, 0.1), f: Rg.range(1, 3) }));
+  // the hexagram: two triangles inside the inner ring, each drawn edge by edge
+  const tri = (a0) => [0, 1, 2].map((k) => a0 + (k * TAU) / 3).map((a) => [Math.cos(a) * RI, Math.sin(a) * RI]);
+  const A = tri(-Math.PI / 2), Bt = tri(Math.PI / 2), edges = [];
+  for (let k = 0; k < 3; k++)
+    for (const T of [A, Bt]) edges.push({ p0: T[k], p1: T[(k + 1) % 3], t0: STAR[0] + (k * (STAR[1] - STAR[0])) / 3, dur: (STAR[1] - STAR[0]) / 3 });
+  let t = 0, flashed = false, broke = false;
+  const out = new Array(NRUNE).fill(false);
+
+  const lineCol = (lvl, age) => (age < 0.05 ? WHITE : age < 0.16 ? C[6] : lvl > 1 ? WHITE : lvl > 0.8 ? C[6] : lvl > 0.45 ? C[5] : lvl > 0.28 ? C[4] : C[3]);
+  const lineA = (lvl) => clamp(lvl / 0.3);
+
+  // a straight line on the floor plane, drawn by a pen from p0 to p1 over [t0, t0 + dur]; only the far (v < 0) or near part
+  function planeLine(p, p0, p1, t0, dur, lvl, far) {
+    const s = clamp((t - t0) / dur);
+    if (s <= 0) return;
+    let u0 = 0, u1 = s;
+    const v0 = p0[1], v1 = p1[1];
+    if ((v0 < 0) !== (v1 < 0)) {
+      const uc = v0 / (v0 - v1);
+      if ((v0 < 0) === far) u1 = Math.min(u1, uc);
+      else u0 = uc;
+    } else if ((v0 < 0) !== far) return;
+    if (u1 <= u0) return;
+    const P = (u) => [p0[0] + (p1[0] - p0[0]) * u, (v0 + (v1 - v0) * u) * SY];
+    const [xa, ya] = P(u0), [xb, yb] = P(u1);
+    p.line(xa, ya, xb, yb, (q) => lineCol(lvl, t - (t0 + (u0 + (u1 - u0) * q) * dur)), lineA(lvl));
+  }
+
+  function circle(p, far) {
+    if (t >= GONE) return;
+    const lvl = level(t), keep = far ? (g) => Math.sin(g) < 0 : (g) => Math.sin(g) >= 0, a = lineA(lvl);
+    const ring = (r, when, chase) => floorRing(p, 0, 0, r, SY, (g) => (chase && chase(g) ? WHITE : lineCol(lvl, t - when(g))), (g) => (t < when(g) ? 0 : a), keep);
+    // from the moment the runes start to light, two sparks of light chase round the outer ring, faster and faster
+    const run = t > RUNES[0] && t < BREAK ? (t - RUNES[0]) * 5 + (t - RUNES[0]) ** 2 * 4 : null;
+    const chase = run === null ? null : (g) => [0, Math.PI].some((o) => Math.abs(Math.atan2(Math.sin(g - run - o), Math.cos(g - run - o))) < 0.22);
+    ring(R, (g) => outerAt(g, PEN), chase);
+    ring(R2, (g) => outerAt(g, PEN2));
+    ring(RI, innerAt);
+    // ticks across the band between the two outer rings
+    for (let j = 0; j < 32; j++) {
+      const g = ((j + 0.5) * TAU) / 32;
+      if (Math.sin(g) < 0 !== far) continue;
+      const when = outerAt(g, PEN2) + 0.03;
+      if (t < when) continue;
+      p.line(Math.cos(g) * R2, Math.sin(g) * R2 * SY, Math.cos(g) * R, Math.sin(g) * R * SY, lineCol(lvl, t - when), a * (j % 2 ? 0.6 : 1));
+    }
+    for (const e of edges) planeLine(p, e.p0, e.p1, e.t0, e.dur, lvl, far);
+  }
+
+  // the runes stand on the circle; dim when the inner pen passes, lit one by one, out one by one
+  function runes(p, far) {
+    for (let k = 0; k < NRUNE; k++) {
+      const g = runeAngle(k);
+      if (Math.sin(g) < 0 !== far) continue;
+      const x = Math.cos(g) * RR, y0 = Math.sin(g) * RR * SY, lit = t - runeLit(k), gone = clamp((t - runeOut(k)) / 0.25);
+      if (t < innerAt(g) || gone >= 1) continue;
+      if (lit < 0) {
+        glyph(p, k, x, y0 - 1, C[3]);
+        continue;
+      }
+      const rise = 3 * ease.outBack(clamp(lit / 0.2), 2.4), bob = lit > 0.2 ? Math.sin(t * 5 + k) * 0.5 : 0, y = y0 - 1 - rise + bob;
+      const hot = lit < 0.07 || (t > FLASH && t < FLASH + 0.07), lvl = level(t);
+      glyph(p, k, x, y, hot ? WHITE : lvl > 0.8 ? WHITE : C[6], 1 - gone, hot ? C[6] : C[4]);
+      if (lit < 0.1) sparkle(p, x, y - 2, 4 * (1 - lit / 0.1) + 1, C[6], C[5], 0.5);
+      p.glow(x, y - 2, 8, C[5], (0.3 + 0.3 * lvl) * (1 - gone));
+      p.glow(x, y0, 6, C[4], 0.2 * (1 - gone));
+    }
+  }
+
+  // the column of light: the thread that climbs first, then the beam that fires up, holds and breaks apart
+  function column(p) {
+    if (t < FLASH - 0.22 || t > BREAK + 0.6) return;
+    if (t < FLASH) {
+      const a = smooth(FLASH - 0.22, FLASH - 0.04, t), top = -(TOP - 10) * ease.outCubic(a);
+      for (let y = -1; y >= top; y--) p.dot(0, y, y > top + 6 ? C[6] : WHITE, a * (0.35 + 0.65 * (1 + y / TOP)));
+      p.glow(0, top, 9, C[6], 0.5 * a);
+      p.glow(0, -6, 24, C[5], 0.4 * a);
+      return;
+    }
+    const u = t - FLASH, brk = clamp((t - BREAK) / 0.45), top = -TOP * ease.outExpo(clamp(u / 0.09));
+    const w = t < BREAK ? W * (1 + 0.38 * Math.exp(-u * 9)) : W * (1 - ease.outCubic(brk) * 0.85);
+    const fade = 1 - smooth(BREAK + 0.25, BREAK + 0.55, t), white = u < 0.067;
+    if (fade <= 0) return;
+    for (let y = 3; y >= Math.ceil(top); y--) {
+      const h = -y, ww = w * (1 + 0.5 * Math.exp(-Math.max(0, h) / 6)), pulse = fract(h * 0.022 - u * 2.6) < 0.07 ? 1 : 0;
+      for (let x = Math.floor(-ww * 1.3); x <= Math.ceil(ww * 1.3); x++) {
+        const q = Math.abs(x + 0.5) / ww;
+        // as it breaks, holes open and grow and drift upward until only shards are left
+        if (brk > 0 && noise2(x * 0.32, h * 0.11 - (t - BREAK) * 6, S) * 0.5 + 0.5 < brk * 1.25 - 0.1) continue;
+        let lv = q < 0.2 ? 0 : q < 0.42 ? 1 : q < 0.66 ? 2 : q < 0.88 ? 3 : 4;
+        for (const s of strands) if (Math.abs((x + 0.5) / ww - s.o - 0.05 * Math.sin(t * s.f + s.o * 9)) < s.w) lv = Math.max(0, lv - 1);
+        lv = white ? 0 : Math.max(0, lv - pulse);
+        const a = (q < 0.88 ? 1 : (1.3 - q) / 0.42) * fade;
+        if (a <= bayer(x, y) * (q < 0.66 ? 0.2 : 1)) continue;
+        p.px(x, y, COL[lv]);
+      }
+      if ((h & 7) === 0 && h < TOP - ww * 2.4 - 8) p.glow(0, y, ww * 2.4 + 6, C[5], 0.3 * fade);
+    }
+    // halos climbing it
+    for (let i = 0; i < 6; i++) {
+      const k = (t - (FLASH + 0.08 + i * 0.16)) / 0.8;
+      if (k < 0 || k > 1) continue;
+      const rx = w * 1.4 * (1 + k * 0.35), ry = rx * 0.3, yc = -3 - ease.outQuad(k) * 120, n = Math.ceil(rx * 7);
+      for (let j = 0; j < n; j++) {
+        const g = (j / n) * TAU;
+        p.dot(Math.cos(g) * rx, yc + Math.sin(g) * ry, k < 0.3 ? WHITE : C[6], (1 - k) * fade * (Math.sin(g) < 0 ? 0.6 : 1));
+      }
+    }
+    // white-hot where it meets the floor
+    p.glow(0, -4, 34, C[6], 0.45 * fade);
+    p.glow(0, -60, 70, C[4], 0.25 * fade);
+  }
+
+  function shock(p, far) {
+    for (const [d, r0, r1, th, dur] of [[0, R * 0.6, R * 2, 6, 0.5], [0.08, R * 0.4, R * 1.4, 3, 0.4]]) {
+      const k = (t - FLASH - d) / dur;
+      if (k < 0 || k >= 1) continue;
+      band(p, 0, 0, r0 + (r1 - r0) * ease.outCubic(k), SY, Math.max(1, th * (1 - k)), 1.15 - k, [C[3], C[5], C[6], WHITE], (g) => Math.sin(g) < 0 === far, k < 0.2);
+    }
+  }
+
+  return {
+    update(dt) {
+      t += dt;
+      // the pens shed glitter as they write
+      if (t > PEN[0] && t < STAR[1] && Rg.chance(0.5)) {
+        let x, y;
+        if (t < PEN[1]) {
+          const g = Math.PI / 2 + Rg.sign() * ((t - PEN[0]) / (PEN[1] - PEN[0])) * Math.PI;
+          (x = Math.cos(g) * R), (y = Math.sin(g) * R * SY);
+        } else if (t < INNER[1]) {
+          const g = -Math.PI / 2 + ((t - INNER[0]) / (INNER[1] - INNER[0])) * TAU;
+          (x = Math.cos(g) * RI), (y = Math.sin(g) * RI * SY);
+        } else {
+          const e = Rg.pick(edges.filter((e) => t >= e.t0 && t < e.t0 + e.dur)) ?? edges[0], s = clamp((t - e.t0) / e.dur);
+          (x = e.p0[0] + (e.p1[0] - e.p0[0]) * s), (y = (e.p0[1] + (e.p1[1] - e.p0[1]) * s) * SY);
+        }
+        ps.spawn(P.EMBER, x, y - 1, Rg.range(-12, 12), Rg.range(-30, -8), Rg.range(0.25, 0.55), C[6], 1);
+      }
+      // gathering: light rushes in along the floor to the heart of the circle
+      if (t > RUNES[1] - 0.1 && t < FLASH - 0.05 && Rg.chance(0.7)) {
+        const g = Rg.range(0, TAU), D = Rg.range(R * 0.7, R * 1.1), T = Rg.range(0.16, 0.24), v = (D * 3) / (Math.exp(3 * T) - 1);
+        const x = Math.cos(g) * D, y = Math.sin(g) * D * SY - 1, l = Math.hypot(x, y + 2) || 1;
+        ps.spawn(P.STREAK, x, y, (-x / l) * v, ((-2 - y) / l) * v, T, Rg.chance(0.5) ? C[6] : C[5]);
+      }
+      if (!flashed && t >= FLASH) {
+        flashed = true;
+        lights.add(0, -56, 104, C[5], 0.9, 0.6);
+        lights.add(0, -5, 36, WHITE, 0.8, 0.14);
+        for (let i = 0; i < 36; i++) {
+          const s = Rg.sign(), sp = Rg.range(80, 175);
+          ps.spawn(P.SPARK, s * Rg.range(0, R * 0.5), -1, s * sp, -Rg.range(30, 180), Rg.range(0.25, 0.7));
+        }
+        for (let i = 0; i < 26; i++)
+          ps.spawn(P.STAR, Rg.range(-R, R), -Rg.range(1, 6), Rg.range(-20, 20), -Rg.range(40, 130), Rg.range(0.5, 1.1), Rg.pick([WHITE, C[6], C[5]]), Rg.range(0.8, 2.3));
+        // and a spray of twinkles flung out low across the floor
+        for (let i = 0; i < 34; i++) {
+          const s = Rg.sign();
+          ps.spawn(P.STAR, s * Rg.range(0, 14), -Rg.range(1, 4), s * Rg.range(50, 140), -Rg.range(10, 90), Rg.range(0.4, 0.95), Rg.pick([WHITE, C[6], C[6], C[5]]), Rg.range(0.7, 2.2));
+        }
+      }
+      // glints pop along the burning circle
+      if (t > RUNES[0] && t < BREAK + 0.2 && Rg.chance(0.12)) {
+        const g = Rg.range(0, TAU), r = Rg.pick([R, R2, RI]);
+        ps.spawn(P.STAR, Math.cos(g) * r, Math.sin(g) * r * SY - 0.5, 0, -Rg.range(2, 8), Rg.range(0.25, 0.45), Rg.pick([WHITE, C[6]]), Rg.range(0.8, 2));
+      }
+      // the column throws off stars, and light streams up inside it
+      if (t > FLASH && t < BREAK) {
+        if (Rg.chance(0.5)) ps.spawn(P.STAR, Rg.range(-1, 1) * W * 1.5, -Rg.range(0, 120), Rg.range(-10, 10), -Rg.range(30, 85), Rg.range(0.5, 1.1), Rg.pick([WHITE, C[6], C[5]]), Rg.range(0.7, 2));
+        if (Rg.chance(0.35)) ps.spawn(P.MOTE, Rg.range(-1, 1) * W * 0.8, -Rg.range(0, 50), 0, -Rg.range(160, 300), Rg.range(0.2, 0.35), Rg.chance(0.5) ? WHITE : C[6], 0.8);
+      }
+      // it breaks apart into glints that twinkle as they drift up
+      if (!broke && t >= BREAK) {
+        broke = true;
+        for (let i = 0; i < 46; i++)
+          ps.spawn(P.STAR, Rg.range(-1, 1) * W * 0.9, -Rg.range(2, TOP * 0.8), Rg.range(-12, 12), -Rg.range(8, 40), Rg.range(0.5, 1.15), Rg.pick([WHITE, WHITE, C[6], C[5]]), Rg.range(0.6, 2.4));
+      }
+      if (t > BREAK && t < BREAK + 0.4 && Rg.chance(0.8)) {
+        ps.spawn(P.STAR, Rg.range(-1, 1) * W * 0.7, -Rg.range(2, TOP * 0.78), Rg.range(-8, 8), -Rg.range(10, 50), Rg.range(0.4, 0.9), Rg.pick([WHITE, C[6], C[5]]), Rg.range(0.6, 1.8));
+        if (Rg.chance(0.4)) ps.spawn(P.MOTE, Rg.range(-1, 1) * W * 0.5, -Rg.range(2, TOP * 0.7), 0, -Rg.range(60, 140), Rg.range(0.2, 0.4), C[6], 0.7);
+      }
+      // the runes go out one by one, each in a little puff of glints
+      for (let k = 0; k < NRUNE; k++)
+        if (!out[k] && t >= runeOut(k)) {
+          out[k] = true;
+          const g = runeAngle(k), x = Math.cos(g) * RR, y = Math.sin(g) * RR * SY - 5;
+          for (let i = 0; i < 4; i++) ps.spawn(P.STAR, x + Rg.range(-2, 2), y + Rg.range(-2, 2), Rg.range(-14, 14), -Rg.range(10, 40), Rg.range(0.3, 0.55), Rg.pick([WHITE, C[6]]), Rg.range(0.6, 1.6));
+        }
+      ps.update(dt);
+      lights.update(dt);
+    },
+    drawBack(p) {
+      const lvl = level(t);
+      if (t < GONE) {
+        const k = lvl * smooth(PEN[0], PEN[1] + 0.2, t);
+        p.glow(0, 0, R * 1.3, C[4], 0.28 * k);
+        for (const s of [-1, 1]) p.glow(s * R * 0.6, 1, R * 0.7, C[5], 0.12 * k);
+      }
+      shock(p, true);
+      circle(p, true);
+      runes(p, true);
+      column(p);
+      ps.draw(p, "back");
+    },
+    draw(p) {
+      shock(p, false);
+      circle(p, false);
+      runes(p, false);
+      // the pens: white points running round, writing light
+      const pen = (x, y) => {
+        sparkle(p, x, y, 2, C[6], C[5], 0.5);
+        p.glow(x, y, 7, C[6], 0.45);
+      };
+      if (t > PEN[0] && t < PEN[1]) for (const s of [-1, 1]) {
+        const g = Math.PI / 2 + s * ((t - PEN[0]) / (PEN[1] - PEN[0])) * Math.PI;
+        pen(Math.cos(g) * R, Math.sin(g) * R * SY);
+      }
+      if (t > INNER[0] && t < INNER[1]) {
+        const g = -Math.PI / 2 + ((t - INNER[0]) / (INNER[1] - INNER[0])) * TAU;
+        pen(Math.cos(g) * RI, Math.sin(g) * RI * SY);
+      }
+      for (const e of edges)
+        if (t > e.t0 && t < e.t0 + e.dur) {
+          const s = (t - e.t0) / e.dur;
+          pen(e.p0[0] + (e.p1[0] - e.p0[0]) * s, (e.p0[1] + (e.p1[1] - e.p0[1]) * s) * SY);
+        }
+      // the flash
+      if (t >= FLASH && t < FLASH + 0.24) {
+        const a = (t - FLASH) / 0.24;
+        flare(p, 0, -8, 34 * Math.pow(1 - a, 1.5), 1 - a, C);
+        p.glow(0, -26, 56, WHITE, 0.5 * (1 - a));
+      }
+      ps.draw(p, "front");
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/arcane/mana-burst.js"] = function (exports, __req) {
+// The release (a white disc, a cross, two rings, a big light and a spray of motes and stars) is adapted from
+// Sprite Fusion's open-source energy charge (https://www.spritefusion.com/pixel-art-vfx/energy),
+// MIT License, Copyright (c) 2026 Hugo Duprez.
+const { Particles, Lights, P, Rng, PAL, fit, flare, sparkle, clamp, ease, TAU, WHITE } = __req("core/index.js");
+const { sigil } = __req("fx/arcane/_lib.js");
+
+const CY = -28, GATHER = 0.22, N = 9;
+
+const meta = {
+  name: "Mana burst",
+  desc: "Energy rushes into a point and blows out in a white flash and rings, flinging glowing runes that flare and pop into sparks one after another.",
+  tags: ["arcane", "burst", "mana", "rune", "nova", "magic", "ground", "one-shot"],
+  size: [208, 150],
+  origin: [104, 124],
+  duration: 1.8,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: PAL.arcane, seed: 9 },
+};
+
+function create(o) {
+  const C = fit(o.palette, 8), R = new Rng(o.seed);
+  const ps = new Particles({ rng: R, ground: () => 0, sparks: [WHITE, C[6], C[5], C[4]] }), lights = new Lights();
+  // the runes: flung out round the burst, slowing hard, bobbing while they burn, each popping in its turn
+  const runes = Array.from({ length: N }, (_, i) => {
+    const a = (i / N) * TAU + R.range(-0.25, 0.25) - Math.PI / 2, sp = R.range(150, 210);
+    // thrown less far downward, so the low ones stay clear of the floor
+    return { g: i, x: 0, y: CY, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * (Math.sin(a) > 0 ? 0.42 : 0.85), pop: GATHER + 0.42 + i * 0.065 + R.range(0, 0.05), popped: false, ph: R.range(0, TAU) };
+  });
+  const pops = [];
+  let t = 0, released = false;
+
+  return {
+    update(dt) {
+      t += dt;
+      if (t < GATHER - 0.03) {
+        // the gather: streaks rush in from all round
+        for (let i = 0; i < 2; i++) {
+          const a = R.range(0, TAU), D = R.range(24, 52), T = R.range(0.12, 0.18), v = (D * 3) / (Math.exp(3 * T) - 1);
+          const x = Math.cos(a) * D, y = Math.min(-2, CY + Math.sin(a) * D * 0.85), l = Math.hypot(x, y - CY) || 1;
+          ps.spawn(P.STREAK, x, y, (-x / l) * v, ((CY - y) / l) * v, T, R.chance(0.5) ? C[6] : C[5]);
+        }
+      }
+      if (t >= GATHER && !released) {
+        released = true;
+        lights.add(0, CY - 12, 96, C[5], 1, 0.5);
+        lights.add(0, CY, 40, WHITE, 0.9, 0.1);
+        // a spray of motes and stars, thrown less hard at the floor
+        for (let i = 0; i < 96; i++) {
+          const a = R.range(0, TAU), sp = R.range(100, 250), dn = Math.sin(a) > 0 ? 0.45 : 1;
+          ps.spawn(R.chance(0.65) ? P.MOTE : P.STAR, 0, CY, Math.cos(a) * sp, Math.sin(a) * sp * dn, R.range(0.25, 0.55), R.pick([WHITE, C[6], C[5]]), R.range(0.8, 1.8));
+        }
+        for (let i = 0; i < 20; i++) {
+          const a = R.range(0, TAU), sp = R.range(130, 280);
+          ps.spawn(P.SPARK, 0, CY, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.2, 0.45));
+        }
+      }
+      if (released)
+        for (const r of runes) {
+          if (r.popped) continue;
+          r.vx -= r.vx * 4.2 * dt;
+          r.vy -= r.vy * 4.2 * dt + 8 * dt;
+          r.x += r.vx * dt;
+          r.y += r.vy * dt;
+          if (R.chance(0.35)) ps.spawn(P.MOTE, r.x + R.range(-1.5, 1.5), r.y, r.vx * 0.2 + R.range(-10, 10), r.vy * 0.2 - R.range(5, 25), R.range(0.2, 0.4), C[5], 0.5);
+          if (t >= r.pop) {
+            r.popped = true;
+            pops.push({ t, x: r.x, y: r.y });
+            lights.add(r.x, r.y, 34, C[5], 0.9, 0.22);
+            lights.add(r.x, r.y, 12, WHITE, 0.8, 0.06);
+            for (let i = 0; i < 9; i++) {
+              const a = R.range(0, TAU), sp = R.range(70, 200);
+              ps.spawn(P.SPARK, r.x, r.y, Math.cos(a) * sp, Math.sin(a) * sp - 40, R.range(0.15, 0.4));
+            }
+            for (let i = 0; i < 5; i++) {
+              const a = R.range(0, TAU), sp = R.range(20, 80);
+              ps.spawn(i % 2 ? P.STAR : P.MOTE, r.x, r.y, Math.cos(a) * sp, Math.sin(a) * sp - 20, R.range(0.3, 0.6), R.pick([WHITE, C[6]]), R.range(0.8, 1.6));
+            }
+          }
+        }
+      ps.update(dt);
+      lights.update(dt);
+    },
+    drawBack(p) {
+      // the floor beneath catches the burst
+      const k = t < GATHER ? 0.4 * (t / GATHER) : Math.max(0, 1 - (t - GATHER) / 1.1);
+      if (k > 0) p.glow(0, -1, 50, C[4], 0.3 * k);
+    },
+    draw(p) {
+      if (t < GATHER) {
+        // the point it gathers into: a swelling ball with a white heart
+        const k = t / GATHER, r = 1 + 3.5 * k * k;
+        p.circle(0, CY, r + 1.2, C[4]);
+        p.circle(0, CY, r, C[6]);
+        p.circle(0, CY, r * 0.5, WHITE);
+        p.glow(0, CY, 10 + 20 * k, C[5], 0.4 + 0.4 * k);
+        const q = clamp((t - GATHER * 0.35) / (GATHER * 0.65));
+        if (q > 0 && q < 1) p.ring(0, CY, r + 2 + 16 * (1 - ease.outCubic(q)), 1, q > 0.6 ? WHITE : C[6], 1 - q * 0.5);
+      } else {
+        const q = (t - GATHER) / 0.6;
+        if (q < 1) {
+          const e = ease.outCubic(q);
+          if (q < 0.12) {
+            p.circle(0, CY, 12 * (1 - q / 0.12) + 2, C[5]);
+            p.circle(0, CY, 12 * (1 - q / 0.12), WHITE);
+          }
+          if (q < 0.32) flare(p, 0, CY, 30 * (1 - q / 0.32) + 4, 1 - q / 0.32, C);
+          // the rings, cut off where they meet the floor
+          p.ring(0, CY, 4 + 62 * e, Math.max(1, 5 * (1 - q)), q < 0.2 ? WHITE : C[6], (v, ang) => (CY + Math.sin(ang) * (4 + 62 * e) > 0 ? 0 : 1.2 - q));
+          p.ring(0, CY, 2 + 38 * ease.outCubic(Math.min(1, q * 1.4)), Math.max(1, 2 * (1 - q)), C[5], (v, ang) => (CY + Math.sin(ang) * 40 > 0 ? 0 : 1 - q));
+          p.glow(0, CY, 60 * (0.4 + 0.6 * e), C[5], 0.9 * (1 - q));
+        }
+      }
+      // the runes: white as they fly, settling to lilac, flaring white just before they pop
+      for (const r of runes) {
+        if (!released || r.popped) continue;
+        const left = r.pop - t, hot = t - GATHER < 0.08 || left < 0.06, bob = Math.sin(t * 9 + r.ph) * 0.6;
+        sigil(p, r.g, r.x, r.y + bob, hot ? WHITE : C[6], 1, hot ? C[4] : C[3]);
+        p.glow(r.x, r.y + bob, 10, C[5], hot ? 0.7 : 0.35);
+        if (left < 0.06) sparkle(p, r.x, r.y + bob, 3 + 4 * (1 - left / 0.06), C[6], C[5], 0.5);
+      }
+      // each pop: a small flare and a ring
+      for (const q of pops) {
+        const k = (t - q.t) / 0.32;
+        if (k >= 1) continue;
+        if (k < 0.35) flare(p, q.x, q.y, 11 * (1 - k / 0.35) + 2, 1 - k / 0.35, C);
+        p.ring(q.x, q.y, 2 + 11 * ease.outCubic(k), Math.max(1, 2 * (1 - k)), k < 0.3 ? WHITE : C[6], 1.15 - k);
+      }
+      ps.draw(p);
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/shadow/hex-sigil.js"] = function (exports, __req) {
+const { Particles, Bits, P, B, Rng, rng, fit, sparkle, clamp, smooth, ease, TAU, WHITE, mix } = __req("core/index.js");
+const { VOID, Puffs, PK, ringFast } = __req("fx/shadow/_lib.js");
+
+const meta = {
+  name: "Hex sigil",
+  desc: "A burning pen traces a cursed sigil in the air, its glyphs pop in one by one, then it flares white and crumbles into falling embers.",
+  tags: ["shadow", "hex", "sigil", "rune", "curse", "magic", "circle", "one-shot"],
+  size: [168, 128],
+  origin: [84, 112],
+  duration: 4.2,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: VOID, seed: 7 },
+};
+
+// the sigil's centre and radii; the beats: traced, glyphs pop, holds, flares, crumbles
+const CY = -50, RO = 28, RI = 22, RC = 6, GLYPH = 1.62, FLARE = 2.6, BREAK = 2.74;
+
+// the strokes, in the order the pen draws them, as points with the moment the pen passes each
+function strokes(seed) {
+  const paths = [], circle = (r, a0, n = 0) => Array.from({ length: (n || Math.ceil(r * TAU)) + 1 }, (_, i) => [Math.cos(a0 + (i / (n || Math.ceil(r * TAU))) * TAU) * r, CY + Math.sin(a0 + (i / (n || Math.ceil(r * TAU))) * TAU) * r]);
+  paths.push(circle(RO, -Math.PI / 2));
+  // a seven-pointed star, drawn in one stroke, three points round each time
+  const star = [];
+  for (let i = 0; i <= 7; i++) {
+    const a = -Math.PI / 2 + ((i * 3) % 7) * (TAU / 7);
+    star.push([Math.cos(a) * RI, CY + Math.sin(a) * RI]);
+  }
+  paths.push(star);
+  paths.push(circle(RI, -Math.PI / 2));
+  paths.push(circle(RC, Math.PI / 2));
+  paths.push([[0, CY - 3.5], [2, CY], [0, CY + 3.5], [-2, CY], [0, CY - 3.5]]);
+  // sample every half pixel, timing the pen along it: the outer circle fast, the star with more weight
+  const pts = [], speeds = [420, 700, 550, 380, 300];
+  let t = 0.12;
+  paths.forEach((path, k) => {
+    for (let i = 1; i < path.length; i++) {
+      const [x0, y0] = path[i - 1], [x1, y1] = path[i], L = Math.hypot(x1 - x0, y1 - y0);
+      for (let d = 0; d < L; d += 0.5) pts.push({ x: x0 + ((x1 - x0) * d) / L, y: y0 + ((y1 - y0) * d) / L, t: t + d / speeds[k] });
+      t += L / speeds[k];
+    }
+    t += 0.04;
+  });
+  return { pts, end: t };
+}
+
+// seven small glyphs of our own: a spine and two or three branches on a 3x3 grid of nodes
+function glyphs(seed) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const r = rng(seed, i, 31), segs = [[[1, 0], [1, 2]]];
+    for (let k = 0; k < 2 + (r.next() < 0.5 ? 1 : 0); k++) {
+      const a = [r.int(0, 2), r.int(0, 2)], b = [Math.max(0, Math.min(2, a[0] + r.int(-1, 1))), Math.max(0, Math.min(2, a[1] + r.int(-1, 1)))];
+      if (a[0] !== b[0] || a[1] !== b[1]) segs.push([a, b]);
+    }
+    const ang = -Math.PI / 2 + (i * TAU) / 7 + Math.PI / 7, rr = (RO + RI) / 2;
+    return { x: Math.cos(ang) * rr, y: CY + Math.sin(ang) * rr, segs, t: GLYPH + i * 0.07 };
+  });
+}
+
+function create(o) {
+  const C = fit(o.palette, 8), R = new Rng(o.seed), floor = () => 0, S = strokes(o.seed), G = glyphs(o.seed);
+  const ps = new Particles({ rng: R, ground: floor, sparks: [WHITE, C[7], C[6], C[5]] });
+  const embers = new Particles({ rng: R, ground: floor, sparks: [C[7], C[6], C[5], C[4]] });
+  const puffs = new Puffs({ rng: R, flame: [WHITE, C[7], C[6], C[5], C[4], C[3], C[2], C[1], C[0]], soot: [mix(C[3], C[2], 0.5), mix(C[2], C[1], 0.5)], cap: mix(C[4], C[2], 0.5), rim: [C[6], C[5], C[4]], floor });
+  const bits = new Bits({ ground: floor }), lights = [];
+  let t = 0, pi = 0, flared = false, broke = false;
+  const pen = () => S.pts[Math.min(S.pts.length - 1, pi)];
+  return {
+    update(dt) {
+      t += dt;
+      // the pen: it spits sparks and drips burning embers as it writes
+      while (pi < S.pts.length - 1 && S.pts[pi + 1].t <= t) pi++;
+      if (t > 0.12 && t < S.end) {
+        const q = pen();
+        if (R.chance(dt * 70)) ps.spawn(P.SPARK, q.x, q.y, R.range(-70, 70), R.range(-100, 20), R.range(0.12, 0.35));
+        if (R.chance(dt * 10)) embers.spawn(P.EMBER, q.x, q.y, R.range(-12, 12), R.range(5, 25), R.range(0.5, 0.9));
+      }
+      // power drawn into the sigil while it's written and held: streaks racing in to its heart
+      if (t > 0.2 && t < FLARE - 0.05 && R.chance(dt * (8 + 14 * smooth(0.2, FLARE, t)))) {
+        const a = R.range(0, TAU), D0 = R.range(40, 60), T = R.range(0.22, 0.32), v = (D0 * 3) / (Math.exp(3 * T) - 1);
+        ps.spawn(P.STREAK, Math.cos(a) * D0, CY + Math.sin(a) * D0, -Math.cos(a) * v, -Math.sin(a) * v, T, R.chance(0.5) ? C[7] : C[6]);
+      }
+      for (const g of G)
+        if (!g.popped && t >= g.t) {
+          g.popped = true;
+          lights.push({ x: g.x, y: g.y, r: 14, k: 0.7, life: 0.2, max: 0.2 });
+          for (let i = 0; i < 4; i++) ps.spawn(P.SPARK, g.x, g.y, R.range(-60, 60), R.range(-70, 20), R.range(0.1, 0.25));
+        }
+      if (t >= FLARE && !flared) {
+        flared = true;
+        lights.push({ x: 0, y: CY, r: 96, k: 1.4, life: 0.45, max: 0.45 }, { x: 0, y: CY, r: 44, k: 1, life: 0.14, max: 0.14 });
+        for (let i = 0; i < 24; i++) {
+          const a = R.range(0, TAU), sp = R.range(60, 130);
+          ps.spawn(P.SPARK, Math.cos(a) * 13, CY + Math.sin(a) * 13, Math.cos(a) * sp, Math.sin(a) * sp - 30, R.range(0.2, 0.45));
+        }
+      }
+      if (t >= BREAK && !broke) {
+        // it crumbles: every stroke breaks into burning fragments that tumble down and bounce
+        broke = true;
+        // pieces drop nearly straight at first, so the sigil's shape lingers as it falls apart
+        for (let i = 0; i < S.pts.length - 1; i += 7) {
+          const q = S.pts[i], n = S.pts[i + 1], a = Math.atan2(n.y - q.y, n.x - q.x);
+          bits.add({ kind: B.SHARD, x: q.x, y: q.y, vx: R.range(-8, 8), vy: R.range(-12, 6), g: R.range(0.22, 0.45), drag: 0.6, bounce: 0.25, life: R.range(0.8, 1.2), a, va: R.range(-3, 3), s: R.range(2.5, 3.5), c: R.pick([C[7], C[6], C[6], C[5]]) });
+          if (i % 27 === 0) embers.spawn(P.EMBER, q.x, q.y, R.range(-10, 10), -R.range(10, 40), R.range(0.6, 1.1));
+        }
+        for (const g of G) puffs.spawn(PK.SOOT, g.x, g.y, R.range(-6, 6), -R.range(8, 18), R.range(0.7, 1.1), R.range(3, 5));
+        for (let i = 0; i < 8; i++) puffs.spawn(PK.SOOT, R.range(-20, 20), CY + R.range(-20, 20), R.range(-8, 8), -R.range(6, 16), R.range(0.8, 1.2), R.range(3, 6), R.range(0, 0.15));
+      }
+      for (let i = lights.length - 1; i >= 0; i--) if ((lights[i].life -= dt) <= 0) lights.splice(i, 1);
+      bits.update(dt);
+      ps.update(dt);
+      embers.update(dt);
+      puffs.update(dt);
+    },
+    drawBack(p) {
+      puffs.draw(p, PK.SOOT, { x: 0, y: CY, k: broke ? 0.3 : 0, reach: 50 });
+      const k = t < BREAK ? smooth(0.1, 0.6, t) : 1 - smooth(BREAK, BREAK + 0.6, t);
+      if (k > 0) p.glow(0, CY, 52, C[4], 0.3 * k);
+    },
+    draw(p) {
+      if (!broke) {
+        // the traced lines: white where the pen just passed, cooling to violet; pulsing as it holds; white in the flare
+        const hold = t > S.end ? 0.5 + 0.5 * Math.sin((t - S.end) * 9) : 0, white = t >= FLARE;
+        for (const q of S.pts) {
+          if (q.t > t) break;
+          const age = t - q.t;
+          p.px(q.x, q.y, white ? WHITE : age < 0.05 ? WHITE : age < 0.15 ? C[7] : age < 0.35 ? C[6] : hold > 0.75 ? C[6] : C[5]);
+        }
+        if (white) for (const q of S.pts) if (((q.x * 2) | 0) % 3 === 0) p.light(q.x, q.y, C[6], 0.5);
+        // glyphs: each pops in white and settles
+        for (const g of G) {
+          if (t < g.t) continue;
+          const age = t - g.t, col = white || age < 0.06 ? WHITE : age < 0.2 ? C[7] : hold > 0.75 ? C[7] : C[6];
+          for (const [a, b] of g.segs) p.line(g.x - 2 + a[0] * 2, g.y - 2 + a[1] * 2, g.x - 2 + b[0] * 2, g.y - 2 + b[1] * 2, col);
+          if (age < 0.18) ringFast(p, g.x, g.y, 2 + 4 * (age / 0.18), 1, age < 0.09 ? C[7] : C[5]);
+          p.glow(g.x, g.y, 6, C[5], 0.25);
+        }
+        // the pen: a white-hot point with a little cross of light
+        if (t > 0.12 && t < S.end + 0.05) {
+          const q = pen();
+          sparkle(p, q.x, q.y, 3 + Math.sin(t * 60), C[7], C[6], 0.6);
+          p.glow(q.x, q.y, 16, C[6], 0.55);
+        }
+      }
+      // the flare: a burst ring as it goes white
+      const fu = (t - FLARE) / 0.35, bu = (t - FLARE) / 0.22;
+      if (bu > 0 && bu < 1) sparkle(p, 0, CY, 18 * (1 - bu), C[7], C[5], 0.9 * (1 - bu));
+      if (fu > 0 && fu < 1) ringFast(p, 0, CY, RO + 3 + 12 * ease.outCubic(fu), Math.max(1, 3 * (1 - fu)), fu < 0.4 ? WHITE : fu < 0.7 ? C[6] : C[4]);
+      bits.draw(p);
+      puffs.draw(p, PK.FLAME);
+      ps.draw(p);
+      embers.draw(p);
+      for (const l of lights) {
+        const q = l.life / l.max;
+        p.glow(l.x, l.y, l.r * (0.6 + 0.4 * q), l.k > 1 ? C[5] : C[6], l.k * q * q);
+      }
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
+  };
+
+  __factories["fx/holy/smite.js"] = function (exports, __req) {
+const { Particles, Bits, Lights, P, PF, B, Rng, fit, sparkle, band, bolt, clamp, smooth, seg, lerp, ease, TAU, WHITE, hex, mix, scale } = __req("core/index.js");
+const { GOLD, oval } = __req("fx/holy/_lib.js");
+
+const meta = {
+  name: "Smite",
+  desc: "A glint marks the spot, then a bolt of light drops like a hammer: a white flash, a shockwave over the floor, stone chips flying and cracks that glow and cool.",
+  tags: ["holy", "smite", "strike", "impact", "light", "ground", "one-shot"],
+  size: [224, 176],
+  origin: [112, 148],
+  duration: 2.8,
+  loop: false,
+  fps: 30,
+  bg: "ground",
+  options: { palette: GOLD, stone: "#5a5066", seed: 9 },
+};
+
+const TOP = -148, SY = 0.38, MARK = 0.42, HIT = 0.54, LEN = 44;
+const OUTLINE = hex("#1a1422");
+
+// a chip of stone: lit side, shaded side, outline
+function chip(p, b, st) {
+  const r = 0.6 + b.s * 0.7, fade = Math.min(1, b.life / 0.5), lx = Math.cos(b.a) * r * 0.4, ly = Math.sin(b.a) * r * 0.4;
+  p.shade(b.x - r - 1, b.y - r - 1, b.x + r + 1, b.y + r + 1, (x, y, out) => {
+    const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx * 1.2, dy);
+    if (d > r + 0.9) return;
+    const lit = dx * lx + dy * ly;
+    out.c = d > r ? OUTLINE : lit < -0.3 ? st[3] : lit > 0.5 ? st[1] : st[2];
+    out.a = fade;
+  });
+}
+
+function create(o) {
+  const C = fit(o.palette, 8), R = new Rng(o.seed), s0 = hex(o.stone);
+  const st = [scale(s0, 0.5), scale(s0, 0.75), s0, mix(scale(s0, 1.4), WHITE, 0.1)], dust = mix(s0, hex("#8a8094"), 0.4);
+  const ps = new Particles({ rng: R, ground: () => 0, sparks: [WHITE, C[6], C[5], C[3]] });
+  const chips = new Bits({ ground: () => 0 }), lights = new Lights();
+  // cracks across the floor, mostly out to the sides and towards us, each its own length
+  const cracks = Array.from({ length: 7 }, (_, i) => {
+    const a = 0.12 + (i / 6) * (Math.PI - 0.24) + R.range(-0.12, 0.12), L = R.range(30, 54) * (Math.abs(Math.sin(a)) > 0.7 ? 0.6 : 1);
+    const pts = bolt(R, 0, 0, Math.cos(a) * L, Math.sin(a) * L, { jag: 0.28, depth: 4 }).map(([x, z]) => [x, z * SY]);
+    const fork = pts.length > 6 ? bolt(R, ...pts[Math.floor(pts.length * 0.5)], pts[Math.floor(pts.length * 0.5)][0] + Math.cos(a + R.sign() * 0.7) * L * 0.35, pts[Math.floor(pts.length * 0.5)][1] + Math.sin(a + R.sign() * 0.7) * L * 0.35 * SY, { jag: 0.3, depth: 3 }) : null;
+    return { pts, fork, L, cool: R.range(1.6, 2.1) };
+  });
+  let t = 0, hit = false;
+
+  // the hammer of light: a heavy blunt bolt that falls faster and faster
+  const tipY = (tt) => lerp(TOP - 6, 0, ease.inCubic(seg(tt, MARK, HIT)));
+
+  function hammer(p) {
+    if (t < MARK || t >= HIT + 0.06) return;
+    const y1 = t >= HIT ? 0 : tipY(t), y0 = Math.max(TOP + 5, y1 - LEN * (t >= HIT ? 1 - (t - HIT) / 0.06 : 1)), white = t >= HIT;
+    if (y1 < TOP + 12) return;
+    // speed lines above it
+    for (const [dx, k] of [[-5, 0.6], [-2, 0.9], [2, 0.8], [5, 0.5]]) if (y0 > TOP + 2) p.line(dx, Math.max(TOP, y0 - 70), dx, y0, (u) => (u > 0.7 ? C[6] : C[4]), (u) => u * k);
+    if (y1 - 3 > y0) p.beam(0, y0, 0, y1 - 3, 9, (u, v) => (white || v < 0.35 ? WHITE : v < 0.7 ? C[6] : C[5]));
+    // the head: wider, white hot
+    p.beam(0, y1 - 6, 0, y1 - 1, 13, (u, v) => (v < 0.6 || white ? WHITE : C[6]));
+    p.glowLine(0, y0 + 10, 0, y1, 16, C[5], 0.6);
+    p.glow(0, y1 - 4, Math.min(22, y1 - TOP - 6), WHITE, 0.5);
+  }
+
+  function crack(p) {
+    if (t < HIT) return;
+    const grow = ease.outCubic(seg(t, HIT, HIT + 0.1));
+    for (const c of cracks) {
+      for (const path of c.fork ? [c.pts, c.fork] : [c.pts]) {
+        const n = Math.max(1, Math.round((path.length - 1) * grow));
+        for (let i = 0; i < n; i++) {
+          const [x0, y0] = path[i], [x1, y1] = path[i + 1], d = Math.hypot(x0, y0 / SY) / c.L, heat = clamp(1 - (t - HIT) / c.cool - d * 0.5);
+          if (heat <= 0) continue;
+          const col = heat > 0.85 ? WHITE : heat > 0.65 ? C[6] : heat > 0.45 ? C[5] : heat > 0.3 ? C[4] : heat > 0.18 ? C[3] : C[2];
+          p.line(x0, y0, x1, y1, col, heat < 0.12 ? heat / 0.12 : 1);
+          // wide and deep near the heart, a hairline at the tips
+          if (d < 0.45 && path === c.pts) p.line(x0, y0 + 1, x1, y1 + 1, heat > 0.5 ? C[4] : C[2], heat < 0.12 ? heat / 0.12 : 1);
+          if (i % 2 === 0) p.glow(x0, y0, 10, C[4], 0.45 * heat);
+        }
+      }
+    }
+    // the crater glows at the heart and cools
+    const h = clamp(1 - (t - HIT) / 1.6);
+    if (h > 0) {
+      oval(p, 0, 0, 5, 1.6, h > 0.6 ? WHITE : h > 0.3 ? C[5] : C[3], Math.min(1, h * 3));
+      p.glow(0, 0, 18, C[4], 0.45 * h);
+    }
+  }
+
+  return {
+    update(dt) {
+      t += dt;
+      if (t < MARK && R.chance(0.25)) ps.spawn(P.STAR, R.range(-10, 10), -R.range(0, 18), 0, -R.range(4, 12), R.range(0.2, 0.4), R.chance(0.5) ? WHITE : C[6], R.range(0.5, 1.2));
+      // sparks shed off the sides of the falling hammer
+      if (t > MARK && t < HIT && tipY(t) > TOP + 50 && R.chance(0.6)) ps.spawn(P.MOTE, R.sign() * R.range(4, 7), tipY(t) - R.range(4, 30), R.range(-20, 20), -R.range(10, 40), R.range(0.15, 0.3), C[6], 0.7);
+      if (!hit && t >= HIT) {
+        hit = true;
+        lights.add(0, -24, 92, C[5], 1, 0.6);
+        lights.add(0, -8, 40, WHITE, 0.9, 0.12);
+        for (let i = 0; i < 60; i++) {
+          const a = -Math.PI / 2 + R.range(-1.25, 1.25), sp = R.range(110, 280);
+          ps.spawn(P.SPARK, R.range(-3, 3), -2, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.25, 0.75));
+        }
+        for (let i = 0; i < 16; i++) {
+          const a = -Math.PI / 2 + R.range(-1, 1), sp = R.range(60, 160);
+          ps.spawn(P.STAR, R.range(-4, 4), -4, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.4, 0.9), R.chance(0.5) ? WHITE : C[6], R.range(0.8, 2.4));
+        }
+        for (let i = 0; i < 14; i++) {
+          const a = -Math.PI / 2 + R.range(-1.2, 1.2), sp = R.range(90, 230);
+          chips.add({ kind: B.CHUNK, x: R.range(-5, 5), y: -2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 1, drag: 0.4, bounce: 0.35, life: R.range(1.2, 1.8), a: R.range(0, TAU), va: R.range(-14, 14), s: R.int(1, 3) });
+        }
+        for (let i = 0; i < 34; i++) {
+          const a = -Math.PI / 2 + R.range(-1, 1), sp = R.range(60, 220);
+          ps.spawn(P.GRIT, R.range(-4, 4), -1, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.9, 1.5), R.pick(st.slice(1)), R.chance(0.4) ? 2 : 1);
+        }
+        // dust rolls out along the floor, a little smoke lifts off the crater
+        for (let i = 0; i < 9; i++) {
+          const s = R.sign();
+          ps.spawn(P.SMOKE, s * R.range(2, 10), -R.range(1, 4), s * R.range(50, 130), -R.range(2, 12), R.range(0.7, 1.2), mix(dust, C[4], 0.18), R.range(3.5, 6), R.range(0, 0.06), PF.BIG);
+        }
+        for (let i = 0; i < 4; i++) ps.spawn(P.SMOKE, R.range(-4, 4), -R.range(2, 8), R.range(-8, 8), -R.range(20, 45), R.range(1.2, 1.8), mix(dust, C[5], 0.25), R.range(4, 6), R.range(0.05, 0.3));
+      }
+      // the cracks spit embers while they're hot
+      if (t > HIT && t < HIT + 1.3 && R.chance(0.5)) {
+        const c = R.pick(cracks), q = R.pick(c.pts);
+        if (R.chance(0.75)) ps.spawn(P.EMBER, q[0], q[1] - 1, R.range(-8, 8), -R.range(15, 35), R.range(0.5, 0.9), C[5]);
+        else ps.spawn(P.STAR, q[0], q[1] - 2, 0, -R.range(4, 12), R.range(0.3, 0.6), R.chance(0.5) ? WHITE : C[6], R.range(0.8, 1.8));
+      }
+      chips.update(dt);
+      ps.update(dt);
+      lights.update(dt);
+    },
+    drawBack(p) {
+      crack(p);
+      ps.draw(p, "back");
+      const k = seg(t, HIT, HIT + 0.42);
+      if (t >= HIT && k < 1) band(p, 0, 0, 6 + 84 * ease.outCubic(k), SY * 0.8, Math.max(1, 5 * (1 - k)), 1.15 - k, C.slice(3), (g) => Math.sin(g) < 0, k < 0.12);
+    },
+    draw(p) {
+      // the mark: a glint on the floor and a ring closing on it
+      if (t < HIT) {
+        const u = seg(t, 0, MARK), k = smooth(0, 0.08, t), spin = t * 3, rr = lerp(26, 8, ease.inOutCubic(u));
+        oval(p, 0, 0, rr, rr * SY, (g) => (Math.sin(g * 4 + spin) > 0 ? WHITE : C[5]), k * (0.65 + 0.35 * Math.sin(t * 40)));
+        oval(p, 0, 1, rr, rr * SY, C[3], k * 0.6, (g) => Math.sin(g) > 0);
+        const L = (3 + 8 * ease.outBack(clamp(t / 0.2), 2)) * (t > MARK ? 1 + 0.6 * seg(t, MARK, HIT) : 1);
+        for (let i = 0; i < 4; i++) {
+          const a = spin * 0.3 + (i * Math.PI) / 2, len = i % 2 ? L * 0.6 : L;
+          p.line(0, -2, Math.cos(a) * len, -2 + Math.sin(a) * len, (v) => (v < 0.4 ? WHITE : C[5]), (v) => 1.2 - v);
+        }
+        p.px(0, -2, WHITE);
+        p.glow(0, -2, 14 + 10 * u, C[5], 0.5 * k);
+        p.glowLine(0, TOP + 6, 0, -2, 5, C[4], 0.12 * u);
+      }
+      hammer(p);
+      // the bolt's afterimage: a thread of light from the sky to the mark, thinning out
+      const ai = seg(t, HIT + 0.04, HIT + 0.55);
+      if (t > HIT + 0.04 && ai < 1) {
+        const w = 1 + 4 * Math.pow(1 - ai, 2);
+        p.beam(0, TOP + 4, 0, -4, w, (u, v) => (v < 0.5 ? WHITE : C[5]), (u) => (0.3 + 0.7 * u) * (1 - ai * 0.5));
+        p.glowLine(0, TOP + 16, 0, -6, 10, C[5], 0.4 * (1 - ai));
+      }
+      const k = seg(t, HIT, HIT + 0.42);
+      if (t >= HIT && k < 1) band(p, 0, 0, 6 + 84 * ease.outCubic(k), SY * 0.8, Math.max(1, 5 * (1 - k)), 1.15 - k, C.slice(3), (g) => Math.sin(g) >= 0, k < 0.12);
+      // the air shock: a dome of light thrown up over the hit
+      const d = seg(t, HIT, HIT + 0.28);
+      if (t >= HIT && d < 1) {
+        const r = 8 + 40 * ease.outCubic(d);
+        p.arc(0, 0, r, Math.max(1, 3 * (1 - d)), Math.PI, TAU, (u, v) => (d < 0.2 || v > 0.6 ? WHITE : C[5]), 1.1 - d);
+        for (let g = Math.PI * 1.1; g < TAU - 0.2; g += 0.5) p.glow(Math.cos(g) * r, Math.sin(g) * r, 8, C[5], 0.3 * (1 - d));
+      }
+      // the white hero frame
+      if (t >= HIT && t < HIT + 0.07) {
+        p.circle(0, -6, 16, WHITE);
+        p.circle(0, -6, 19, C[6], 0.6);
+      }
+      for (const b of chips.list) chip(p, b, st);
+      ps.draw(p, "front");
+      if (t >= HIT && t < HIT + 0.25) sparkle(p, 0, -8, 16 * (1 - (t - HIT) / 0.25), WHITE, C[5], 0.7);
+      lights.draw(p);
+    },
+  };
+}
+
+
+exports.meta = meta;
+exports.create = create;
   };
 
 
@@ -7667,6 +9687,14 @@ exports.create = create;
   FX["pickups/collect-burst"] = __req("fx/pickups/collect-burst.js");
   FX["spawn/poof"] = __req("fx/spawn/poof.js");
   FX["nature/acid-splash"] = __req("fx/nature/acid-splash.js");
+  FX["melee/thrust"] = __req("fx/melee/thrust.js");
+  FX["fire/flame-pillar"] = __req("fx/fire/flame-pillar.js");
+  FX["explosions/smoke-bomb"] = __req("fx/explosions/smoke-bomb.js");
+  FX["impacts/blunt-hit"] = __req("fx/impacts/blunt-hit.js");
+  FX["arcane/magic-circle-cast"] = __req("fx/arcane/magic-circle-cast.js");
+  FX["arcane/mana-burst"] = __req("fx/arcane/mana-burst.js");
+  FX["shadow/hex-sigil"] = __req("fx/shadow/hex-sigil.js");
+  FX["holy/smite"] = __req("fx/holy/smite.js");
 
   global.PixelFX = {
     createFrame: core.createFrame,

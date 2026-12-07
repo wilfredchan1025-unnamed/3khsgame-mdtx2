@@ -1105,7 +1105,8 @@
     if (G.phase === 'MAIN' && G.players[G.activePlayer] && G.players[G.activePlayer].isAI) {
       if (G.pendingPrompt && !G.players[G.pendingPrompt.owner].isAI) return;
 
-      const delay = UI._nextAiDelay || 620;
+      const vfxWait = (VFX && typeof VFX.getLockRemainingMs === 'function') ? VFX.getLockRemainingMs() : 0;
+      const delay = Math.max(UI._nextAiDelay || 620, vfxWait > 0 ? vfxWait + 140 : 0);
       UI._nextAiDelay = 620;
       if (UI._aiTurnTracker !== G.turnNumber) {
         UI._aiTurnTracker = G.turnNumber;
@@ -4751,13 +4752,24 @@
     `;
   }
 
+  function isVfxBusy() {
+    return Boolean(VFX && typeof VFX.isInputLocked === 'function' && VFX.isInputLocked());
+  }
+
   function dispatchVfxFromState(G) {
     if (!VFX || !G) return;
     const anims = G.animEvents || [];
     const vfxs = G.vfxEvents || [];
+    const cfg = (global.Sanguo && global.Sanguo.VFX_CONFIG) || null;
+    const queueCfg = (cfg && cfg.QUEUE) || { attackLockMs: 180, heavyLockMs: 230, fireLockMs: 210, tacticLockMs: 185 };
+    const viewIdx = getViewingPlayerIdx();
     const getUnitEl = (o, s) => document.querySelector(`[data-unit-click="${o}:${s}"]`);
     const getSlotEl = (o, s) => document.querySelector(`[data-unit-click="${o}:${s}"], [data-empty-slot="${o}:${s}"]`);
     const getHeroEl = (o) => document.querySelector(`[data-hero-click="${o}"]`);
+
+    const deathKeys = new Set(
+      anims.filter(a => a.kind === 'death').map(a => `${a.owner}:${a.slot}`)
+    );
 
     if (vfxs.some(v => v.text && v.text.includes('觸發國力防線'))) {
       VFX.triggerDefenseLine(getHeroEl(0) || getHeroEl(1));
@@ -4768,16 +4780,34 @@
     });
 
     anims.filter(a => a.kind === 'attack').forEach(a => {
+      const attackerEl = getSlotEl(a.attackerOwner, a.attackerSlot);
       const targetEl = a.targetType === 'HERO'
         ? getHeroEl(a.targetOwner)
         : getSlotEl(a.targetOwner, a.targetSlot);
+      const isLethal = a.targetType === 'UNIT' && deathKeys.has(`${a.targetOwner}:${a.targetSlot}`);
+      const isHeavy = Boolean(a.pierce) || a.targetType === 'HERO' || isLethal;
+      const shakeIntensity = (a.targetType === 'HERO' || isLethal)
+        ? 'crit'
+        : (a.pierce ? 'heavy' : 'normal');
+
       VFX.playSlashSpark(targetEl, {
-        heavy: Boolean(a.pierce) || a.targetType === 'HERO',
+        attackerEl,
+        heavy: isHeavy,
         pierce: Boolean(a.pierce),
         isHero: a.targetType === 'HERO',
+        lethal: isLethal,
         slashDir: a.slashDir
       });
-      VFX.shakeBoard(a.targetType === 'HERO' || a.pierce ? 'heavy' : 'normal');
+      VFX.shakeBoard({
+        intensity: shakeIntensity,
+        fromEl: attackerEl,
+        toEl: targetEl,
+        attackerOwner: a.attackerOwner,
+        viewIdx
+      });
+      if (typeof VFX.lockInput === 'function') {
+        VFX.lockInput(isHeavy ? queueCfg.heavyLockMs : queueCfg.attackLockMs);
+      }
     });
 
     anims.filter(a => a.kind === 'death').forEach(a => {
@@ -4819,7 +4849,32 @@
         VFX.playSilence(targetEl);
       } else if (a.fxType === 'burn' && !hasFireSkill && VFX.playBurn) {
         VFX.playBurn(targetEl);
+        if (typeof VFX.lockInput === 'function') VFX.lockInput(queueCfg.fireLockMs);
       }
+    });
+
+    // 錦囊／計策觸發印記（含非火攻系計策；火攻系由火流／爆燃接手）
+    anims.filter(a => a.kind === 'tactic').forEach(a => {
+      if (!VFX.playTacticSigil) return;
+      const card = a.card || {};
+      const isFireCard = card.id && (/fire|burn|huoji|lianying|torch/i.test(card.id) || ['火計', '連營', '火燒連營', '火攻'].includes(card.name));
+      if (isFireCard && burnTargets.length > 0) return;
+
+      const enemyIdx = 1 - a.owner;
+      let targets = [];
+      if (card.target === 'enemy_general') {
+        targets = [getSlotEl(enemyIdx, a.targetSlot)];
+      } else if (card.target === 'ally_general' || card.target === 'ally_slot') {
+        targets = [getSlotEl(a.owner, a.targetSlot)];
+      } else if (card.target === 'enemy_adjacent_pair') {
+        targets = [getSlotEl(enemyIdx, a.targetSlot), getSlotEl(enemyIdx, a.targetSlot + 1)];
+      } else {
+        targets = [getHeroEl(a.owner) || document.querySelector('.battle-ink-bg')];
+      }
+      targets.filter(Boolean).forEach(el => {
+        VFX.playTacticSigil(el, { card });
+      });
+      if (typeof VFX.lockInput === 'function') VFX.lockInput(queueCfg.tacticLockMs);
     });
 
     const SUPPLY_SKILLS = new Set(['遺計', '王佐', '好施', '明策', '飛矢', '黃天', '巧械']);
@@ -4836,6 +4891,14 @@
       if (a.fxType === 'burn' || ['英姿', '火計', '連營', '度勢'].includes(a.skillName)) {
         const targets = burnTargets.length ? burnTargets : [getHeroEl(enemyIdx)];
         VFX.playFireStream(casterEl, targets, { staggerMs: 80 });
+        VFX.shakeBoard({
+          intensity: targets.length > 1 ? 'heavy' : 'normal',
+          fromEl: casterEl,
+          toEl: targets[0],
+          attackerOwner: a.owner,
+          viewIdx
+        });
+        if (typeof VFX.lockInput === 'function') VFX.lockInput(queueCfg.fireLockMs);
         VFX.showCallout(`${a.unitName}・${a.skillName}！`, { tone: 'fire' });
       } else if (a.skillName === '亂武') {
         const enemyEls = Array.from(document.querySelectorAll(`[data-unit-click^="${enemyIdx}:"]`));
@@ -4875,6 +4938,9 @@
 
   function render() {
     ensureFxStyles();
+    if (document.documentElement) {
+      document.documentElement.dataset.theme = UI.theme === 'light' ? 'light' : 'dark';
+    }
     if (document.body) {
       document.body.classList.toggle('theme-dark', UI.theme !== 'light');
       document.body.classList.toggle('theme-light', UI.theme === 'light');
@@ -5352,7 +5418,7 @@
       );
     },
     'trigger-active-skill': () => {
-      if (!UI.G || UI.selectedAttackerSlot === null) return;
+      if (!UI.G || UI.selectedAttackerSlot === null || isVfxBusy()) return;
       const slotIdx = UI.selectedAttackerSlot;
       UI.selectedAttackerSlot = null;
       UI.promptSelected = new Set();
@@ -5373,7 +5439,7 @@
       });
     },
     'cast-selected-tactic': () => {
-      if (!UI.G || UI.selectedHandUid === null) return;
+      if (!UI.G || UI.selectedHandUid === null || isVfxBusy()) return;
       const uid = UI.selectedHandUid;
       UI.selectedHandUid = null;
       dispatchGameAction('PLAY_TACTIC', { cardUid: uid, targetSlot: null }, G =>
@@ -5381,7 +5447,7 @@
       );
     },
     'end-turn': () => {
-      if (!UI.G) return;
+      if (!UI.G || isVfxBusy()) return;
       const viewIdx = getViewingPlayerIdx();
       if (UI.G.isTutorial && Tutorial) {
         const chk = Tutorial.checkActionAllowed(UI.G, UI, 'END_TURN');
@@ -5802,7 +5868,7 @@
   }
 
   function handleMainPhaseBoardClick(e) {
-    if (!UI.G || UI.G.phase !== 'MAIN') return;
+    if (!UI.G || UI.G.phase !== 'MAIN' || isVfxBusy()) return;
     const G = UI.G;
     const viewIdx = getViewingPlayerIdx();
     if (!isLocalPlayersMainTurn(G, viewIdx)) return;
