@@ -1497,7 +1497,7 @@ body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
 .rarity-badge-TOKEN { background: rgba(120, 113, 108, 0.35); color: #e7e5e4; border-color: rgba(168, 162, 158, 0.45); }
 
 /* ===== 戰場 5 格陣地／路障／箭雨／七星燈徽章 ===== */
-.slot-status-strip { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 3px; min-height: 16px; }
+.slot-status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-bottom: 3px; min-height: 18px; }
 .slot-pill { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 600; line-height: 1.2; border: 1px solid rgba(210, 169, 82, 0.35); background: rgba(28, 25, 23, 0.85); color: #e7dec9; }
 .slot-pill-overload { border-color: rgba(245, 158, 11, 0.9); background: rgba(120, 53, 15, 0.78); color: #fde68a; box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.35); }
 .slot-pill-barricade { border-color: rgba(239, 68, 68, 0.7); background: rgba(127, 29, 29, 0.72); color: #fecaca; }
@@ -1508,11 +1508,11 @@ body[data-unit-frame="shop_ink_dragon"] .unit-card-frame::after {
 .slot-target-lamp { border-color: rgba(56, 189, 248, 0.9) !important; outline: 2px solid rgba(56, 189, 248, 0.55); outline-offset: -2px; cursor: pointer; }
 
 /* ===== 雙軌敵方意圖預告與手機端可展開 Tooltip ===== */
-.intent-banner { position: relative; border: 1px solid rgba(210, 169, 82, 0.42); background: rgba(26, 22, 19, 0.84); border-radius: 8px; padding: 6px 10px; }
-.intent-banner.is-lethal { border-color: rgba(220, 38, 38, 0.75); background: rgba(69, 10, 10, 0.45); }
-.intent-banner.is-warn { border-color: rgba(245, 158, 11, 0.65); background: rgba(69, 26, 3, 0.35); }
-.intent-tooltip-panel { margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: rgba(15, 14, 12, 0.92); border: 1px solid rgba(210, 169, 82, 0.32); font-size: 11px; color: #e7e5e4; line-height: 1.45; }
-.unit-intent-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 600; background: rgba(127, 29, 29, 0.75); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.55); margin-bottom: 2px; max-width: 100%; }
+.intent-banner { position: relative; border: 1px solid rgba(210, 169, 82, 0.42); background: rgba(26, 22, 19, 0.88); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.intent-banner.is-lethal { border-color: rgba(220, 38, 38, 0.75); background: rgba(69, 10, 10, 0.52); }
+.intent-banner.is-warn { border-color: rgba(245, 158, 11, 0.65); background: rgba(69, 26, 3, 0.42); }
+.intent-tooltip-panel { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 35; padding: 8px 10px; border-radius: 6px; background: rgba(15, 14, 12, 0.96); border: 1px solid rgba(210, 169, 82, 0.45); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55); font-size: 11px; color: #e7e5e4; line-height: 1.45; }
+.unit-intent-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 600; background: rgba(127, 29, 29, 0.75); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.55); max-width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

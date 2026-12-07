@@ -477,4 +477,12 @@ assert.ok(profData.cosmetics.unlockedTitles.includes('武侯再世'), '應解鎖
 const sealRun = Campaign.startNewRun({ mode: 'EXPEDITION', faction: 'WU', seed: 4040, starterSealId: 'relic_yushan' });
 assert.ok(sealRun.relics.includes('relic_yushan'), '解鎖後新局北伐應可直接攜帶選定的傳說起始印璽');
 
+// 驗證北伐 1～10 關敵方牌數曲線已縮減（14 -> 20 張，皆 < 24）
+const expectedSizes = [14, 15, 16, 16, 17, 17, 18, 18, 19, 20];
+ExpeditionStages.STAGE_DEFS.forEach((st, idx) => {
+  assert.equal(st.deckSize, expectedSizes[idx], `第 ${st.stageNo} 關 deckSize 應為 ${expectedSizes[idx]}`);
+  const bossDeck = Campaign.buildBossDeck(st, 1000 + st.stageNo);
+  assert.equal(bossDeck.length, expectedSizes[idx], `第 ${st.stageNo} 關 buildBossDeck 實際牌數應為 ${expectedSizes[idx]}`);
+});
+
 console.log('ALL_EXPEDITION_VERIFICATIONS_PASSED');

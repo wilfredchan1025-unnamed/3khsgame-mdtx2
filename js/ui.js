@@ -3499,7 +3499,7 @@
 
     return `
       <div data-unit-click="${ownerIdx}:${slotIdx}"
-        class="ink-card-unit card-type-general ${rMeta.frameClass} relative w-full h-full min-h-[114px] sm:min-h-[120px] unit-card-frame p-2 sm:p-2.5 flex flex-col justify-between select-none ${stateClasses} ${animClasses}">
+        class="ink-card-unit card-type-general ${rMeta.frameClass} relative w-full flex-1 min-h-[114px] sm:min-h-[120px] unit-card-frame p-2 sm:p-2.5 flex flex-col justify-between select-none ${stateClasses} ${animClasses}">
         <div class="flex items-start justify-between gap-1">
           <div class="flex items-center gap-1.5 min-w-0">
             ${renderCardSeal(u)}
@@ -3580,9 +3580,12 @@
     const isDeployingGeneral = Boolean(!isOpponentSide && selectedCard && selectedCard.type === 'GENERAL');
     const isSelectingAllySlot = Boolean(!isOpponentSide && selectedCard && selectedCard.type === 'TACTIC' && selectedCard.target === 'ally_slot');
 
+    const strips = Array.from({ length: BOARD_SIZE }, (_, slotIdx) => renderSlotStatusStrip(G, ownerIdx, slotIdx, isOpponentSide));
+    const rowHasStrip = strips.some(Boolean);
+
     return `
       <div class="board-row-scroll no-scrollbar w-full">
-        <div class="board-grid-5 grid grid-cols-5 gap-2 sm:gap-2.5 w-full">
+        <div class="board-grid-5 grid grid-cols-5 gap-2 sm:gap-2.5 w-full items-stretch">
           ${Array.from({ length: BOARD_SIZE }, (_, slotIdx) => {
             const p = G.players[ownerIdx];
             const u = p.board[slotIdx];
@@ -3598,13 +3601,13 @@
             ` : '';
             const isArrowRain = Array.isArray(p.arrowRainSlots) && p.arrowRainSlots.includes(slotIdx);
             const isBarricaded = p.barricades && p.barricades[slotIdx] > 0;
-            const statusStrip = renderSlotStatusStrip(G, ownerIdx, slotIdx, isOpponentSide);
+            const statusStrip = strips[slotIdx] || (rowHasStrip ? '<div class="slot-status-strip"></div>' : '');
             const alertClass = [isArrowRain ? 'slot-arrow-rain-alert' : '', isSelectingAllySlot ? 'slot-target-lamp' : ''].filter(Boolean).join(' ');
 
             if (u) {
               const guarded = isProtectedByAdjacentGuard(p.board, slotIdx);
               const guardRing = guarded ? `<span class="absolute -top-2 right-1.5 z-10 seal-stamp kw-guard">受護衛</span>` : '';
-              return `<div class="flex flex-col"><div class="relative flex-1 ${alertClass}">${statusStrip}${guardRing}${renderBoardUnit(u, ownerIdx, slotIdx, isOpponentSide)}${vfxHtml}</div></div>`;
+              return `<div class="flex flex-col">${statusStrip}<div class="relative flex-1 flex flex-col ${alertClass}">${guardRing}${renderBoardUnit(u, ownerIdx, slotIdx, isOpponentSide)}${vfxHtml}</div></div>`;
             }
             const canDeployHere = isDeployingGeneral && !isBarricaded;
             return `
@@ -4053,14 +4056,16 @@
                     ${playable ? `<span class="playable-pill" title="目前可出牌"><span class="playable-pill-dot"></span>可出</span>` : ''}
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
-                    ${renderRarityBadge(c)}
                     <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
                     <button type="button" data-inspect-hand="${c.uid}" title="點擊查看完整說明" class="hand-info-btn w-5 h-5 rounded flex items-center justify-center bg-[var(--bg-raised)] border border-[var(--border-hairline)] ui-text-muted hover:border-[var(--accent-border)]">${uiIcon('info', 'w-3 h-3')}</button>
                   </div>
                 </div>
-                <div class="flex items-center gap-1.5 mt-2">
-                  ${renderCardSeal(c)}
-                  <span class="hand-card-name font-serif-tc font-bold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
+                <div class="flex items-center justify-between gap-1.5 mt-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    ${renderCardSeal(c)}
+                    <span class="hand-card-name font-serif-tc font-bold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
+                  </div>
+                  <span class="shrink-0">${renderRarityBadge(c)}</span>
                 </div>
                 ${(c.keywords.length > 0 || handModBadge) ? `<div class="flex flex-wrap gap-1 mt-1.5">${handModBadge}${c.keywords.map(keywordBadgeHtml).join('')}</div>` : ''}
               </div>

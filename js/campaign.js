@@ -406,10 +406,11 @@
     for (const sig of (stage.signatureCards || [])) {
       addId(sig);
     }
+    const targetSize = (stage && typeof stage.deckSize === 'number') ? stage.deckSize : 24;
     const shuffled = shuffleWithRng(pool, rng);
-    for (let pass = 0; pass < 2 && deck.length < 24; pass++) {
+    for (let pass = 0; pass < 2 && deck.length < targetSize; pass++) {
       for (const c of shuffled) {
-        if (deck.length >= 24) break;
+        if (deck.length >= targetSize) break;
         addId(c.id);
       }
     }
