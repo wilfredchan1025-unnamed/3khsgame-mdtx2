@@ -186,7 +186,7 @@
 
     const ai = G.players[aiIdx];
     const opp = G.players[oppIdx];
-    let score = scoreHeroHp(ai.hp) - scoreHeroHp(opp.hp);
+    let score = scoreHeroHp(ai.hp) - scoreHeroHp(opp.hp) + ((ai.heroArmor || 0) - (opp.heroArmor || 0)) * 2.2;
 
     let aiBoardCount = 0;
     let oppBoardCount = 0;
@@ -217,10 +217,11 @@
   function pickCandidateSlotsForGeneral(G, pIdx, card) {
     const board = G.players[pIdx].board;
     const barricades = G.players[pIdx].barricades || [];
+    const flooded = G.players[pIdx].floodedSlots || [];
     const isGuard = (card.keywords || []).includes('GUARD');
     const empty = [];
     for (let s = 0; s < BOARD_SIZE; s++) {
-      if (board[s] === null && !(barricades[s] > 0)) empty.push(s);
+      if (board[s] === null && !(barricades[s] > 0) && !(flooded[s] > 0)) empty.push(s);
     }
     if (empty.length <= 2) return empty;
 
@@ -295,7 +296,8 @@
         const validSlots = pr.context && Array.isArray(pr.context.validSlots) ? pr.context.validSlots : null;
         for (let s = 0; s < BOARD_SIZE; s++) {
           if (validSlots && !validSlots.includes(s)) continue;
-          if (opp.board[s]) actions.push({ kind: 'PROMPT', payload: { slot: s } });
+          const eu = opp.board[s];
+          if (eu && !eu.fortified && !eu.immuneSingleTargetTactic) actions.push({ kind: 'PROMPT', payload: { slot: s } });
         }
         return actions;
       }
@@ -304,7 +306,7 @@
         for (let s = 0; s < BOARD_SIZE; s++) {
           if (pr.context && typeof pr.context.excludeSlot === 'number' && s === pr.context.excludeSlot) continue;
           const au = p.board[s];
-          if (au && (!injuredOnly || au.hp < au.maxHp)) actions.push({ kind: 'PROMPT', payload: { slot: s } });
+          if (au && !au.fortified && (!injuredOnly || au.hp < au.maxHp)) actions.push({ kind: 'PROMPT', payload: { slot: s } });
         }
         return actions;
       }

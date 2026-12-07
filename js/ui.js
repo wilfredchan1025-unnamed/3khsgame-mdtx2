@@ -11,7 +11,7 @@
     CARD_DB, getCardsForMode, buildBasicDeckForFaction, STARTER_DECKS, RECOMMENDED_DECKS,
     buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots,
     saveDeckToSlot, deleteDeckSlot, validateDeck, getDeckForFaction,
-    Sound, Stats, VFX, Profile, Tutorial, Campaign, PostStage, ExpeditionStages, ExpeditionCards, Shop, Api,
+    Sound, Stats, VFX, Profile, Tutorial, Campaign, PostStage, ExpeditionStages, ExpeditionCards, OvertimeRegistry, Shop, Api,
     isUnitSilenced, getUnitAtk, getUnitMaxAttacks, unitHasGuard, unitHasSnipe,
     isProtectedByAdjacentGuard, canUnitAttack, canUseActiveSkill, createGameState, getEffectiveCardCost,
     getTotalFood, performMulligan, getValidAttackTargets, getValidTacticTargets,
@@ -248,6 +248,7 @@
     campaignSetupFaction: 'SHU',
     campaignSetupPackId: null,
     campaignSetupStarterSeal: 'relic_yushan',
+    campaignSetupRoute: null,
     campaignRemovingCard: false,
     campaignCampTab: 'FORTIFY',
     campaignFortifySlot: 0,
@@ -1657,6 +1658,22 @@
 
   function openCardDetailModal(cardOrUnit, ownerLabel = '') {
     if (!cardOrUnit) return;
+    if (cardOrUnit.disguised && typeof cardOrUnit.owner === 'number' && cardOrUnit.owner !== getViewingPlayerIdx()) {
+      cardOrUnit = Object.assign({}, cardOrUnit, {
+        id: 'exp_disguised_ship_preview',
+        name: cardOrUnit.disguised.name,
+        atk: cardOrUnit.disguised.atk,
+        baseAtk: cardOrUnit.disguised.atk,
+        hp: cardOrUnit.disguised.hp,
+        maxHp: cardOrUnit.disguised.hp,
+        armor: cardOrUnit.disguised.armor || 0,
+        icon: cardOrUnit.disguised.icon || '⛵',
+        skillName: '江東戰船',
+        keywords: [],
+        effects: [],
+        text: '江東水師主力戰船，列陣於西陵水面。'
+      });
+    }
     const def = CARD_DB[cardOrUnit.id] || cardOrUnit;
     const f = FACTIONS[def.faction || cardOrUnit.faction] || FACTIONS.NEU;
     const isUnit = typeof cardOrUnit.hp === 'number' && typeof cardOrUnit.maxHp === 'number';
@@ -2586,6 +2603,14 @@
       ? UI.campaignSetupPackId
       : (packs[0] ? packs[0].id : null);
     const hasStarterSeal = Boolean(Profile && typeof Profile.hasLegendaryStarterSeal === 'function' && Profile.hasLegendaryStarterSeal());
+    const unlockedStamps = (Profile && typeof Profile.getUnlockedOvertimeStamps === 'function')
+      ? Profile.getUnlockedOvertimeStamps()
+      : [];
+    const canSelectRoute = Boolean(Profile && typeof Profile.canSelectOvertimeRoute === 'function' && Profile.canSelectOvertimeRoute());
+    const stampDefs = (OvertimeRegistry && Array.isArray(OvertimeRegistry.STAMP_DEFS)) ? OvertimeRegistry.STAMP_DEFS : [];
+    const activeRoutes = (OvertimeRegistry && Array.isArray(OvertimeRegistry.ACTIVE_ROUTE_IDS))
+      ? OvertimeRegistry.ACTIVE_ROUTE_IDS.map(id => OvertimeRegistry.getRoute(id)).filter(Boolean)
+      : [];
     const starterSealChoices = [
       { id: 'relic_yushan', name: '隆中羽扇印', desc: '每回合第 1 張錦囊費用 -1 並抽 1 張牌' },
       { id: 'relic_hubao', name: '虎豹騎兵符', desc: '≤3 費友軍進場 +1 攻，首攻反擊上限 2' },
@@ -2648,6 +2673,40 @@
                 `).join('')}
               </div>
             </div>
+
+            ${UI.campaignSetupMode === 'EXPEDITION' && stampDefs.length > 0 ? `
+              <div class="ui-panel-soft p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <span class="text-xs font-medium ui-text-primary">北伐三印歸一進度（${unlockedStamps.length}/3）</span>
+                  <span class="seal-stamp ${canSelectRoute ? 'seal-pos' : ''}">${canSelectRoute ? '三印全亮・已解鎖指定終章' : '三印全亮解鎖自選終章與傳說起始印璽'}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  ${stampDefs.map(st => {
+                    const isUnlocked = unlockedStamps.includes(st.id);
+                    return `
+                      <div class="stamp-seal-slot ${isUnlocked ? 'is-unlocked' : ''}">
+                        <span class="text-xl">${st.icon}</span>
+                        <div class="min-w-0">
+                          <div class="font-serif-tc text-xs font-bold truncate">${escapeHtml(st.name)}印</div>
+                          <div class="text-[10px] opacity-80 truncate">${isUnlocked ? '陽刻已點亮' : '陰刻未解鎖'}</div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+                ${canSelectRoute ? `
+                  <div class="pt-2 border-t ui-divider space-y-1.5">
+                    <div class="text-xs font-medium ui-text-accent">指定加時終章路線（三印特權）</div>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" data-campaign-route-select="" class="ui-btn ui-btn-sm ${!UI.campaignSetupRoute ? 'ui-btn-active' : ''}">隨機天象</button>
+                      ${activeRoutes.map(rt => `
+                        <button type="button" data-campaign-route-select="${rt.id}" class="ui-btn ui-btn-sm ${UI.campaignSetupRoute === rt.id ? 'ui-btn-active' : ''}">${escapeHtml(rt.title)}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
 
             ${UI.campaignSetupMode === 'EXPEDITION' && hasStarterSeal ? `
               <div>
@@ -2780,8 +2839,8 @@
           ${(run.lastStageNotices || []).map(n => `<div class="ui-panel-soft p-2.5 text-xs ui-text-accent">${escapeHtml(n)}</div>`).join('')}
           <div class="ui-panel p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <div class="font-serif-tc font-semibold text-base ui-text-primary">① 收編降卒（選 1 張強卡＋塞入《軍心動搖》）</div>
-              <span class="seal-stamp seal-danger">含詛咒風險</span>
+              <div class="font-serif-tc font-semibold text-base ui-text-primary">① 收編降卒（${spoils.noCurseOnRecruit ? '姜維速破獎勵：全出蜀漢 SR/SSR 且免詛咒' : '選 1 張強卡＋塞入《軍心動搖》'}）</div>
+              <span class="seal-stamp ${spoils.noCurseOnRecruit ? 'seal-pos' : 'seal-danger'}">${spoils.noCurseOnRecruit ? '無詛咒彩蛋' : '含詛咒風險'}</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               ${(spoils.recruitCards || []).map((item, idx) => {
@@ -3116,6 +3175,9 @@
     }
 
     if (run.phase === 'OVERTIME_CHOICE') {
+      const lockedRoute = (OvertimeRegistry && typeof OvertimeRegistry.getRoute === 'function')
+        ? OvertimeRegistry.getRoute(run.overtimeRouteId)
+        : null;
       return `
         <div class="ui-panel p-5 space-y-4">
           <div class="text-center space-y-1.5">
@@ -3123,6 +3185,15 @@
             <h3 class="font-serif-tc text-2xl font-bold ui-text-primary">第 7 關克復！選擇北伐最終走向</h3>
             <p class="text-xs ui-text-secondary">可選擇立即「凱旋班師」鎖定勝果，或燃點七星燈挑戰《星落不滅・逆天改命》第 8～10 關終章！</p>
           </div>
+          ${lockedRoute ? `
+            <div class="p-4 rounded-lg border-2 border-red-600/80 bg-red-950/30 space-y-1.5">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <span class="font-serif-tc text-base font-bold text-amber-200">🔮 明牌天象預警：${escapeHtml(lockedRoute.title)}</span>
+                <span class="seal-stamp seal-danger">可解鎖印章：【${escapeHtml(lockedRoute.stampName)}】</span>
+              </div>
+              <div class="text-xs text-red-100/90 leading-relaxed">卦象【${escapeHtml(lockedRoute.omenTitle)}】：${escapeHtml(lockedRoute.omenWarning)}</div>
+            </div>
+          ` : ''}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <button type="button" data-exp-overtime="false" class="ui-pick-card p-4 text-left space-y-2">
               <div class="flex items-center justify-between"><span class="font-serif-tc font-bold text-base ui-text-primary">凱旋班師</span><span class="seal-stamp seal-pos">鎖定勝果</span></div>
@@ -3130,7 +3201,7 @@
             </button>
             <button type="button" data-exp-overtime="true" class="ui-pick-card p-4 text-left space-y-2 border-[var(--accent-border)]">
               <div class="flex items-center justify-between"><span class="font-serif-tc font-bold text-base ui-text-accent">燃燈續命・直搗洛陽</span><span class="seal-stamp seal-danger">8～10 關加時</span></div>
-              <p class="text-xs ui-text-secondary">僅回復 30% 最大血量並獲 0 費《薪火相傳》保底；勝則獲雙倍積分、「武侯再世」稱號與傳說起始印璽；敗北亦保留第 7 關通關紀錄！</p>
+              <p class="text-xs ui-text-secondary">僅回復 30% 最大血量並獲 0 費《薪火相傳》與《絕境死士》保底；勝則獲雙倍積分、對應終章印章與「武侯再世」稱號；敗北亦保留第 7 關通關紀錄！</p>
             </button>
           </div>
         </div>
@@ -3362,8 +3433,11 @@
     const run = UI.campaignRun;
     if (!run) return renderCampaignSetupScreen();
 
-    const route = Campaign.getStageRoute(run.mode);
+    const route = Campaign.getStageRoute(run.mode, run);
     const nextBoss = Campaign.getNextBossPreview(run);
+    const omenRoute = (run.mode === 'EXPEDITION' && run.overtimeOmenRevealed && OvertimeRegistry && typeof OvertimeRegistry.getRoute === 'function')
+      ? OvertimeRegistry.getRoute(run.overtimeRouteId)
+      : null;
     const relicHtml = run.relics.length
       ? run.relics.map(rid => {
           const r = Campaign.RELICS.find(x => x.id === rid);
@@ -3395,7 +3469,8 @@
                 <span>軍令重整 ${run.retryCharges} 次</span>
               </div>
             </div>
-            <div class="flex gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              ${omenRoute ? `<span class="seal-stamp seal-danger" title="${escapeHtml(omenRoute.omenWarning)}">🔮 天象卦象：${escapeHtml(omenRoute.omenTitle)}（${escapeHtml(omenRoute.title)}）</span>` : ''}
               <button type="button" data-action="campaign-abandon" class="ui-btn ui-btn-sm ui-btn-danger">撤軍重置</button>
               <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm">暫存回大廳</button>
             </div>
@@ -3421,7 +3496,19 @@
     const viewIdx = getViewingPlayerIdx();
     const isMyTurn = isLocalPlayersMainTurn(G, viewIdx);
     const f = FACTIONS[u.faction] || FACTIONS.NEU;
-    const atkVal = getUnitAtk(u, G);
+    const displayUnit = (isOpponentSide && u.disguised)
+      ? Object.assign({}, u, {
+          name: u.disguised.name,
+          atk: u.disguised.atk,
+          hp: u.disguised.hp,
+          maxHp: u.disguised.hp,
+          armor: u.disguised.armor || 0,
+          icon: u.disguised.icon || u.icon,
+          keywords: [],
+          effects: []
+        })
+      : u;
+    const atkVal = (isOpponentSide && u.disguised) ? u.disguised.atk : getUnitAtk(u, G);
     const maxAtks = getUnitMaxAttacks(u);
     const ready = !isOpponentSide && isMyTurn && canUnitAttack(u, G);
     const isSelectedAttacker = !isOpponentSide && UI.selectedAttackerSlot === slotIdx;
@@ -3503,34 +3590,38 @@
         class="ink-card-unit card-type-general ${rMeta.frameClass} relative w-full flex-1 min-h-[114px] sm:min-h-[120px] unit-card-frame p-2 sm:p-2.5 flex flex-col justify-between select-none ${stateClasses} ${animClasses}">
         <div class="flex items-start justify-between gap-1">
           <div class="flex items-center gap-1.5 min-w-0">
-            ${renderCardSeal(u)}
-            <span class="unit-name-text font-serif-tc font-bold text-xs sm:text-sm ui-text-primary truncate">${escapeHtml(u.name)}</span>
+            ${renderCardSeal(displayUnit)}
+            <span class="unit-name-text font-serif-tc font-bold text-xs sm:text-sm ui-text-primary truncate">${escapeHtml(displayUnit.name)}</span>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            ${renderRarityBadge(u)}
+            ${renderRarityBadge(displayUnit)}
             <button type="button" data-inspect-unit="${ownerIdx}:${slotIdx}" title="查看完整說明" class="unit-info-btn w-5 h-5 rounded flex items-center justify-center bg-[var(--bg-raised)] hover:border-[var(--accent-border)] border border-[var(--border-hairline)] ui-text-muted">${uiIcon('info', 'w-3 h-3')}</button>
             <span class="unit-faction-pill seal-stamp ${f.badgeBg}">${f.name}</span>
           </div>
         </div>
 
         <div class="flex flex-wrap gap-1 my-1">
-          ${u.isPrep ? `<span class="kw-badge">整備中</span>` : ''}
-          ${!u.isPrep && u.attacksUsed < maxAtks && !isOpponentSide ? `<span class="kw-badge kw-rush">可攻${maxAtks > 1 ? ` ${maxAtks - u.attacksUsed}/${maxAtks}` : ''}</span>` : ''}
-          ${!u.isPrep && u.attacksUsed >= maxAtks ? `<span class="kw-badge">已行動</span>` : ''}
+          ${u.fortified ? `<span class="kw-badge kw-guard">🏯固守免戰</span>` : ''}
+          ${u.flankProtected && (G.players[ownerIdx].board[1] || G.players[ownerIdx].board[3]) ? `<span class="kw-badge kw-guard">👑側翼護衛</span>` : ''}
+          ${u.isPrep && !u.fortified && !u.cannotAttack ? `<span class="kw-badge">整備中</span>` : ''}
+          ${!u.isPrep && !u.fortified && !u.cannotAttack && u.attacksUsed < maxAtks && !isOpponentSide ? `<span class="kw-badge kw-rush">可攻${maxAtks > 1 ? ` ${maxAtks - u.attacksUsed}/${maxAtks}` : ''}</span>` : ''}
+          ${!u.isPrep && !u.fortified && u.attacksUsed >= maxAtks ? `<span class="kw-badge">已行動</span>` : ''}
           ${silencedNow ? `<span class="kw-badge kw-offense">已沉默</span>` : ''}
           ${u.frozenNextTurn ? `<span class="kw-badge kw-guard">緩兵</span>` : ''}
           ${canActive ? `<span class="kw-badge kw-accent">主動</span>` : ''}
           ${u.id === 'wei_simayi' && !silencedNow && !(u.activeUsesTotal > 0) ? `<span class="kw-badge kw-accent num">權謀 ${u.quanmou || 0}/3</span>` : ''}
           ${unitModsHtml}
-          ${u.keywords.map(keywordBadgeHtml).join('')}
+          ${displayUnit.keywords.map(keywordBadgeHtml).join('')}
           ${effectsHtml}
         </div>
 
         <div class="unit-stats-row unit-stat-bar">
           <span class="stat-pill stat-pill-atk">${uiIcon('swords', 'w-3 h-3')}${atkVal}</span>
           <div class="flex items-center gap-1">
-            ${u.armor > 0 ? `<span class="stat-pill stat-pill-armor">${uiIcon('shield', 'w-3 h-3')}${u.armor}</span>` : ''}
-            <span class="stat-pill stat-pill-hp ${u.hp < u.maxHp ? 'is-damaged' : ''}">${uiIcon('heart', 'w-3 h-3')}${u.hp}/${u.maxHp}</span>
+            ${displayUnit.armor > 0 ? `<span class="stat-pill stat-pill-armor">${uiIcon('shield', 'w-3 h-3')}${displayUnit.armor}</span>` : ''}
+            ${u.fortified
+              ? `<span class="stat-pill stat-pill-armor">🏯固守</span>`
+              : `<span class="stat-pill stat-pill-hp ${displayUnit.hp < displayUnit.maxHp ? 'is-damaged' : ''}">${uiIcon('heart', 'w-3 h-3')}${displayUnit.hp}/${displayUnit.maxHp}</span>`}
           </div>
         </div>
 
@@ -3548,19 +3639,45 @@
     const slotDefs = PostStage ? PostStage.SLOT_BUFF_DEFS : {};
     if (sb && slotDefs[sb.type]) {
       const def = slotDefs[sb.type];
-      pills.push(`<span class="slot-pill ${sb.overloaded ? 'slot-pill-overload' : ''}" title="${escapeHtml(sb.overloaded ? def.overloadDesc : def.desc)}">${def.icon}${escapeHtml(def.name)}${sb.overloaded ? '×2' : ''}</span>`);
+      const dText = sb.overloaded ? def.overloadDesc : def.desc;
+      pills.push(`<span class="slot-pill ${sb.overloaded ? 'slot-pill-overload' : ''}" data-slot-info="${escapeHtml(`${def.name}：${dText}`)}" title="${escapeHtml(dText)}">${def.icon}${escapeHtml(def.name)}${sb.overloaded ? '×2' : ''}</span>`);
+    }
+    if (p.slotDisabledTurns && p.slotDisabledTurns[slotIdx] > 0) {
+      const info = `毀營焚寨：此格陣地暫時失效（剩餘 ${p.slotDisabledTurns[slotIdx]} 回合）`;
+      pills.push(`<span class="slot-pill slot-pill-disabled" data-slot-info="${escapeHtml(info)}" title="${escapeHtml(info)}">💥毀營${p.slotDisabledTurns[slotIdx]}t</span>`);
+    }
+    if (p.floodedSlots && p.floodedSlots[slotIdx] > 0) {
+      const info = `水淹七軍：此格被洪水淹沒，無法部署新武將（剩餘 ${p.floodedSlots[slotIdx]} 回合）`;
+      pills.push(`<span class="slot-pill slot-pill-flood" data-slot-info="${escapeHtml(info)}" title="${escapeHtml(info)}">🌊淹沒${p.floodedSlots[slotIdx]}t</span>`);
+    }
+    if (p.flameSlots && p.flameSlots[slotIdx]) {
+      const info = '赤壁烈焰：玩家回合結束時，停留此格的友軍受 2 點穿甲傷害';
+      pills.push(`<span class="slot-pill slot-pill-flame" data-slot-info="${escapeHtml(info)}" title="${escapeHtml(info)}">🔥烈焰-2</span>`);
+    }
+    if (p.chokeSlots && p.chokeSlots[slotIdx]) {
+      const info = '長江天險：部署武將至此格時糧草消耗 +1';
+      pills.push(`<span class="slot-pill slot-pill-choke" data-slot-info="${escapeHtml(info)}" title="${escapeHtml(info)}">⛓️天險+1費</span>`);
+    }
+    if (p.enemyCommandTentSlot === slotIdx) {
+      const info = '敵軍帥帳：敵方回合結束時為該格守軍回復 2 血';
+      pills.push(`<span class="slot-pill slot-pill-tent" data-slot-info="${escapeHtml(info)}" title="${escapeHtml(info)}">⛺帥帳+2血</span>`);
     }
     if (p.barricades && p.barricades[slotIdx] > 0) {
-      pills.push(`<span class="slot-pill slot-pill-barricade" title="下回合無法在此格部署武將">🚧路障</span>`);
+      const info = `路障封鎖：無法在此格部署武將（剩餘 ${p.barricades[slotIdx]} 回合）`;
+      pills.push(`<span class="slot-pill slot-pill-barricade" data-slot-info="${escapeHtml(info)}" title="${escapeHtml(info)}">🚧路障</span>`);
     }
     if (Array.isArray(p.arrowRainSlots) && p.arrowRainSlots.includes(slotIdx)) {
-      pills.push(`<span class="slot-pill slot-pill-arrow" title="回合結束停留此格受 2 點穿甲傷">🎯箭雨-2</span>`);
+      const amb = G.campaign && G.campaign.routeType === 'AMBUSH';
+      const info = `箭雨預警：回合結束停留此格受 1 點穿甲傷${amb ? '（奇襲險道：此格部署 +1 費）' : ''}`;
+      pills.push(`<span class="slot-pill slot-pill-arrow" data-slot-info="${escapeHtml(info)}" title="${escapeHtml(info)}">🎯箭雨-1</span>`);
     }
     if (p.sevenStarSlots && p.sevenStarSlots[slotIdx]) {
-      pills.push(`<span class="slot-pill slot-pill-lamp" title="下一次於此格陣亡時滿血復活並 +2/+2">🕯️續命燈</span>`);
+      const info = '七星續命燈：下一次於此格陣亡時滿血復活並 +2/+2';
+      pills.push(`<span class="slot-pill slot-pill-lamp" data-slot-info="${escapeHtml(info)}" title="${escapeHtml(info)}">🕯️續命燈</span>`);
     }
     if (p.zhonghuiSealedSlot === slotIdx) {
-      pills.push(`<span class="slot-pill slot-pill-sealed" title="鍾會在場時封印此格首詞綴與陣地效果">🔒鍾會封印</span>`);
+      const info = '鍾會封印：鍾會在場時封印此格首詞綴與陣地效果';
+      pills.push(`<span class="slot-pill slot-pill-sealed" data-slot-info="${escapeHtml(info)}" title="${escapeHtml(info)}">🔒鍾會封印</span>`);
     }
     if (isOpponentSide && G.enemyIntent && Array.isArray(G.enemyIntent.unitIntents)) {
       const uiIntent = G.enemyIntent.unitIntents[slotIdx];
@@ -3602,22 +3719,34 @@
             ` : '';
             const isArrowRain = Array.isArray(p.arrowRainSlots) && p.arrowRainSlots.includes(slotIdx);
             const isBarricaded = p.barricades && p.barricades[slotIdx] > 0;
+            const isFlooded = p.floodedSlots && p.floodedSlots[slotIdx] > 0;
+            const isFlame = p.flameSlots && p.flameSlots[slotIdx];
+            const isChoke = p.chokeSlots && p.chokeSlots[slotIdx];
+            const isDisabledSlot = p.slotDisabledTurns && p.slotDisabledTurns[slotIdx] > 0;
+            const isOverloadedSlot = p.slotBuffs && p.slotBuffs[slotIdx] && p.slotBuffs[slotIdx].overloaded;
             const statusStrip = strips[slotIdx] || (rowHasStrip ? '<div class="slot-status-strip"></div>' : '');
-            const alertClass = [isArrowRain ? 'slot-arrow-rain-alert' : '', isSelectingAllySlot ? 'slot-target-lamp' : ''].filter(Boolean).join(' ');
+            const alertClass = [
+              isArrowRain ? 'slot-arrow-rain-alert' : '',
+              isFlame ? 'slot-flame-alert' : '',
+              isChoke ? 'slot-choke-alert' : '',
+              isDisabledSlot ? 'slot-disabled-alert' : '',
+              isOverloadedSlot ? 'slot-buff-overloaded' : '',
+              isSelectingAllySlot ? 'slot-target-lamp' : ''
+            ].filter(Boolean).join(' ');
 
             if (u) {
               const guarded = isProtectedByAdjacentGuard(p.board, slotIdx);
               const guardRing = guarded ? `<span class="absolute -top-2 right-1.5 z-10 seal-stamp kw-guard">受護衛</span>` : '';
               return `<div class="flex flex-col">${statusStrip}<div class="relative flex-1 flex flex-col ${alertClass}">${guardRing}${renderBoardUnit(u, ownerIdx, slotIdx, isOpponentSide)}${vfxHtml}</div></div>`;
             }
-            const canDeployHere = isDeployingGeneral && !isBarricaded;
+            const canDeployHere = isDeployingGeneral && !isBarricaded && !isFlooded;
             return `
               <div class="flex flex-col">
                 ${statusStrip}
                 <div data-empty-slot="${ownerIdx}:${slotIdx}"
-                  class="empty-slot-mobile empty-slot-cell relative flex-1 ${canDeployHere ? 'slot-deployable' : ''} ${isBarricaded ? 'slot-barricade-blocked' : ''} ${alertClass}">
+                  class="empty-slot-mobile empty-slot-cell relative flex-1 ${canDeployHere ? 'slot-deployable' : ''} ${isBarricaded ? 'slot-barricade-blocked' : ''} ${isFlooded ? 'slot-flooded' : ''} ${alertClass}">
                   <span class="slot-label-text text-[11px] font-medium">${SLOT_NAMES[slotIdx]}</span>
-                  ${isBarricaded ? `<span class="mt-1 seal-stamp seal-danger">🚧封鎖中</span>` : (canDeployHere ? `<span class="mt-2 seal-stamp seal-accent">點擊上陣</span>` : (isSelectingAllySlot ? `<span class="mt-2 seal-stamp seal-pos">🕯️標記此格</span>` : ''))}
+                  ${isBarricaded ? `<span class="mt-1 seal-stamp seal-danger">🚧封鎖中</span>` : (isFlooded ? `<span class="mt-1 seal-stamp seal-accent">🌊淹沒中</span>` : (canDeployHere ? `<span class="mt-2 seal-stamp seal-accent">點擊上陣</span>` : (isSelectingAllySlot ? `<span class="mt-2 seal-stamp seal-pos">🕯️標記此格</span>` : '')))}
                   ${deathGhostHtml}
                   ${vfxHtml}
                 </div>
@@ -3962,6 +4091,7 @@
                 <div class="h-full transition-[width] duration-300 ${hpBarCls}" style="width:${hpPct}%"></div>
               </div>
               <span class="mobile-hp-text text-xs font-semibold num ${p.hp <= 10 ? 'ui-text-neg' : 'ui-text-pos'}">國力 ${p.hp}/${p.maxHp}</span>
+              ${(p.heroArmor || 0) > 0 ? `<span class="seal-stamp seal-accent num">🛡️護甲 ${p.heroArmor}</span>` : ''}
               ${p.defenseLinePending
                 ? `<span class="seal-stamp seal-accent">下回防線 +1牌/+1糧</span>`
                 : p.defenseLineTriggered
@@ -4688,6 +4818,15 @@
         <div class="flex-1 flex flex-col lg:flex-row gap-3 p-2.5 sm:p-3">
           <div class="flex-1 flex flex-col gap-2.5 min-w-0 battle-ink-bg war-corners p-2.5 sm:p-3">
             ${(G.isTutorial && Tutorial) ? Tutorial.renderCoachBanner(Tutorial.getCurrentStep(G, UI)) : ''}
+            ${G.activeDecreeBanner ? `
+              <div class="decree-top-banner flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-sm">${G.activeDecreeBanner.icon || '📜'}</span>
+                  <span class="font-serif-tc text-xs sm:text-sm font-bold text-amber-200">${escapeHtml(G.activeDecreeBanner.title)}</span>
+                  <span class="text-xs text-red-100/90">${escapeHtml(G.activeDecreeBanner.desc)}</span>
+                </div>
+              </div>
+            ` : ''}
             ${renderPlayerBar(oppIdx, true)}
             ${renderEnemyIntentBanner(G)}
             ${renderBoardRow(oppIdx, true)}
@@ -4944,6 +5083,11 @@
     if (document.body) {
       document.body.classList.toggle('theme-dark', UI.theme !== 'light');
       document.body.classList.toggle('theme-light', UI.theme === 'light');
+      const isOvertimeNight = Boolean(
+        (UI.screen === 'CAMPAIGN' && UI.campaignRun && UI.campaignRun.overtimeThemeActive) ||
+        (UI.screen === 'GAME' && UI.G && UI.G.campaign && UI.G.campaign.isOvertime)
+      );
+      document.body.classList.toggle('theme-overtime-night', isOvertimeNight);
     }
     const app = document.getElementById('app');
     if (!app) return;
@@ -5263,7 +5407,8 @@
         mode: UI.campaignSetupMode,
         faction: UI.campaignSetupFaction,
         packId,
-        starterSealId: UI.campaignSetupStarterSeal
+        starterSealId: UI.campaignSetupStarterSeal,
+        overtimeRouteId: UI.campaignSetupRoute
       });
       if (Api && typeof Api.isAuthenticated === 'function' && Api.isAuthenticated()) {
         const runRef = UI.campaignRun;
@@ -5503,6 +5648,11 @@
     ['data-campaign-faction', (_el, val) => { UI.campaignSetupFaction = val; UI.campaignSetupPackId = null; render(); }],
     ['data-campaign-pack', (_el, val) => { UI.campaignSetupPackId = val; render(); }],
     ['data-campaign-starter-seal', (_el, val) => { UI.campaignSetupStarterSeal = val; render(); }],
+    ['data-campaign-route-select', (_el, val) => { UI.campaignSetupRoute = val || null; render(); }],
+    ['data-slot-info', (_el, val, e) => {
+      if (e) e.stopPropagation();
+      if (val) showToast(val, 'gold');
+    }],
     ['data-exp-recruit', (_el, val) => {
       if (!PostStage || !UI.campaignRun) return;
       const r = PostStage.chooseSpoils(UI.campaignRun, 'RECRUIT', Number(val));
@@ -5889,6 +6039,11 @@
           if (G.players[viewIdx].barricades && G.players[viewIdx].barricades[slot] > 0) {
             Sound.playError();
             showToast('此格已被【糧道被截／路障】封鎖，本回合無法部署武將', 'error');
+            return;
+          }
+          if (G.players[viewIdx].floodedSlots && G.players[viewIdx].floodedSlots[slot] > 0) {
+            Sound.playError();
+            showToast('此格已被【水淹七軍】淹沒，無法部署武將', 'error');
             return;
           }
           const cardUid = card.uid;

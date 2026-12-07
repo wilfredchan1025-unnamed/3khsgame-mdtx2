@@ -483,20 +483,27 @@
   // ==========================================
   // 7. 雙岔行軍節點與行腳商貨架
   // ==========================================
-  function getStageRoute(mode) {
+  function getStageRoute(mode, run = null) {
     if (mode === 'CRUSADE') {
       // 討伐模式 5 層：取第 1, 3, 5, 6, 7 層名將
       return [0, 2, 4, 5, 6].map(i => BOSS_STAGES[i]);
     }
-    // 新版北伐模式 7 關主線 + 8～10 關可選加時終章
+    // 新版北伐模式：第 1～7 關主線 + 由種子鎖定之第 8～10 關終章路線
+    const mainStages = (global.Sanguo && global.Sanguo.ExpeditionStages && Array.isArray(global.Sanguo.ExpeditionStages.STAGE_DEFS))
+      ? global.Sanguo.ExpeditionStages.STAGE_DEFS.slice(0, 7)
+      : BOSS_STAGES.slice();
+    if (global.Sanguo && global.Sanguo.OvertimeRegistry && typeof global.Sanguo.OvertimeRegistry.getOvertimeStages === 'function') {
+      const routeId = (run && run.overtimeRouteId) ? run.overtimeRouteId : 'luoyang_234';
+      return mainStages.concat(global.Sanguo.OvertimeRegistry.getOvertimeStages(routeId));
+    }
     if (global.Sanguo && global.Sanguo.ExpeditionStages && Array.isArray(global.Sanguo.ExpeditionStages.STAGE_DEFS)) {
       return global.Sanguo.ExpeditionStages.STAGE_DEFS.slice();
     }
-    return BOSS_STAGES.slice();
+    return mainStages;
   }
 
   function getCurrentStage(run) {
-    const route = getStageRoute(run.mode);
+    const route = getStageRoute(run.mode, run);
     return route[run.stageIdx] || null;
   }
 
@@ -661,6 +668,10 @@
       packId: raw.packId || null,
       starterSealId: raw.starterSealId || null,
       stageIdx: Math.max(0, Number(raw.stageIdx) || 0),
+      overtimeRouteId: raw.overtimeRouteId || 'luoyang_234',
+      overtimeOmenRevealed: Boolean(raw.overtimeOmenRevealed),
+      overtimeThemeActive: Boolean(raw.overtimeThemeActive),
+      jiangweiFastClear: Boolean(raw.jiangweiFastClear),
       isOvertime: Boolean(raw.isOvertime),
       clearedMain7: Boolean(raw.clearedMain7),
       overtimeDefeatProtection: Boolean(raw.overtimeDefeatProtection),
@@ -771,19 +782,30 @@
     }
   }
 
-  function startNewRun({ mode = 'EXPEDITION', faction = 'SHU', packId = null, seed = null, starterSealId = null }) {
-    const runSeed = (seed >>> 0) || (Date.now() & 0xFFFFFFFF);
+  function startNewRun({ mode = 'EXPEDITION', faction = 'SHU', packId = null, seed = null, starterSealId = null, overtimeRouteId = null }) {
+    const deterministic = (seed !== null && seed !== undefined);
+    const runSeed = deterministic ? (seed >>> 0) : ((Date.now() & 0xFFFFFFFF) >>> 0);
     const deck = buildOpeningDeck(faction, packId, runSeed);
     const initialRelics = [];
     const allowedStarterSeals = new Set(['relic_yushan', 'relic_hubao', 'relic_imperial_seal']);
-    const unlockedSeal = Boolean(
-      global.Sanguo && global.Sanguo.Profile &&
-      typeof global.Sanguo.Profile.hasLegendaryStarterSeal === 'function' &&
-      global.Sanguo.Profile.hasLegendaryStarterSeal()
-    );
+    const prof = global.Sanguo && global.Sanguo.Profile;
+    const unlockedSeal = Boolean(prof && typeof prof.hasLegendaryStarterSeal === 'function' && prof.hasLegendaryStarterSeal());
     if (mode === 'EXPEDITION' && starterSealId && allowedStarterSeals.has(starterSealId) && unlockedSeal) {
       initialRelics.push(starterSealId);
     }
+
+    const canPickRoute = Boolean(prof && typeof prof.canSelectOvertimeRoute === 'function' && prof.canSelectOvertimeRoute());
+    const unlockedStamps = (prof && typeof prof.getUnlockedOvertimeStamps === 'function')
+      ? prof.getUnlockedOvertimeStamps()
+      : [];
+    const lockedRouteId = (mode === 'EXPEDITION' && global.Sanguo && global.Sanguo.OvertimeRegistry)
+      ? global.Sanguo.OvertimeRegistry.pickRouteForRun({
+          runSeed,
+          deterministic,
+          unlockedStamps,
+          forcedRouteId: canPickRoute ? overtimeRouteId : null
+        })
+      : 'luoyang_234';
 
     const run = sanitizeRunState({
       runId: `run_${runSeed}`,
@@ -793,6 +815,10 @@
       faction,
       packId,
       starterSealId: initialRelics[0] || null,
+      overtimeRouteId: lockedRouteId,
+      overtimeOmenRevealed: false,
+      overtimeThemeActive: false,
+      jiangweiFastClear: false,
       stageIdx: 0,
       hp: INITIAL_HP,
       maxHp: INITIAL_HP,
@@ -823,9 +849,18 @@
 
     const bossHp = stage.hp + (run.eliteBoostNext ? 4 : 0) + (run.routeType === 'AMBUSH' ? 3 : 0);
     const p0DeckIds = run.deck.map(entry => entry.cardId);
-    const p1DeckIds = buildBossDeck(stage, nextSeed(run));
-    const cache = buildCampaignCache(run, stage);
     const battleSeed = nextSeed(run);
+    const cache = buildCampaignCache(run, stage);
+    let p1DeckIds = buildBossDeck(stage, nextSeed(run));
+    let p1DeckInstances = null;
+    let enemySlotBuffs = null;
+
+    if (stage.id === 'exp_zhuge_mirror' && global.Sanguo && global.Sanguo.OvertimeRegistry && typeof global.Sanguo.OvertimeRegistry.buildMirrorBattleConfig === 'function') {
+      const mirrorCfg = global.Sanguo.OvertimeRegistry.buildMirrorBattleConfig(run, battleSeed);
+      p1DeckInstances = mirrorCfg.p1DeckInstances;
+      p1DeckIds = p1DeckInstances.map(e => e.cardId);
+      enemySlotBuffs = mirrorCfg.enemySlotBuffs;
+    }
 
     return {
       mode: 'AI',
@@ -839,6 +874,7 @@
         runId: run.runId,
         battleSeed,
         mode: run.mode,
+        overtimeRouteId: run.overtimeRouteId || null,
         stageIdx: run.stageIdx,
         stageNo: stage.stageNo,
         bossId: stage.id,
@@ -856,6 +892,8 @@
         bossHp,
         relics: run.relics.slice(),
         slotBuffs: (run.slotBuffs || [null, null, null, null, null]).map(sb => (sb ? Object.assign({}, sb) : null)),
+        enemySlotBuffs,
+        p1DeckInstances,
         deckInstances: run.deck.map(e => Object.assign({}, e, { mods: Array.isArray(e.mods) ? e.mods.slice() : [] })),
         deckMods: run.deck.map(e => (Array.isArray(e.mods) ? e.mods[0] : e.mod) || null),
         campaignCache: cache
@@ -874,10 +912,15 @@
     const leftoverBonus = Math.min(30, Math.floor((run.gold || 0) * 0.1));
     const multiplier = isOvertimeWin10 ? 2 : 1;
     const totalCoins = (stageCoins + clearBonus + leftoverBonus) * multiplier;
+    const routeDef = (run.overtimeRouteId && global.Sanguo && global.Sanguo.OvertimeRegistry)
+      ? global.Sanguo.OvertimeRegistry.getRoute(run.overtimeRouteId)
+      : null;
     return {
       victory: Boolean(victory),
       overtimeVictory: isOvertimeWin10,
       overtimeDefeatProtection: Boolean(opts.overtimeDefeatProtection),
+      overtimeRouteId: run.overtimeRouteId || null,
+      overtimeStampId: (isOvertimeWin10 && routeDef) ? routeDef.stampId : null,
       clearedMain7: Boolean(run.clearedMain7 || cleared >= 7),
       reason: reason || (victory ? '北伐凱旋！' : '出師未捷，結算戰功。'),
       clearedStages: cleared,
@@ -891,7 +934,7 @@
 
   function resolveBattleResult(run, playerWon, battleState) {
     run.inBattle = false;
-    const route = getStageRoute(run.mode);
+    const route = getStageRoute(run.mode, run);
     const stage = route[run.stageIdx];
 
     if (!playerWon) {
@@ -956,6 +999,17 @@
     run.gold = Math.min(9999, run.gold + earnedGold);
     run.clearedStages += 1;
     run.eliteBoostNext = false;
+
+    // 第 3 關張郃通關：開啟「天象卦象」中盤預告徽章
+    if (run.mode === 'EXPEDITION' && stage && stage.stageNo === 3 && !run.overtimeOmenRevealed) {
+      run.overtimeOmenRevealed = true;
+      const omenRoute = (global.Sanguo && global.Sanguo.OvertimeRegistry)
+        ? global.Sanguo.OvertimeRegistry.getRoute(run.overtimeRouteId)
+        : null;
+      if (omenRoute) {
+        run.lastNotice = `🔮 天象卦象浮現【${omenRoute.omenTitle}】：若進入加時終章，將面對《${omenRoute.title}》！`;
+      }
+    }
 
     // 判斷是否為最後一關（CRUSADE 第 5 關 或 EXPEDITION 第 10 關）
     if (run.stageIdx + 1 >= route.length) {

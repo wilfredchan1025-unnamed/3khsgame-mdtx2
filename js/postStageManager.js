@@ -270,9 +270,13 @@
     return mods[Math.floor(rng() * mods.length)];
   }
 
-  function generateRecruitOptions(run, stageNo, count = 3, minRarity = 'R', includeTreasures = false) {
+  function generateRecruitOptions(run, stageNo, count = 3, minRarity = 'R', includeTreasures = false, opts = {}) {
     const rng = getRng(run);
-    const pool = shuffleRng(getExpeditionPool(run.faction, { noTreasure: !includeTreasures }), rng);
+    const factionFilter = opts.exactFaction ? null : run.faction;
+    const pool = shuffleRng(
+      getExpeditionPool(factionFilter, { noTreasure: !includeTreasures, exactFaction: opts.exactFaction || null }),
+      rng
+    );
     const chosen = [];
     const usedIds = new Set();
     let guard = 0;
@@ -438,20 +442,14 @@
     }
     run.routeType = 'STEADY';
 
-    // 第 2 關姜維 5 大回合內擊敗彩蛋：必出無詛咒蜀漢 SR/SSR 卡
+    // 第 2 關姜維 5 大回合內擊敗彩蛋：戰後「收編降卒」必出蜀漢 SR/SSR 卡且不塞詛咒牌
+    let jiangweiFastClear = false;
     if (stage && stage.id === 'exp_jiangwei') {
       const rounds = Math.ceil(((battleState && battleState.turnNumber) || 99) / 2);
       if (rounds <= 5) {
-        const rng = getRng(run);
-        const shuPool = shuffleRng(
-          getExpeditionPool(null, { noTreasure: true, exactFaction: 'SHU' }).filter(c => c.rarity === 'SR' || c.rarity === 'SSR'),
-          rng
-        );
-        if (shuPool.length > 0) {
-          const bonus = shuPool[0];
-          run.deck.push(expCards.createDeckCardInstance(bonus.id, {}, `jw_${run.rngStep}`));
-          run.lastStageNotices.push(`🎯 5 回合內速破姜維！額外獲得蜀漢高稀有卡《${bonus.name}》（無詛咒）！`);
-        }
+        jiangweiFastClear = true;
+        run.jiangweiFastClear = true;
+        run.lastStageNotices.push('🎯 5 回合內速破姜維！戰後「收編降卒」全出蜀漢 SR/SSR 卡且免塞詛咒！');
       }
     }
 
@@ -476,12 +474,15 @@
 
     // 第 1～6 關：生成戰果三選一
     run.stageIdx += 1;
-    const recruitCards = generateRecruitOptions(run, stageNo, 3, 'R', stageNo >= 3);
+    const recruitCards = jiangweiFastClear
+      ? generateRecruitOptions(run, stageNo, 3, 'SR', false, { exactFaction: 'SHU' })
+      : generateRecruitOptions(run, stageNo, 3, 'R', stageNo >= 3);
     run.pendingSpoils = {
       stageNo,
       baseGold: stage ? stage.rewardGold : 60,
       earnedGold,
-      recruitCards
+      recruitCards,
+      noCurseOnRecruit: jiangweiFastClear
     };
     run.campVisited = { refinedCount: 0, imprinted: false, purified: false, fortified: false };
     run.phase = run.lastDecreeResult ? 'DECREE_AUDIT' : 'SPOILS';
@@ -506,7 +507,10 @@
       const pick = spoils.recruitCards && spoils.recruitCards[pickIdx];
       if (!pick) return { ok: false, msg: '請選擇 1 張降卒強卡' };
       run.deck.push(expCards.createDeckCardInstance(pick.cardId, { mods: pick.modId ? [pick.modId] : [] }, `rec_${run.rngStep}`));
-      run.deck.push(expCards.createDeckCardInstance('exp_curse_morale', {}, `cur_${run.rngStep}`));
+      if (!spoils.noCurseOnRecruit) {
+        run.deck.push(expCards.createDeckCardInstance('exp_curse_morale', {}, `cur_${run.rngStep}`));
+      }
+      run.jiangweiFastClear = false;
       run.pendingSpoils = null;
       return advanceAfterSpoils(run);
     }
@@ -850,12 +854,13 @@
     }
     // 燃燈續命・直搗洛陽（第 8～10 關）
     run.isOvertime = true;
+    run.overtimeThemeActive = true;
     run.stageIdx = 7;
     const healAmt = Math.ceil((run.maxHp || 30) * 0.30);
     run.hp = Math.min(run.maxHp || 30, run.hp + healAmt);
     run.routeType = 'STEADY';
     run.activeDecree = null;
-    run.lastNotice = `已點燃七星燈直搗洛陽！孤軍深入回復 30% 最大血量（+${healAmt}），不再掉落普通卡包。`;
+    run.lastNotice = `已點燃七星燈燃燈續命！孤軍深入回復 30% 最大血量（+${healAmt}），不再掉落普通卡包。`;
     run.phase = 'MAP';
     camp.save(run);
     return { status: 'OVERTIME_ENTERED', run };
@@ -867,7 +872,9 @@
 
     if (choiceId === 'IMPRINT_COPY') {
       const entry = run.deck.find(e => e.instanceId === targetParam);
-      if (!entry) return { ok: false, msg: '請選擇 1 張已強化的核心卡進行拓印複製' };
+      if (!entry || (expCards.isCurseCard && expCards.isCurseCard(entry))) {
+        return { ok: false, msg: '請選擇 1 張非詛咒核心卡進行拓印複製' };
+      }
       const copy = expCards.createDeckCardInstance(entry.cardId, {
         atkBonus: entry.atkBonus || 0,
         hpBonus: entry.hpBonus || 0,

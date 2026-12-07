@@ -20,12 +20,7 @@
     'exp_curse_plague'
   ];
 
-  const TOKEN_IDS = [
-    'exp_token_torch',
-    'exp_token_cavalry',
-    'exp_token_garrison',
-    'exp_token_hubao'
-  ];
+  const TOKEN_IDS = [];
 
   const EXPEDITION_CARDS = {
     // ==========================================
@@ -189,77 +184,6 @@
       curseHooks: { onTurnEndInHand: 'camp_plague' },
       text: '【詛咒・2糧解除】回合結束仍在手牌時觸發——對己方 2、3、4 號位（中路三格）的所有友軍造成 1 點穿甲傷害；若中路三格皆空，此卡自動消散並消耗。',
       flavor: '「秋雨連旬，營壘濕寒，病卒相枕藉。」'
-    },
-
-    // ==========================================
-    // 【加時保底技能卡 & Boss 衍生兵種】
-    // ==========================================
-    exp_token_torch: {
-      id: 'exp_token_torch',
-      name: '薪火相傳',
-      type: 'TACTIC',
-      subType: 'SKILL',
-      faction: 'NEU',
-      cost: 0,
-      target: 'none',
-      token: true,
-      icon: '🏮',
-      modes: ['expedition'],
-      rarity: 'TOKEN',
-      exhaustOnPlay: true,
-      text: '【加時保底・每場限1次】從已消耗／墓地牌堆選擇 1 張非寶物武將洗回牌庫，費用 +1 並抽 1 張牌；若無可用武將則直接抽 1 張牌。',
-      flavor: '「此身雖老，壯志未酬；薪火不滅，後繼有人。」'
-    },
-    exp_token_cavalry: {
-      id: 'exp_token_cavalry',
-      name: '西涼鐵騎兵',
-      type: 'GENERAL',
-      faction: 'WEI',
-      cost: 1,
-      atk: 2,
-      hp: 2,
-      armor: 0,
-      token: true,
-      keywords: ['RUSH'],
-      icon: '🐎',
-      modes: ['expedition'],
-      rarity: 'TOKEN',
-      skillName: '先攻',
-      text: '【先攻（突襲）】由 Boss 召喚的精銳側翼騎兵。'
-    },
-    exp_token_garrison: {
-      id: 'exp_token_garrison',
-      name: '陳倉守卒',
-      type: 'GENERAL',
-      faction: 'WEI',
-      cost: 2,
-      atk: 1,
-      hp: 3,
-      armor: 2,
-      token: true,
-      keywords: ['ARMOR'],
-      icon: '🛡️',
-      modes: ['expedition'],
-      rarity: 'TOKEN',
-      skillName: '鐵壁',
-      text: '【護甲 2】駐守陳倉的堅壁守軍。'
-    },
-    exp_token_hubao: {
-      id: 'exp_token_hubao',
-      name: '精銳虎豹騎',
-      type: 'GENERAL',
-      faction: 'WEI',
-      cost: 3,
-      atk: 3,
-      hp: 3,
-      armor: 1,
-      token: true,
-      keywords: ['RUSH', 'ARMOR'],
-      icon: '🐆',
-      modes: ['expedition'],
-      rarity: 'TOKEN',
-      skillName: '虎豹突擊',
-      text: '【先攻（突襲）、護甲 1】曹魏宗室親軍，擅長正面衝鋒。'
     }
   };
 

@@ -174,7 +174,13 @@
       schemaVersion: 3,
       factionWins: { SHU: 0, WEI: 0, WU: 0, QUN: 0 },
       campaignClears: { normal: 0, hard: 0, overtime10: 0, factionsCleared: [], rewardedRunIds: [] },
-      expeditionUnlocks: { clearedMain7: false, clearedOvertime10: false, legendaryStarterSeal: false },
+      expeditionUnlocks: {
+        clearedMain7: false,
+        clearedOvertime10: false,
+        legendaryStarterSeal: false,
+        unlockedOvertimeStamps: [],
+        canSelectOvertimeRoute: false
+      },
       lifetime: {
         totalMatches: 0,
         totalWins: 0,
@@ -346,7 +352,19 @@
     const p = Object.assign({}, def, raw);
     p.factionWins = Object.assign({}, def.factionWins, raw.factionWins || {});
     p.campaignClears = Object.assign({}, def.campaignClears, raw.campaignClears || {});
+    const VALID_OVERTIME_STAMPS = ['luoyang', 'wu', 'seven_stars'];
     p.expeditionUnlocks = Object.assign({}, def.expeditionUnlocks, raw.expeditionUnlocks || {});
+    p.expeditionUnlocks.unlockedOvertimeStamps = Array.from(new Set(
+      (Array.isArray(p.expeditionUnlocks.unlockedOvertimeStamps) ? p.expeditionUnlocks.unlockedOvertimeStamps : [])
+        .filter(id => VALID_OVERTIME_STAMPS.includes(id))
+    ));
+    p.expeditionUnlocks.canSelectOvertimeRoute = Boolean(
+      p.expeditionUnlocks.canSelectOvertimeRoute ||
+      VALID_OVERTIME_STAMPS.every(id => p.expeditionUnlocks.unlockedOvertimeStamps.includes(id))
+    );
+    p.expeditionUnlocks.legendaryStarterSeal = Boolean(
+      p.expeditionUnlocks.legendaryStarterSeal || p.expeditionUnlocks.canSelectOvertimeRoute
+    );
     if (!Array.isArray(p.campaignClears.factionsCleared)) p.campaignClears.factionsCleared = [];
     if (!Array.isArray(p.campaignClears.rewardedRunIds)) p.campaignClears.rewardedRunIds = [];
     p.campaignClears.rewardedRunIds = p.campaignClears.rewardedRunIds.slice(-30);
@@ -776,10 +794,25 @@
         p.expeditionUnlocks.clearedMain7 = true;
         unlockAchievement(p, 'campaign_hard', newlyUnlocked);
         unlockAchievement(p, 'expedition_title_restore', newlyUnlocked);
-        if (settlement.overtimeVictory) {
+        if (settlement.overtimeVictory && !settlement.overtimeDefeatProtection) {
           p.campaignClears.overtime10 = (p.campaignClears.overtime10 || 0) + 1;
           p.expeditionUnlocks.clearedOvertime10 = true;
-          p.expeditionUnlocks.legendaryStarterSeal = true;
+          const stampId = settlement.overtimeStampId || (
+            run.overtimeRouteId && Sanguo.OvertimeRegistry
+              ? Sanguo.OvertimeRegistry.getRoute(run.overtimeRouteId).stampId
+              : null
+          );
+          const VALID_OVERTIME_STAMPS = ['luoyang', 'wu', 'seven_stars'];
+          if (!Array.isArray(p.expeditionUnlocks.unlockedOvertimeStamps)) {
+            p.expeditionUnlocks.unlockedOvertimeStamps = [];
+          }
+          if (stampId && VALID_OVERTIME_STAMPS.includes(stampId) && !p.expeditionUnlocks.unlockedOvertimeStamps.includes(stampId)) {
+            p.expeditionUnlocks.unlockedOvertimeStamps.push(stampId);
+          }
+          if (VALID_OVERTIME_STAMPS.every(id => p.expeditionUnlocks.unlockedOvertimeStamps.includes(id))) {
+            p.expeditionUnlocks.canSelectOvertimeRoute = true;
+            p.expeditionUnlocks.legendaryStarterSeal = true;
+          }
           unlockAchievement(p, 'expedition_clear_10', newlyUnlocked);
         }
       }
@@ -950,6 +983,18 @@
     return Boolean(p && p.expeditionUnlocks && p.expeditionUnlocks.legendaryStarterSeal);
   }
 
+  function getUnlockedOvertimeStamps() {
+    const p = getActiveInternal();
+    return (p && p.expeditionUnlocks && Array.isArray(p.expeditionUnlocks.unlockedOvertimeStamps))
+      ? p.expeditionUnlocks.unlockedOvertimeStamps.slice()
+      : [];
+  }
+
+  function canSelectOvertimeRoute() {
+    const p = getActiveInternal();
+    return Boolean(p && p.expeditionUnlocks && p.expeditionUnlocks.canSelectOvertimeRoute);
+  }
+
   Sanguo.Profile = Object.freeze({
     CARD_BACKS,
     UNIT_FRAMES,
@@ -973,6 +1018,8 @@
     awardMatchCoins,
     recordCampaignCompletion,
     hasLegendaryStarterSeal,
+    getUnlockedOvertimeStamps,
+    canSelectOvertimeRoute,
     applyCosmeticsToDOM,
     exportSaveCode,
     importSaveCode,
