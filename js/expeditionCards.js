@@ -36,10 +36,12 @@
       target: 'none',
       requireCenterAlly: true,
       icon: '🔱',
+      set: 'EXPEDITION',
       modes: ['expedition'],
       rarity: 'SSR',
       isTreasure: true,
-      text: '【寶物】需己方 3 號位有友軍。使 3 號位友軍獲 +2/+2，並將其所有鍛造詞綴複製給 2 號與 4 號位友軍（本場有效）。',
+      exhaustOnPlay: true,
+      text: '【寶物・本場消耗】需己方 3 號位有友軍。使 3 號位友軍獲 +2/+2，並將其所有鍛造詞綴複製給 2 號與 4 號位友軍（單卡上限仍為 2 詞綴、不重複）。',
       flavor: '「受命以來，夙夜憂嘆，恐託付不效，以傷先帝之明。」'
     },
     exp_muniu_mk2: {
@@ -51,10 +53,12 @@
       cost: 1,
       target: 'none',
       icon: '🐂',
+      set: 'EXPEDITION',
       modes: ['expedition'],
       rarity: 'SR',
       isTreasure: true,
-      text: '【寶物】立即抽 2 張牌。若己方 1 號位與 5 號位（兩翼）皆有友軍，額外獲得 +3 糧草，且本回合手牌費用 -1。',
+      exhaustOnPlay: true,
+      text: '【寶物・本場消耗】立即抽 2 張牌。若己方 1 號位與 5 號位（兩翼）皆有友軍，額外獲得 +3 糧草，且本回合手牌費用 -1（最低 1）。',
       flavor: '「方腹曲頭，一腳四足，頭入領中，舌著於腹，轉運不窮。」'
     },
     exp_bazhen_scroll: {
@@ -66,10 +70,12 @@
       cost: 2,
       target: 'none',
       icon: '🌀',
+      set: 'EXPEDITION',
       modes: ['expedition'],
       rarity: 'SR',
       isTreasure: true,
-      text: '【寶物】隨機打亂敵方 5 格戰場上的所有武將位置；每名位置發生變動的敵軍受到 3 點傷害，且下回合無法攻擊。',
+      exhaustOnPlay: true,
+      text: '【寶物・本場消耗】隨機打亂敵方 5 格戰場上的非免疫位移單位格位；每名位置發生變動的敵軍受到 3 點傷害並陷入暈眩 1 回合。',
       flavor: '「功蓋三分國，名成八陣圖；江流石不轉，遺恨失吞吳。」'
     },
     exp_seven_star_lamp: {
@@ -81,10 +87,12 @@
       cost: 2,
       target: 'ally_slot',
       icon: '🕯️',
+      set: 'EXPEDITION',
       modes: ['expedition'],
       rarity: 'SSR',
       isTreasure: true,
-      text: '【寶物】標記己方任意 1 個戰場格位（持續整場）。下一次有友軍於此格陣亡時，立即於原位滿血復活、獲得 +2/+2，並將 1 張 0 費基礎複製體加入手牌。',
+      exhaustOnPlay: true,
+      text: '【寶物・本場消耗】標記己方任意 1 個戰場格位（不可疊加）。下一次友軍於此格陣亡時，立即於原位滿血復活、獲得 +2/+2，並塞 1 張 0 費基礎複製體進手牌。',
       flavor: '「七星不滅，漢祚猶存；主燈護佑，死而復生。」'
     },
     exp_east_wind_fire: {
@@ -96,10 +104,12 @@
       cost: 4,
       target: 'none',
       icon: '🔥',
+      set: 'EXPEDITION',
       modes: ['expedition'],
       rarity: 'SSR',
       isTreasure: true,
-      text: '【寶物】對敵方全體武將造成 3 點火傷；己方 5 格戰場每有 1 個空格，傷害額外 +1（全空時全場 8 傷）。',
+      exhaustOnPlay: true,
+      text: '【寶物・本場消耗】對敵方全體武將造成 3 點火傷；己方 5 格戰場每有 1 個空格，傷害額外 +1（全空封頂 8 傷，無視側翼保護）。',
       flavor: '「萬事俱備，只欠東風；天火焚營，十萬灰飛。」'
     },
     exp_qinglong_halberd: {
@@ -111,10 +121,12 @@
       cost: 3,
       target: 'ally_general',
       icon: '🌙',
+      set: 'EXPEDITION',
       modes: ['expedition'],
       rarity: 'SR',
       isTreasure: true,
-      text: '【寶物・裝備】指定 1 名友軍獲得 +4/+2。攻擊時對目標左右相鄰格位造成等量濺射傷害；若擊殺正對面敵軍，溢出傷害直接打擊敵方主將。',
+      exhaustOnPlay: true,
+      text: '【寶物・裝備・本場消耗】指定 1 名友軍獲得 +4/+2。攻擊時對目標左右相鄰格位造成等量濺射傷害；擊殺正對面敵軍時溢出傷害全額打擊敵方主將。',
       flavor: '「青龍偃月，寒光如雪；一刀橫掃，三軍辟易。」'
     },
 
@@ -130,11 +142,12 @@
       cost: 1,
       target: 'none',
       icon: '💔',
+      set: 'EXPEDITION',
       modes: ['expedition'],
       rarity: 'CURSE',
       exhaustOnPlay: true,
       curseHooks: { onDraw: 'morale_shaken' },
-      text: '【詛咒・1糧解除】抽到時立即觸發——本回合可用糧草 -1，且己方 1 號與 5 號位（兩翼）武將本回合攻擊力 -1。打出則本場消耗。',
+      text: '【詛咒・1糧解除】抽到時立即觸發——本回合可用糧草 -1（最低 0），且己方 1 號與 5 號位（兩翼）武將本回合攻擊力 -1（最低 0）。打出則本場消耗。',
       flavor: '「將卒思歸，夜驚營嘯，士氣一日三衰。」'
     },
     exp_curse_supply: {
@@ -146,6 +159,7 @@
       cost: 2,
       target: 'none',
       icon: '🚧',
+      set: 'EXPEDITION',
       modes: ['expedition'],
       rarity: 'CURSE',
       exhaustOnPlay: true,
@@ -162,11 +176,12 @@
       cost: 1,
       target: 'none',
       icon: '✉️',
+      set: 'EXPEDITION',
       modes: ['expedition'],
       rarity: 'CURSE',
       exhaustOnPlay: true,
       curseHooks: { onDraw: 'spy_letter', onTurnEndInHand: 'spy_letter' },
-      text: '【詛咒・1糧解除】抽到時與回合結束仍在手牌時觸發——使正對己方 3 號位的敵軍獲得 +2/+2；若該對位為空，改為敵方主將回復 3 血。打出則本場消耗。',
+      text: '【詛咒・1糧解除】抽到時與回合結束仍在手牌時觸發——使正對己方 3 號位的敵軍永久獲得 +2/+2（0 攻建築僅加血量）；若該對位為空，改為敵方主將回復 3 血。打出則本場消耗。',
       flavor: '「軍中機密盡洩於敵，敵師先期設伏以待。」'
     },
     exp_curse_plague: {
@@ -178,6 +193,7 @@
       cost: 2,
       target: 'none',
       icon: '☣️',
+      set: 'EXPEDITION',
       modes: ['expedition'],
       rarity: 'CURSE',
       exhaustOnPlay: true,

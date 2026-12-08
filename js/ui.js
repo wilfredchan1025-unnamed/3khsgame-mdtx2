@@ -55,6 +55,78 @@
     ally_slot: '指定己方格位'
   };
 
+  const PATCH_NOTES = [
+    {
+      version: 'v4.3',
+      date: '2026-12-08',
+      title: '北伐 1～10 關平衡重製・圖鑑分頁與更新日誌',
+      highlights: [
+        '北伐 1～10 關全面重製：實裝敵方雙軌手牌制、三大 Boss 坐陣模型（獨立擊退／本體直連／破陣反噬）與共通抗性',
+        '加時終章 A/B/C 三線翻新：孫權、關羽幻影、曹操幻影、武侯鏡像全新意圖循環與七星燈倒數機制',
+        '全卡牌圖鑑新增「北伐限定」專屬分頁與徽章標示，並排除敵方小兵保持版面清爽',
+        '6 張北伐寶物全面改為本場消耗，《絕境死士》全程保底、Boss 關卡固定決戰優化'
+      ]
+    },
+    {
+      version: 'v4.2',
+      date: '2026-12-08',
+      title: '金石水墨標題大廳・PixelFX 與北伐終章',
+      highlights: [
+        '《紙上兵鋒》金石水墨標題大廳全面翻新與全新 Web Audio 音效系統',
+        '整合 PixelFX 逐幀光柵化戰鬥特效（斬擊、破甲、灼燒、中毒、護盾與回復）',
+        '北伐加時終章三線架構、軍令狀與背水軍議上線'
+      ]
+    },
+    {
+      version: 'v4.1',
+      date: '2026-12-05',
+      title: '權威伺服器經濟・藏寶閣與互動表情',
+      highlights: [
+        '新增 Node.js 伺服器權威後端、雲端帳號與不可篡改銅錢帳本（SQLite / Turso libSQL）',
+        '軍需藏寶閣外觀商店、每日軍餉與對戰快捷表情互動（BATTLE_COMMS）'
+      ]
+    }
+  ];
+
+  function isExpeditionOnlyCard(c) {
+    return Boolean(c && Array.isArray(c.modes) && c.modes.includes('expedition') && !c.modes.includes('1v1'));
+  }
+
+  function openPatchNotesModal() {
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+    root.innerHTML = `
+      <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
+        <div class="ui-modal-box war-corners max-w-2xl w-full mobile-modal-box max-h-[85vh] flex flex-col overflow-hidden">
+          <div class="px-5 py-3.5 border-b ui-divider flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              ${uiIcon('scroll', 'ui-ico ui-text-accent')}
+              <h2 class="font-serif-tc text-lg font-semibold ui-text-primary">版本更新日誌</h2>
+              <span class="seal-stamp seal-accent num">${escapeHtml(PATCH_NOTES[0].version)}</span>
+            </div>
+            <button type="button" data-close-modal="1" class="mobile-modal-close ui-btn ui-btn-sm ui-btn-ghost" aria-label="關閉">${uiIcon('x')}</button>
+          </div>
+          <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+            ${PATCH_NOTES.map((note, idx) => `
+              <section class="ui-panel p-4 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="seal-stamp ${idx === 0 ? 'seal-danger' : 'seal-accent'} num">${escapeHtml(note.version)}</span>
+                    <h3 class="font-serif-tc font-bold text-sm sm:text-base ui-text-primary">${escapeHtml(note.title)}</h3>
+                  </div>
+                  <span class="text-xs ui-text-muted num">${escapeHtml(note.date)}</span>
+                </div>
+                <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm ui-text-secondary leading-relaxed">
+                  ${note.highlights.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+                </ul>
+              </section>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function getRarityMeta(cardOrId) {
     const def = typeof cardOrId === 'string'
       ? CARD_DB[cardOrId]
@@ -1609,11 +1681,20 @@
     const fOrder = { SHU: 0, WEI: 1, WU: 2, QUN: 3, NEU: 4 };
 
     const allCards = Object.values(CARD_DB).filter(c => {
+      if (!c || c.excludeFromCompendium) return false;
+      const isExpOnly = isExpeditionOnlyCard(c);
       if (fac !== 'ALL' && c.faction !== fac) return false;
       if (typ !== 'ALL' && c.type !== typ) return false;
-      if (cSet !== 'ALL' && (c.set || 'BASIC') !== cSet) return false;
+      if (cSet === 'EXPEDITION') {
+        if (!isExpOnly) return false;
+      } else if (cSet === 'BASIC') {
+        if (isExpOnly || (c.set || 'BASIC') !== 'BASIC') return false;
+      } else if (cSet === 'EXPANSION') {
+        if (isExpOnly || c.set !== 'EXPANSION') return false;
+      }
       return true;
     }).sort((a, b) => (
+      (isExpeditionOnlyCard(a) ? 1 : 0) - (isExpeditionOnlyCard(b) ? 1 : 0) ||
       (a.token ? 1 : 0) - (b.token ? 1 : 0) ||
       (fOrder[a.faction] ?? 9) - (fOrder[b.faction] ?? 9) ||
       a.cost - b.cost
@@ -1630,7 +1711,8 @@
     const setTabs = [
       { id: 'ALL', label: '全部版本' },
       { id: 'BASIC', label: '基本版' },
-      { id: 'EXPANSION', label: '擴展版' }
+      { id: 'EXPANSION', label: '擴展版' },
+      { id: 'EXPEDITION', label: '北伐限定' }
     ];
     const typeTabs = [
       { id: 'ALL', label: '全部類型' },
@@ -1667,6 +1749,14 @@
           <div class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             ${allCards.map(c => {
               const f = FACTIONS[c.faction] || FACTIONS.NEU;
+              const isExpOnly = isExpeditionOnlyCard(c);
+              const expRoleTag = isExpOnly
+                ? (c.isTreasure
+                  ? '<span class="seal-stamp seal-accent">寶物</span>'
+                  : (c.rarity === 'CURSE'
+                    ? '<span class="seal-stamp seal-danger">詛咒</span>'
+                    : '<span class="seal-stamp">保底</span>'))
+                : '';
               return `
                 <div class="ui-panel ${c.type === 'GENERAL' ? 'card-type-general' : 'card-type-tactic'} p-3.5 flex flex-col justify-between gap-2">
                   <div>
@@ -1674,9 +1764,11 @@
                       <div class="flex items-center gap-2 min-w-0">
                         ${renderCardSeal(c)}
                         <div class="min-w-0">
-                          <div class="flex items-center gap-1.5">
+                          <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="hand-card-name font-serif-tc font-bold text-sm ui-text-primary truncate">${escapeHtml(c.name)}</span>
-                            ${c.token ? `<span class="seal-stamp">衍生</span>` : ''}
+                            ${isExpOnly ? `<span class="seal-stamp seal-danger">北伐限定</span>` : ''}
+                            ${expRoleTag}
+                            ${!isExpOnly && c.token ? `<span class="seal-stamp">衍生</span>` : ''}
                           </div>
                           <div class="flex items-center gap-1.5 mt-0.5">
                             <span class="seal-stamp ${f.badgeBg}">${f.name}</span>
@@ -2502,6 +2594,8 @@
     ));
     const cloudUser = Api && typeof Api.getUser === 'function' ? Api.getUser() : null;
 
+    const latestPatch = PATCH_NOTES[0];
+
     return `
       <main class="title-stage" aria-label="紙上兵鋒主畫面">
         <div class="title-left-column">
@@ -2526,6 +2620,23 @@
             </button>
           </nav>
         </div>
+
+        <aside class="title-update-scroll" aria-label="近期更新資訊">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="seal-stamp seal-danger num">${escapeHtml(latestPatch.version)}</span>
+              <span class="font-serif-tc font-bold text-sm">近期更新</span>
+            </div>
+            <span class="text-[11px] opacity-70 num">${escapeHtml(latestPatch.date)}</span>
+          </div>
+          <ul class="title-update-list">
+            ${latestPatch.highlights.slice(0, 4).map(line => `<li>${escapeHtml(line)}</li>`).join('')}
+          </ul>
+          <button type="button" data-action="open-patch-notes" class="title-update-more-btn">
+            <span>檢視完整更新日誌</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </aside>
 
         <div class="title-corner-dock" aria-label="藏館與帳號工具列">
           <button type="button" data-action="open-deckbuilder" class="corner-seal-btn" aria-label="組牌工坊">
@@ -3627,10 +3738,12 @@
 
     if (run.phase === 'ROUTE_SELECT' && run.pendingRoute) {
       const pr = run.pendingRoute;
+      const isSingleRoute = !Array.isArray(pr.routes) || pr.routes.length <= 1;
+      if (isSingleRoute) UI.campaignRoutePick = 'STEADY';
       return `
         <div class="space-y-4">
-          <h3 class="font-serif-tc text-lg font-semibold ui-text-primary">下關行軍路線二選一與軍令狀接取</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <h3 class="font-serif-tc text-lg font-semibold ui-text-primary">${isSingleRoute ? '下關行軍決戰與軍令狀接取' : '下關行軍路線二選一與軍令狀接取'}</h3>
+          <div class="grid grid-cols-1 ${isSingleRoute ? '' : 'sm:grid-cols-2'} gap-3">
             ${(pr.routes || []).map(rt => `
               <button type="button" data-exp-route-pick="${rt.type}" class="ui-pick-card p-4 text-left ${(UI.campaignRoutePick || 'STEADY') === rt.type ? 'is-selected' : ''}">
                 <div class="flex items-center justify-between">
@@ -4566,6 +4679,8 @@
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="font-serif-tc font-bold text-sm ui-text-primary">${escapeHtml(p.name)}</span>
               <span class="seal-stamp">${pIdx === G.firstPlayer ? '先手' : '後手'}</span>
+              ${isOpponent && G.mode === 'CAMPAIGN' && G.directBodyLink ? `<span class="seal-stamp seal-danger">本體直連</span>` : ''}
+              ${isOpponent && G.mode === 'CAMPAIGN' && p.retreatedBoss ? `<span class="seal-stamp seal-accent">休整中（剩 ${p.retreatedBoss.turnsRemaining} 回歸位）</span>` : ''}
               ${isOpponent ? `<button type="button" data-action="toggle-mute-opp" class="ui-btn ui-btn-sm min-h-0 h-6 px-2 text-[11px] ${UI.comms && UI.comms.mutedOpponent ? 'ui-btn-danger' : ''}" title="${UI.comms && UI.comms.mutedOpponent ? '已靜音對手互動（點擊解除）' : '靜音對手互動'}">${uiIcon(UI.comms && UI.comms.mutedOpponent ? 'mute' : 'message', 'w-3 h-3')}${UI.comms && UI.comms.mutedOpponent ? '<span>已靜音</span>' : ''}</button>` : ''}
               ${G.activePlayer === pIdx && G.phase === 'MAIN' ? `<span class="seal-stamp seal-accent">行動中</span>` : ''}
               ${canHitThisHero ? `<span class="seal-stamp seal-danger">可直擊國力</span>` : ''}
@@ -4610,7 +4725,7 @@
           ` : ''}
           <div class="ui-chip num ${p.hand.length > handLimit ? 'border-[var(--sem-neg-border)] ui-text-neg' : ''}" title="手牌上限隨國力遞減：21–30 國力 = 8 張、11–20 = 6 張、1–10 = 4 張">
             ${uiIcon('cards', 'ui-ico ui-ico-sm ui-text-secondary')}
-            <span>手牌 ${p.hand.length}/${handLimit}</span>
+            <span>${(isOpponent && G.mode === 'CAMPAIGN' && p.enemyHandMode === 'intent_only') ? '意圖主導（無手牌）' : `手牌 ${p.hand.length}/${handLimit}`}</span>
           </div>
           <button type="button" data-open-graveyard="${pIdx}"
             class="ui-btn h-auto py-1 px-2 text-left"
@@ -5752,6 +5867,7 @@
     'open-guide': () => openGuideFaqModal(),
     'open-rules': () => openGuideFaqModal('TUTORIAL'),
     'open-compendium': () => openCompendiumModal(),
+    'open-patch-notes': () => openPatchNotesModal(),
     'open-shop': () => openShopModal(),
     'claim-daily-bonus': async () => {
       if (!Profile || UI.bonusBusy || typeof Profile.claimDailyBonusAsync !== 'function') return;

@@ -179,7 +179,8 @@
         clearedOvertime10: false,
         legendaryStarterSeal: false,
         unlockedOvertimeStamps: [],
-        canSelectOvertimeRoute: false
+        canSelectOvertimeRoute: false,
+        lastOvertimeRouteId: null
       },
       lifetime: {
         totalMatches: 0,
@@ -794,6 +795,9 @@
         p.expeditionUnlocks.clearedMain7 = true;
         unlockAchievement(p, 'campaign_hard', newlyUnlocked);
         unlockAchievement(p, 'expedition_title_restore', newlyUnlocked);
+        if (run.isOvertime && run.overtimeRouteId) {
+          p.expeditionUnlocks.lastOvertimeRouteId = run.overtimeRouteId;
+        }
         if (settlement.overtimeVictory && !settlement.overtimeDefeatProtection) {
           p.campaignClears.overtime10 = (p.campaignClears.overtime10 || 0) + 1;
           p.expeditionUnlocks.clearedOvertime10 = true;
@@ -995,6 +999,11 @@
     return Boolean(p && p.expeditionUnlocks && p.expeditionUnlocks.canSelectOvertimeRoute);
   }
 
+  function getLastOvertimeRouteId() {
+    const p = getActiveInternal();
+    return (p && p.expeditionUnlocks && p.expeditionUnlocks.lastOvertimeRouteId) || null;
+  }
+
   Sanguo.Profile = Object.freeze({
     CARD_BACKS,
     UNIT_FRAMES,
@@ -1020,6 +1029,7 @@
     hasLegendaryStarterSeal,
     getUnlockedOvertimeStamps,
     canSelectOvertimeRoute,
+    getLastOvertimeRouteId,
     applyCosmeticsToDOM,
     exportSaveCode,
     importSaveCode,

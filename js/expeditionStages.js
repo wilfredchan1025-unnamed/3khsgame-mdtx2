@@ -13,32 +13,56 @@
       theme: '熱身關',
       faction: 'WEI',
       aiDifficulty: 'easy',
-      hp: 20,
-      deckSize: 16,
+      hp: 24,
+      deckSize: 10,
+      enemyHandMode: 'curated_deck',
+      enemyStartFood: 1,
+      enemyFoodCap: 3,
+      enemyMaxPlaysPerTurn: 1,
+      enemyMaxPlaysLateTurn: 3,
+      enemyMaxPlaysLate: 2,
+      curatedDeck: [
+        'exp_fodder_footman', 'exp_fodder_footman', 'exp_fodder_footman', 'exp_fodder_footman',
+        'exp_fodder_light_armor', 'exp_fodder_light_armor', 'exp_fodder_light_armor',
+        'exp_fodder_nanan_archer', 'exp_fodder_nanan_archer',
+        'exp_tactic_duzhan'
+      ],
       isOvertime: false,
       passiveId: 'expedition_xiahou_mao',
       passiveName: '貴戚輕敵',
-      passiveDesc: '敵軍對面為空格時對國力傷害 +1；被正對面友軍攻擊時承受傷害 +1。',
-      ambushDesc: '開局 2、4 號位額外召喚 1/2 先鋒弓手',
+      passiveDesc: '敵軍正對面為空格時普攻 +1；遭正對面友軍攻擊時受傷 +1。',
+      ambushDesc: '敵方開局於 2、4 號位額外部署《先鋒弓手》(1/2 甲 0) 各 1 名',
       rewardGold: 60,
-      signatureCards: ['wei_yuejin', 'wei_qingzhou', 'wei_lidian', 'wei_wangmei']
+      signatureCards: ['exp_fodder_footman', 'exp_fodder_light_armor', 'exp_fodder_nanan_archer', 'exp_tactic_duzhan']
     },
     {
       stageNo: 2,
       id: 'exp_jiangwei',
       name: '天水奇才・姜維',
-      theme: '走位教學',
+      theme: '戰術教學關',
       faction: 'WEI',
       aiDifficulty: 'easy',
-      hp: 20,
-      deckSize: 17,
+      hp: 26,
+      deckSize: 10,
+      directBodyLink: true,
+      enemyHandMode: 'curated_deck',
+      enemyStartFood: 2,
+      enemyFoodCap: 4,
+      enemyMaxPlaysPerTurn: 1,
+      enemyPreferSlots: [0, 4],
+      curatedDeck: [
+        'exp_fodder_tianshui_scout', 'exp_fodder_tianshui_scout', 'exp_fodder_tianshui_scout',
+        'exp_fodder_longxi_cav', 'exp_fodder_longxi_cav', 'exp_fodder_longxi_cav',
+        'exp_tactic_guzhen', 'exp_tactic_guzhen',
+        'exp_tactic_qixi_budao', 'exp_tactic_qixi_budao'
+      ],
       isOvertime: false,
       passiveId: 'expedition_jiang_wei',
-      passiveName: '天水麒麟',
-      passiveDesc: '敵方回合結束時，自動移動至正對玩家最高攻武將的空格並獲護甲 +1。（5 回合內擊敗，收編降卒必出蜀漢 SR/SSR 且免塞詛咒）',
-      ambushDesc: '第 3 大回合開始時，每 2 大回合額外將 1 張《軍心動搖》塞入玩家牌庫頂',
+      passiveName: '天水麒麟（本體直連）',
+      passiveDesc: '姜維坐鎮 3 號位（2/26 甲 1，Boss免疫），單位血量即 Boss 總血量；敵方回合結束跳向正對玩家最高攻武將的空格並護甲 +1。（5 回合內擊殺必出蜀漢 SR/SSR 且無詛咒）',
+      ambushDesc: '第 3 回合始每 2 大回合塞 1 張《軍心動搖》入玩家牌庫頂',
       rewardGold: 70,
-      signatureCards: ['wei_xuhuang', 'wei_xiahouyuan', 'wei_caoren', 'wei_jianbi']
+      signatureCards: ['exp_fodder_tianshui_scout', 'exp_fodder_longxi_cav', 'exp_tactic_guzhen', 'exp_tactic_qixi_budao']
     },
     {
       stageNo: 3,
@@ -47,15 +71,19 @@
       theme: '精英 Boss',
       faction: 'WEI',
       aiDifficulty: 'normal',
-      hp: 25,
-      deckSize: 18,
+      hp: 34,
+      deckSize: 0,
+      directBodyLink: true,
+      enemyHandMode: 'intent_only',
+      enemyStartFood: 0,
+      enemyFoodCap: 0,
       isOvertime: false,
       isElite: true,
       passiveId: 'expedition_zhang_he',
-      passiveName: '斷水絕糧',
-      passiveDesc: '玩家回合結束若 1 和 5 號位皆為空，塞入《糧道被截》到牌庫；3 大回合循環：兩翼召街亭輕騎 → 塞《軍心動搖》 → 休整。',
+      passiveName: '斷水絕糧（本體直連）',
+      passiveDesc: '張郃坐鎮 3 號位（2/34 甲 1，Boss免疫），純意圖循環主導；第 2 回合起玩家回合結束 1 與 5 號位皆空將洗入《糧道被截》。循環：R1 兩翼召《街亭輕騎》→ R2 兩翼合圍（空位打主將 3 傷）→ R3 急行變陣（隨機位移＋攻+1/甲+2）。',
       rewardGold: 85,
-      signatureCards: ['wei_zhanghe', 'wei_hubao', 'wei_duanliang', 'wei_xuhuang']
+      signatureCards: ['exp_token_cavalry']
     },
     {
       stageNo: 4,
@@ -64,15 +92,26 @@
       theme: '中期硬仗',
       faction: 'WEI',
       aiDifficulty: 'normal',
-      hp: 25,
-      deckSize: 19,
+      hp: 38,
+      deckSize: 12,
+      enemyHandMode: 'curated_deck',
+      enemyStartFood: 2,
+      enemyFoodCap: 5,
+      enemyMaxPlaysPerTurn: 2,
+      curatedDeck: [
+        'exp_fodder_wei_shield', 'exp_fodder_wei_shield', 'exp_fodder_wei_shield', 'exp_fodder_wei_shield',
+        'exp_fodder_qishan_spear', 'exp_fodder_qishan_spear', 'exp_fodder_qishan_spear',
+        'exp_fodder_hubao_vanguard', 'exp_fodder_hubao_vanguard',
+        'exp_tactic_lianying', 'exp_tactic_lianying',
+        'exp_tactic_junliang'
+      ],
       isOvertime: false,
       passiveId: 'expedition_cao_zhen',
       passiveName: '虎豹連營',
-      passiveDesc: '敵軍左或右相鄰有其他敵軍時獲得 +1/+1（左右皆有則 +2/+2），考驗點殺切斷陣型。',
-      ambushDesc: '敵方 3 號位自帶【帥帳】，每回合回 2 血',
+      passiveDesc: '敵軍左右相鄰存在其他敵軍則獲得 +1/+1（雙側皆有則共 +2/+2），考驗點殺切斷陣型。',
+      ambushDesc: '敵方 3 號位自帶【帥帳】，駐守敵軍每回合回復 2 點血量',
       rewardGold: 90,
-      signatureCards: ['wei_caoren', 'wei_lidian', 'wei_yujin', 'wei_xiahoudun']
+      signatureCards: ['exp_fodder_wei_shield', 'exp_fodder_qishan_spear', 'exp_fodder_hubao_vanguard', 'exp_tactic_lianying']
     },
     {
       stageNo: 5,
@@ -81,15 +120,18 @@
       theme: '守關 Boss',
       faction: 'WEI',
       aiDifficulty: 'hard',
-      hp: 30,
-      deckSize: 20,
+      hp: 44,
+      deckSize: 0,
+      enemyHandMode: 'intent_only',
+      enemyStartFood: 0,
+      enemyFoodCap: 0,
       isOvertime: false,
       isElite: true,
       passiveId: 'expedition_hao_zhao',
-      passiveName: '堅城難下',
-      passiveDesc: '敵方全體攻擊 -1（最低 1），2、3、4 號位常駐護甲 +2 且三格皆有人時全軍受傷 -1（最低 1）；3 大回合循環：補滿中路重裝守軍並全體護甲 +2 → 塞《營中疫病》並傷最高攻友將 2 血 → 休整。',
+      passiveName: '堅城難下（獨立擊退）',
+      passiveDesc: '郝昭坐鎮 3 號位（2/10 甲 3，Boss免疫・擊退休整 2 回合）；在場時 2/3/4 號位常駐護甲 +2，三格皆存時敵全體受傷 -1。意圖循環：R1 築壘補滿中路《重裝守軍》並全體護甲 +2 → R2 火油塞《營中疫病》並傷我方中路各 2 血 → R3 中路護甲轉本回合攻擊力。',
       rewardGold: 105,
-      signatureCards: ['wei_caoren', 'wei_dianwei', 'wei_xuchu', 'wei_jianbi']
+      signatureCards: ['exp_token_garrison']
     },
     {
       stageNo: 6,
@@ -98,86 +140,49 @@
       theme: '門神考驗',
       faction: 'WEI',
       aiDifficulty: 'hard',
-      hp: 30,
-      deckSize: 21,
+      hp: 46,
+      deckSize: 14,
+      enemyHandMode: 'curated_deck',
+      enemyStartFood: 3,
+      enemyFoodCap: 6,
+      enemyMaxPlaysPerTurn: 2,
+      curatedDeck: [
+        'exp_fodder_weishui_guard', 'exp_fodder_weishui_guard', 'exp_fodder_weishui_guard', 'exp_fodder_weishui_guard',
+        'exp_fodder_wei_crossbow', 'exp_fodder_wei_crossbow', 'exp_fodder_wei_crossbow', 'exp_fodder_wei_crossbow',
+        'exp_fodder_heavy_captain', 'exp_fodder_heavy_captain',
+        'exp_tactic_qishe', 'exp_tactic_qishe',
+        'exp_tactic_jianbi', 'exp_tactic_jianbi'
+      ],
       isOvertime: false,
       passiveId: 'expedition_guo_huai',
       passiveName: '料敵先機',
-      passiveDesc: '每 2 大回合隨機鎖定玩家 2 個格位掛上【箭雨預警】，回合結束仍停留該格的友軍受 1 點穿甲傷。',
-      ambushDesc: '預警格部署費用 +1',
+      passiveDesc: '每回合開始隨機掛 2 個【箭雨預警】（持續 1 回合），玩家回合結束仍停留預警格的友軍受 2 點穿甲傷害。',
+      ambushDesc: '預警格部署武將糧草消耗 +1',
       rewardGold: 115,
-      signatureCards: ['wei_xiahouyuan', 'wei_zhangliao', 'wei_guojia', 'wei_quhu']
+      signatureCards: ['exp_fodder_weishui_guard', 'exp_fodder_wei_crossbow', 'exp_fodder_heavy_captain', 'exp_tactic_jianbi']
     },
     {
       stageNo: 7,
       id: 'exp_simayi',
       name: '五丈原・司馬懿',
-      theme: '雙階段最終 Boss',
+      theme: '最終 Boss',
       faction: 'WEI',
       aiDifficulty: 'master',
-      hp: 35,
-      deckSize: 22,
+      hp: 56,
+      deckSize: 20,
+      enemyHandMode: 'fodder_only',
+      fodderPool: ['exp_fodder_simayi_1', 'exp_fodder_simayi_2'],
+      enemyStartFood: 2,
+      enemyFoodCap: 4,
+      enemyMaxPlaysPerTurn: 1,
       isOvertime: false,
       isDualPhase: true,
       phase2Threshold: 0.50,
       passiveId: 'expedition_sima_yi',
       passiveName: '堅壁清野 / 鷹視狼顧',
-      passiveDesc: '一階段（>50%血）：坐鎮 3 號位免疫位移、每回合頂洗《內奸密信》、第 4 張牌起費用 +1，血歸零改入【固守】退守大營。二階段（≤50%血）：解除固守回滿並清負面、手牌直塞《軍心動搖》與《糧道被截》、封鎖 1 空格 2 大回合。',
+      passiveDesc: '司馬懿坐鎮 3 號位（3/14 甲 2，獨立擊退・免疫位移）。一階段（>50%）：在場每大回合末頂洗《內奸密信》，玩家每回合第 4 張牌起費用 +1。二階段（≤50%）：清負面並若休整則滿甲歸位、手牌塞《軍心動搖》《糧道被截》、封鎖 1 空格 2 大回合，持續頂洗《內奸密信》。',
       rewardGold: 150,
-      signatureCards: ['wei_simayi', 'wei_caocao', 'wei_xunyu', 'wei_zhanghe']
-    },
-    // ==========================================
-    // 第 8～10 關可選加時終章：《星落不滅・逆天改命》
-    // ==========================================
-    {
-      stageNo: 8,
-      id: 'exp_simashi',
-      name: '長安破關・司馬師',
-      theme: '加時終章（一）',
-      faction: 'WEI',
-      aiDifficulty: 'hard',
-      hp: 44,
-      deckSize: 18,
-      isOvertime: true,
-      passiveId: 'expedition_sima_shi',
-      passiveName: '承勢奪權',
-      passiveDesc: '敵軍陣亡時將一半攻擊力轉移給相鄰敵軍並賦予護甲 +2；每 2 回合塞入《內奸密信》。',
-      rewardGold: 130,
-      signatureCards: ['wei_zhangliao', 'wei_xunyou', 'wei_xiahoudun', 'wei_guandu']
-    },
-    {
-      stageNo: 9,
-      id: 'exp_dengai_zhonghui',
-      name: '潼關天險・鄧艾＆鍾會',
-      theme: '加時終章（二・雙帥同場）',
-      faction: 'WEI',
-      aiDifficulty: 'master',
-      hp: 48,
-      deckSize: 19,
-      isOvertime: true,
-      passiveId: 'expedition_deng_zhong',
-      passiveName: '雙帥爭功',
-      passiveDesc: '1 號位鄧艾（封鎖空白兩翼並直傷主將）與 5 號位鍾會（封印玩家 3 號位首詞綴與陣地）雙帥同場；同時存活每回合回 3 血，一人陣亡另一人永久 +3 攻與先攻。',
-      rewardGold: 145,
-      signatureCards: ['wei_dengai', 'wei_zhonghui', 'wei_hubao', 'wei_xietianzi']
-    },
-    {
-      stageNo: 10,
-      id: 'exp_simazhao',
-      name: '洛陽決戰・司馬昭＆曹魏國運',
-      theme: '加時終章（最終決戰）',
-      faction: 'WEI',
-      aiDifficulty: 'master',
-      hp: 54,
-      deckSize: 20,
-      isOvertime: true,
-      isDualPhase: true,
-      phase2Threshold: 0.40,
-      passiveId: 'expedition_sima_zhao',
-      passiveName: '窺伺鏡像 / 國運決死',
-      passiveDesc: '一階段（>40%血）：每回合窺視玩家最高費手牌，打出費用減半之鏡像複製體並塞入隨機詛咒。二階段（≤40%血）：清空雜兵召滿 5 格精銳虎豹騎，雙方全卡費用 -1；玩家回合末未擊殺敵軍受 5 點天命反噬傷。',
-      rewardGold: 200,
-      signatureCards: ['wei_caocao', 'wei_simayi', 'wei_xunyu', 'wei_xuchu']
+      signatureCards: ['exp_fodder_simayi_1', 'exp_fodder_simayi_2']
     }
   ];
 
@@ -195,7 +200,7 @@
     if (!card) return null;
     const p = G.players[targetIdx];
     if (putOnTop) {
-      p.deck.push(card); // drawCard uses deck.pop()
+      p.deck.push(card);
     } else if (typeof Sanguo.shuffleIntoDeck === 'function') {
       Sanguo.shuffleIntoDeck(p, card, G);
     } else {
@@ -214,7 +219,11 @@
     if (typeof opts.atk === 'number') unit.atk = opts.atk;
     if (typeof opts.hp === 'number') { unit.hp = opts.hp; unit.maxHp = opts.hp; }
     if (typeof opts.armor === 'number') { unit.baseArmor = opts.armor; unit.armor = opts.armor; }
-    if (opts.immuneMove) unit.immuneMove = true;
+    if (opts.immuneMove) {
+      unit.immuneMove = true;
+      unit.noMove = true;
+      unit.immuneToDisplacement = true;
+    }
     if (opts.bossRole) unit.bossRole = opts.bossRole;
     if (opts.rush && !unit.keywords.includes('RUSH')) {
       unit.keywords.push('RUSH');
@@ -244,23 +253,21 @@
   function syncHaozhaoFortress(G) {
     if (!G || !G.campaignCache || G.campaignCache.bossPassiveId !== 'expedition_hao_zhao') return;
     const p1 = G.players[1];
+    const haozhaoAlive = p1.board.some(u => u && u.bossRole === 'haozhao' && u.hp > 0);
     for (const s of [1, 2, 3]) {
       const u = p1.board[s];
-      if (u && !u._haozhaoArmored) {
+      if (!u) continue;
+      if (haozhaoAlive && !u._haozhaoArmored) {
         u._haozhaoArmored = true;
         u.baseArmor += 2;
         u.armor += 2;
         if (!u.keywords.includes('ARMOR')) u.keywords.push('ARMOR');
+      } else if (!haozhaoAlive && u._haozhaoArmored) {
+        u._haozhaoArmored = false;
+        u.baseArmor = Math.max(0, u.baseArmor - 2);
+        u.armor = Math.max(0, u.armor - 2);
       }
     }
-  }
-
-  function syncZhonghuiSeal(G) {
-    if (!G || !G.campaignCache || G.campaignCache.bossPassiveId !== 'expedition_deng_zhong') return;
-    const p0 = G.players[0];
-    const p1 = G.players[1];
-    const hasZhonghui = p1.board.some(u => u && u.bossRole === 'zhonghui' && u.hp > 0);
-    p0.zhonghuiSealedSlot = hasZhonghui ? 2 : null;
   }
 
   function checkBossPhaseTransition(G) {
@@ -275,17 +282,15 @@
       if (hooks.addLog) hooks.addLog(G, `🐺【五丈原・司馬懿】血量低於 50%，進入二階段【鷹視狼顧】！`);
       if (hooks.pushVfx) hooks.pushVfx(G, 'hero-1', '🐺二階段：鷹視狼顧', 'text-rose-400');
 
-      // 1. 解除【固守】回滿血；若仍活躍則保留當前血量
-      // 2. 僅清除司馬懿自身負面狀態（保留正面攻/血/甲增益）
-      const simayi = p1.board[2];
-      if (simayi && simayi.bossRole === 'simayi') {
-        if (simayi.fortified) {
-          simayi.fortified = false;
-          simayi.hp = simayi.maxHp;
-          if (hooks.addLog) hooks.addLog(G, `🏯 司馬懿解除【固守】並回復至滿血（${simayi.hp}）！`);
-        }
+      // 1. 若處於休整則立即滿甲歸位；若已在場則清除負面並補滿甲
+      if (p1.retreatedBoss && p1.retreatedBoss.bossRole === 'simayi' && hooks.restoreRetreatedBoss) {
+        hooks.restoreRetreatedBoss(G, { healToMax: false });
+      }
+      const simayi = p1.board.find(u => u && u.bossRole === 'simayi');
+      if (simayi) {
         simayi.silenced = false;
         simayi.frozenNextTurn = false;
+        simayi.armor = simayi.baseArmor;
         simayi.effects = (simayi.effects || []).filter(e => !(
           e.type === 'burn' ||
           e.type === 'poison' ||
@@ -297,7 +302,7 @@
         ));
       }
 
-      // 3. 將《軍心動搖》與《糧道被截》各 1 張直接加入玩家手牌（不觸發 onDraw）
+      // 2. 手牌塞入《軍心動搖》與《糧道被截》各 1 張
       if (typeof Sanguo.createCardInstance === 'function' && hooks.addCardToHand) {
         const morale = Sanguo.createCardInstance('exp_curse_morale');
         const supply = Sanguo.createCardInstance('exp_curse_supply');
@@ -305,14 +310,14 @@
         if (supply) hooks.addCardToHand(G, 0, supply);
       }
 
-      // 4. 封鎖玩家方 1 個隨機空格持續 2 大回合（滿場則延後至下一個空出的格子）
+      // 3. 隨機封鎖玩家 1 格空白 2 大回合（滿場延後）
       const emptySlots = [];
       for (let s = 0; s < BOARD_SIZE; s++) {
         if (!p0.board[s] && !(p0.barricades[s] > 0)) emptySlots.push(s);
       }
       const blockDur = G.activePlayer === 0 ? 3 : 2;
       if (emptySlots.length > 0) {
-        const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : Math.random();
+        const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
         const pick = emptySlots[Math.floor(rand * emptySlots.length)];
         p0.barricades[pick] = Math.max(p0.barricades[pick] || 0, blockDur);
         if (hooks.addLog) hooks.addLog(G, `🚧 司馬懿【鷹視狼顧】塞入雙詛咒至手牌，並封鎖己方 ${SLOT_NAMES[pick]} 2 大回合！`);
@@ -320,17 +325,6 @@
         p0.pendingDelayedBlock = (p0.pendingDelayedBlock || 0) + 1;
         if (hooks.addLog) hooks.addLog(G, `🚧 司馬懿【鷹視狼顧】塞入雙詛咒至手牌；己方滿場，下一個空出之格位將被封鎖 2 大回合！`);
       }
-    }
-
-    if (passId === 'expedition_sima_zhao' && G.bossPhase === 1 && p1.hp > 0 && p1.hp <= Math.floor(p1.maxHp * 0.4)) {
-      G.bossPhase = 2;
-      if (hooks.addLog) hooks.addLog(G, `🐉【洛陽決戰・司馬昭】血量低於 40%，進入二階段【曹魏國運・決死反撲】！`);
-      if (hooks.pushVfx) hooks.pushVfx(G, 'hero-1', '🐉二階段：虎豹精銳盡出', 'text-rose-400');
-      for (let s = 0; s < BOARD_SIZE; s++) {
-        p1.board[s] = null;
-        spawnEnemyToken(G, s, 'exp_token_hubao', { rush: true });
-      }
-      if (hooks.addLog) hooks.addLog(G, `🐆 司馬昭清空雜兵召滿 5 格【精銳虎豹騎】，雙方全卡費用 -1！回合末未擊殺敵將則承擔 5 點天命反噬！`);
     }
 
     if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.checkOvertimePhaseTransition === 'function') {
@@ -352,8 +346,8 @@
           id: 'xiahou_mao_passive',
           title: '貴戚輕敵',
           icon: '⚔️',
-          summary: '對面空格打主將 +1 傷',
-          detail: '敵軍攻擊若正對玩家為空格則對國力傷害 +1；反過來被正對面友軍攻擊時會多受 1 傷。',
+          summary: '對面空格普攻 +1・遭對面攻擊受傷 +1',
+          detail: '敵軍正對面為空格時普攻傷害 +1；遭正對面友軍攻擊時承受傷害 +1。',
           targetSlots: [0, 1, 2, 3, 4].filter(s => Boolean(p1.board[s]) && !p0.board[s]),
           dangerLevel: 'normal'
         };
@@ -361,10 +355,10 @@
       case 'expedition_jiang_wei':
         bossAction = {
           id: 'jiangwei_move',
-          title: '天水麒麟',
+          title: '天水麒麟（本體直連）',
           icon: '🌟',
-          summary: '對位最高攻空格 +1甲',
-          detail: '敵方回合末將自動移向正對玩家最高攻武將的空格並獲得 +1 護甲。',
+          summary: '本體直連 26 血・回合末跳向最高攻空格 +1甲',
+          detail: '姜維本體血量即總血量；敵方回合末跳向正對玩家最高攻武將的空格並獲護甲 +1。',
           targetSlots: [],
           dangerLevel: 'normal'
         };
@@ -374,30 +368,30 @@
         if (mod === 1) {
           bossAction = {
             id: 'zhanghe_flank_summon',
-            title: '兩翼奇兵',
+            title: 'R1 奇兵襲翼',
             icon: '🐎',
-            summary: '1、5號位召街亭輕騎',
-            detail: '下回合敵方將於 1、5 號位空位召喚 3/2 突襲【街亭輕騎】；我方回合末 1 與 5 號位皆空會塞入《糧道被截》。',
+            summary: '隨機於 1 或 5 號位召《街亭輕騎》(2/2)',
+            detail: '下回合敵方將於 1 或 5 號位隨機召喚 2/2【街亭輕騎】；第 2 回合起我方回合末 1 與 5 號位皆空會洗入《糧道被截》。',
             targetSlots: [0, 4],
             dangerLevel: 'warn'
           };
         } else if (mod === 2) {
           bossAction = {
-            id: 'zhanghe_curse',
-            title: '斷糧動搖',
-            icon: '💔',
-            summary: '塞入《軍心動搖》至牌庫',
-            detail: '下回合敵方結束時將塞入 1 張《軍心動搖》至玩家牌庫！',
-            targetSlots: [],
-            dangerLevel: 'warn'
+            id: 'zhanghe_pincer',
+            title: 'R2 兩翼合圍',
+            icon: '⚔️',
+            summary: '對我方 1、5 號位打 2 傷（空位打主將 3 傷）',
+            detail: '下回合張郃將對我方 1、5 號位各打 2 傷；若該格位為空，改對主將造成 3 點傷害！',
+            targetSlots: [0, 4],
+            dangerLevel: 'lethal'
           };
         } else {
           bossAction = {
-            id: 'zhanghe_rest',
-            title: '收斂兵鋒',
+            id: 'zhanghe_shift',
+            title: 'R3 急行變陣',
             icon: '🛡️',
-            summary: '休整蓄勢（安全窗口）',
-            detail: '下回合敵方處於 3 回合循環之休整拍，無額外召喚或詛咒干擾。',
+            summary: '隨機位移・自身攻+1(上限+4)或甲+2',
+            detail: '下回合張郃將隨機位移至空位，並獲得攻擊 +1（上限 +4）或護甲 +2。',
             targetSlots: [],
             dangerLevel: 'normal'
           };
@@ -410,43 +404,57 @@
           title: '虎豹連營',
           icon: '🛡️',
           summary: p1.enemyCommandTentSlot === 2 ? '相鄰 +1/+1・3號位帥帳回2' : '相鄰敵軍 +1/+1（雙鄰+2/+2）',
-          detail: '敵軍左或右相鄰有同伴時獲得 +1/+1，左右皆有相鄰同伴則獲得 +2/+2，請點殺切斷其陣型。',
+          detail: '敵軍左右相鄰有同伴時獲得 +1/+1（雙側共 +2/+2），請點殺切斷其陣型。',
           targetSlots: p1.enemyCommandTentSlot === 2 ? [2] : [],
           dangerLevel: 'normal'
         };
         break;
       case 'expedition_hao_zhao': {
+        const haozhaoAlive = p1.board.some(u => u && u.bossRole === 'haozhao' && u.hp > 0);
+        if (!haozhaoAlive) {
+          const rem = p1.retreatedBoss ? p1.retreatedBoss.turnsRemaining : 0;
+          bossAction = {
+            id: 'haozhao_retreated',
+            title: '郝昭重傷休整中',
+            icon: '🏯',
+            summary: `光環與循環暫停・剩 ${rem} 回合半血歸位`,
+            detail: '郝昭已退下 3 號位休整，中路護甲與受傷 -1 光環暫停生效，可趁機突破中路直擊主將！',
+            targetSlots: [],
+            dangerLevel: 'normal'
+          };
+          break;
+        }
         const mod = nextEnemyTurn % 3;
         const midFull = Boolean(p1.board[1] && p1.board[2] && p1.board[3]);
         if (mod === 1) {
           bossAction = {
             id: 'haozhao_reinforce',
-            title: '堅城補防',
+            title: 'R1 築壘修城',
             icon: '🏰',
-            summary: `補滿中路重裝守軍＋全軍 +2甲${midFull ? '（受傷-1）' : ''}`,
-            detail: '下回合將補滿 2、3、4 號位空位為 2/3/3【重裝守軍】，並使敵全軍本輪獲 +2 護甲；中路三格皆有人時全軍受傷 -1。',
+            summary: `補滿中路《重裝守軍》＋全軍 +2甲${midFull ? '（受傷-1）' : ''}`,
+            detail: '下回合將補滿 2、3、4 號位空位為 1/4 甲 3【重裝守軍】，並使敵全體獲 +2 護甲；中路三格皆存時全軍受傷 -1。',
             targetSlots: [1, 2, 3],
             dangerLevel: 'warn'
           };
         } else if (mod === 2) {
           bossAction = {
-            id: 'haozhao_plague',
-            title: '圍城疫病',
+            id: 'haozhao_fire_oil',
+            title: 'R2 火油守城',
             icon: '☣️',
-            summary: '塞《營中疫病》＋傷最高攻友將 2 血',
-            detail: '下回合將塞入 1 張《營中疫病》進牌庫，並對我方攻擊最高之武將造成 2 點傷害！',
+            summary: '塞《營中疫病》入手牌＋中路 2/3/4 格各 2 傷',
+            detail: '下回合將塞入 1 張《營中疫病》入我方手牌，並對我方 2、3、4 號位各造成 2 點傷害！',
             targetSlots: [1, 2, 3],
             dangerLevel: 'lethal'
           };
         } else {
           bossAction = {
-            id: 'haozhao_rest',
-            title: '固守待援',
+            id: 'haozhao_shield_bash',
+            title: 'R3 重盾反衝',
             icon: '🛡️',
-            summary: '休整蓄勢（安全窗口）',
-            detail: '下回合敵方處於 3 回合循環之休整拍，無額外補兵或疫病干擾。',
-            targetSlots: [],
-            dangerLevel: 'normal'
+            summary: '中路敵軍護甲轉化為本回合攻擊力',
+            detail: '下回合初我軍中路（2、3、4 號位）敵軍將把現有護甲等量轉化為本回合額外攻擊力！',
+            targetSlots: [1, 2, 3],
+            dangerLevel: 'lethal'
           };
         }
         break;
@@ -457,25 +465,26 @@
           title: '料敵先機',
           icon: '🎯',
           summary: p0.arrowRainSlots && p0.arrowRainSlots.length
-            ? `鎖定 ${p0.arrowRainSlots.map(s => `${s + 1}號`).join('、')}（回合末 1 穿甲傷）`
-            : '本大回合無箭雨預警',
-          detail: '每 2 大回合（奇數回合）鎖定 2 格掛上【箭雨預警】，回合結束仍停留該格友軍受 1 點穿甲傷害。',
+            ? `鎖定 ${p0.arrowRainSlots.map(s => `${s + 1}號`).join('、')}（回合末 2 穿甲傷）`
+            : '每回合初掛 2 格【箭雨預警】',
+          detail: '每回合開始隨機鎖定 2 格掛上【箭雨預警】，玩家回合結束仍停留該格友軍受 2 點穿甲傷害。',
           targetSlots: (p0.arrowRainSlots || []).slice(),
           dangerLevel: (p0.arrowRainSlots && p0.arrowRainSlots.length) ? 'warn' : 'normal'
         };
         break;
       case 'expedition_sima_yi': {
-        const simayiUnit = p1.board[2];
-        const isFortified = Boolean(simayiUnit && simayiUnit.fortified);
+        const simayiAlive = p1.board.some(u => u && u.bossRole === 'simayi' && u.hp > 0);
         if (G.bossPhase === 1) {
           bossAction = {
             id: 'simayi_p1',
-            title: isFortified ? '退守大營（固守中）' : '堅壁清野（一階段）',
-            icon: isFortified ? '🏯' : '✉️',
-            summary: isFortified ? '已固守免戰・暫停密信與第4張+1費依舊' : '牌庫頂洗《內奸密信》・第4張+1費',
-            detail: isFortified
-              ? '司馬懿處於【固守】狀態：免疫傷害與目標指定，暫停《內奸密信》洗入；敵主將 ≤50% 血將解除並進入二階段！'
-              : '司馬懿坐鎮 3 號位免疫位移；每回合將《內奸密信》洗至玩家牌庫頂，且第 4 張牌起費用 +1；血量歸零則退守【固守】。',
+            title: !simayiAlive ? '司馬懿重傷休整中' : '堅壁清野（一階段）',
+            icon: !simayiAlive ? '🏯' : '✉️',
+            summary: !simayiAlive
+              ? `休整中暫停密信・第4張+1費仍生效`
+              : '在場每大回合末頂洗《內奸密信》・第4張+1費',
+            detail: !simayiAlive
+              ? '司馬懿休整中（2 回合後 50% 血歸位），暫停《內奸密信》洗入；敵主將 ≤50% 血將立刻觸發二階段！'
+              : '司馬懿坐鎮 3 號位（獨立擊退・免疫位移）；在場每大回合末將《內奸密信》洗至玩家牌庫頂，第 4 張牌起費用 +1。',
             targetSlots: [2],
             dangerLevel: 'warn'
           };
@@ -484,62 +493,14 @@
             id: 'simayi_p2',
             title: '鷹視狼顧（二階段）',
             icon: '🐺',
-            summary: '中軍壓制恢復・每回合頂洗《內奸密信》',
-            detail: '已移除【以逸待勞】與【退守大營】，司馬懿可被真正擊殺；【中軍壓制】持續運作。',
+            summary: simayiAlive ? '在場每大回合末頂洗《內奸密信》' : '司馬懿重傷休整中（暫停密信）',
+            detail: '二階段清除負面與封鎖我方空格，司馬懿在場期間每大回合末將《內奸密信》洗入玩家牌庫頂。',
             targetSlots: [2],
             dangerLevel: 'lethal'
           };
         }
         break;
       }
-      case 'expedition_sima_shi':
-        bossAction = {
-          id: 'simashi_inherit',
-          title: '承勢奪權',
-          icon: '⚡',
-          summary: (nextEnemyTurn % 2 === 0) ? '陣亡傳攻+2甲＋下回塞《內奸密信》' : '敵陣亡傳半攻至鄰軍＋2甲',
-          detail: '敵軍陣亡時將一半攻擊力轉移給相鄰敵軍並賦予 +2 護甲；每 2 回合塞入《內奸密信》。',
-          targetSlots: [],
-          dangerLevel: 'warn'
-        };
-        break;
-      case 'expedition_deng_zhong': {
-        const hasDeng = p1.board.some(u => u && u.bossRole === 'dengai');
-        const hasZhong = p1.board.some(u => u && u.bossRole === 'zhonghui');
-        bossAction = {
-          id: 'deng_zhong_dual',
-          title: '雙帥爭功',
-          icon: '⚔️',
-          summary: `${hasDeng ? '鄧艾封兩翼+打主將2' : ''}${hasDeng && hasZhong ? '・' : ''}${hasZhong ? '鍾會封3號位' : ''}` || '雙帥聯動',
-          detail: '鄧艾封鎖玩家空白兩翼並直傷主將 2 點；鍾會封印玩家 3 號位首詞綴與陣地；雙帥同活回 3 血，一人陣亡另一人永久 +3 攻與先攻。',
-          targetSlots: [0, 2, 4],
-          dangerLevel: 'lethal'
-        };
-        break;
-      }
-      case 'expedition_sima_zhao':
-        if (G.bossPhase === 1) {
-          bossAction = {
-            id: 'simazhao_p1',
-            title: '鏡像窺視（一階段）',
-            icon: '🪞',
-            summary: '窺視最高費手牌打出鏡像＋塞詛咒',
-            detail: '一階段每回合末窺視玩家最高費手牌，召喚減半費用之鏡像並塞入 1 張隨機詛咒牌。',
-            targetSlots: [],
-            dangerLevel: 'warn'
-          };
-        } else {
-          bossAction = {
-            id: 'simazhao_p2',
-            title: '洛陽決死（二階段）',
-            icon: '🔥',
-            summary: '全卡-1費・未擊殺敵將自傷 5',
-            detail: '二階段雙方全卡費用 -1；若玩家回合結束未能擊殺至少 1 名敵軍，主將承受 5 點天命反噬傷！',
-            targetSlots: [0, 1, 2, 3, 4],
-            dangerLevel: 'lethal'
-          };
-        }
-        break;
       default:
         if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.computeOvertimeIntent === 'function') {
           bossAction = Sanguo.OvertimeRegistry.computeOvertimeIntent(G, nextEnemyTurn);
@@ -577,23 +538,25 @@
       let targetSlot = null;
       let expectedDmg = atk;
 
-      // 簡化但精確之目標預測：優先正對位 -> 護衛 -> 其他敵將 -> 直擊主將
       if (p0.board[s]) {
         targetType = 'UNIT';
         targetSlot = s;
+        if (passId === 'expedition_xiahou_mao' && !p0.board[s]) expectedDmg += 1;
       } else {
         const guardIdx = p0.board.findIndex(au => au && typeof Sanguo.unitHasGuard === 'function' && Sanguo.unitHasGuard(au));
         if (guardIdx !== -1) {
           targetType = 'UNIT';
           targetSlot = guardIdx;
+          if (passId === 'expedition_xiahou_mao' && !p0.board[s]) expectedDmg += 1;
         } else {
           const anyAlly = p0.board.findIndex(Boolean);
           if (anyAlly !== -1) {
             targetType = 'UNIT';
             targetSlot = anyAlly;
+            if (passId === 'expedition_xiahou_mao' && !p0.board[s]) expectedDmg += 1;
           } else {
             targetType = 'HERO';
-            if (passId === 'expedition_xiahou_mao') expectedDmg += 1;
+            if (passId === 'expedition_xiahou_mao' && !p0.board[s]) expectedDmg += 1;
           }
         }
       }
@@ -621,11 +584,11 @@
     const passId = G.campaignCache.bossPassiveId;
 
     if (passId === 'expedition_xiahou_mao') {
-      // 敵軍對面為空格時對國力傷害 +1
-      if (ctx.attackerOwner === 1 && ctx.targetType === 'HERO' && typeof ctx.attackerSlot === 'number') {
-        if (!G.players[0].board[ctx.attackerSlot]) dmg += 1;
+      // 正對面為空格時普攻 +1
+      if (ctx.attackerOwner === 1 && typeof ctx.attackerSlot === 'number' && !G.players[0].board[ctx.attackerSlot]) {
+        dmg += 1;
       }
-      // 敵軍被正對面友軍攻擊時承受傷害 +1
+      // 遭正對面友軍攻擊受傷 +1
       if (ctx.targetOwner === 1 && ctx.attackerOwner === 0 && typeof ctx.attackerSlot === 'number' && ctx.attackerSlot === ctx.targetSlot) {
         dmg += 1;
       }
@@ -633,7 +596,8 @@
 
     if (passId === 'expedition_hao_zhao' && ctx.targetOwner === 1 && ctx.targetType === 'UNIT') {
       const b = G.players[1].board;
-      if (b[1] && b[2] && b[3] && dmg > 0) {
+      const haozhaoAlive = b.some(u => u && u.bossRole === 'haozhao' && u.hp > 0);
+      if (haozhaoAlive && b[1] && b[2] && b[3] && dmg > 0) {
         dmg = Math.max(1, dmg - 1);
       }
     }
@@ -669,7 +633,8 @@
       if (cc.bossReserveCapBonus > 0) {
         p1.reserveFoodCapBonus = cc.bossReserveCapBonus;
       }
-      // 奇襲險道詞綴：第 1/2/4/6 關使用專屬險道詞綴；第 3/5/7 關保留通用 +1 攻/+1 甲
+
+      // 奇襲險道專屬詞綴（第 1、2、4、6 關）
       if (G.campaign.routeType === 'AMBUSH') {
         if (passId === 'expedition_xiahou_mao') {
           spawnEnemyToken(G, 1, 'exp_token_vanguard_archer');
@@ -682,17 +647,10 @@
           if (hooks.addLog) hooks.addLog(G, `⚠️【奇襲險道】第 3 大回合起，姜維每 2 大回合額外於我方牌庫頂塞入《軍心動搖》！`);
         } else if (passId === 'expedition_guo_huai') {
           if (hooks.addLog) hooks.addLog(G, `⚠️【奇襲險道】箭雨預警格部署費用 +1！`);
-        } else if (!passId || !passId.startsWith('overtime_')) {
-          for (const c of [...p1.deck, ...p1.hand]) {
-            if (c && c.type === 'GENERAL') {
-              c.baseAtk += 1;
-              c.baseArmor += 1;
-            }
-          }
-          if (hooks.addLog) hooks.addLog(G, `⚠️【奇襲險道】敵軍全體武將獲得強化詞綴（+1 攻、+1 護甲）！`);
         }
       }
-      // 加時賽三大規則之一：每場開局固定發給 1 張 0 費《薪火相傳》
+
+      // 加時賽開局固定發給 1 張 0 費《薪火相傳》
       if (G.campaign.isOvertime && typeof Sanguo.createCardInstance === 'function') {
         const torch = Sanguo.createCardInstance('exp_token_torch');
         if (torch) {
@@ -700,16 +658,23 @@
           if (hooks.addLog) hooks.addLog(G, `🏮【星落不滅・加時規則】開局獲贈 0 費保底技能卡《薪火相傳》！`);
         }
       }
-      // 關卡開局站位
-      if (passId === 'expedition_sima_yi') {
-        spawnEnemyToken(G, 2, 'wei_simayi', { immuneMove: true, bossRole: 'simayi' });
-        if (hooks.addLog) hooks.addLog(G, `🐺【堅壁清野】司馬懿坐鎮敵方 3 號位（免疫普通位移）！`);
-      } else if (passId === 'expedition_deng_zhong') {
-        spawnEnemyToken(G, 0, 'wei_dengai', { bossRole: 'dengai', atk: 3, hp: 5 });
-        spawnEnemyToken(G, 4, 'wei_zhonghui', { bossRole: 'zhonghui', atk: 3, hp: 5 });
-        syncZhonghuiSeal(G);
-        if (hooks.addLog) hooks.addLog(G, `⚔️【雙帥爭功】鄧艾（1 號位）與鍾會（5 號位）同場現身！`);
+
+      // 坐陣 Boss 開局站位
+      if (passId === 'expedition_jiang_wei') {
+        spawnEnemyToken(G, 2, 'exp_boss_jiangwei', { bossRole: 'jiangwei' });
+        if (hooks.addLog) hooks.addLog(G, `🌟【天水麒麟】姜維（2/26 甲 1，本體直連）坐鎮敵方 3 號位！`);
+      } else if (passId === 'expedition_zhang_he') {
+        spawnEnemyToken(G, 2, 'exp_boss_zhanghe', { bossRole: 'zhanghe' });
+        if (hooks.addLog) hooks.addLog(G, `🐎【街亭急襲】張郃（2/34 甲 1，本體直連）坐鎮敵方 3 號位！`);
+      } else if (passId === 'expedition_hao_zhao') {
+        spawnEnemyToken(G, 2, 'exp_boss_haozhao', { bossRole: 'haozhao' });
+        syncHaozhaoFortress(G);
+        if (hooks.addLog) hooks.addLog(G, `🏰【鐵壁陳倉】郝昭（2/10 甲 3，獨立擊退）坐鎮敵方 3 號位！`);
+      } else if (passId === 'expedition_sima_yi') {
+        spawnEnemyToken(G, 2, 'exp_boss_simayi', { immuneMove: true, bossRole: 'simayi' });
+        if (hooks.addLog) hooks.addLog(G, `🐺【堅壁清野】司馬懿（3/14 甲 2，獨立擊退・免疫位移）坐鎮敵方 3 號位！`);
       }
+
       if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.runOvertimeHook === 'function') {
         Sanguo.OvertimeRegistry.runOvertimeHook(G, 'onBattleStart', ctx);
       }
@@ -732,9 +697,17 @@
       }
       syncCaoZhenAura(G);
       syncHaozhaoFortress(G);
-      syncZhonghuiSeal(G);
       if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.runOvertimeHook === 'function') {
         Sanguo.OvertimeRegistry.runOvertimeHook(G, 'onUnitDeploy', ctx);
+      }
+      computeEnemyIntent(G);
+      return;
+    }
+
+    if (hookName === 'onBossRetreat') {
+      syncHaozhaoFortress(G);
+      if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.runOvertimeHook === 'function') {
+        Sanguo.OvertimeRegistry.runOvertimeHook(G, 'onBossRetreat', ctx);
       }
       computeEnemyIntent(G);
       return;
@@ -745,7 +718,6 @@
       const deadOwner = G.players[owner];
       const oppIdx = 1 - owner;
       const oppP = G.players[oppIdx];
-      // 陣地【伏兵林】反擊（支援玩家與鏡像敵方）
       if (deadOwner && unit && isSlotBuffUsable(deadOwner, slot)) {
         const sb = deadOwner.slotBuffs[slot];
         if (sb.type === 'ambush_woods') {
@@ -758,37 +730,11 @@
           }
         }
       }
-      // 舊版第 8 關司馬師
-      if (owner === 1 && unit && passId === 'expedition_sima_shi') {
-        const baseAtk = typeof Sanguo.getUnitAtk === 'function' ? Sanguo.getUnitAtk(unit, G) : unit.atk;
-        const transfer = Math.max(1, Math.floor(baseAtk / 2));
-        for (const adj of [slot - 1, slot + 1]) {
-          if (adj >= 0 && adj < BOARD_SIZE && p1.board[adj]) {
-            p1.board[adj].atk += transfer;
-            p1.board[adj].armor += 2;
-            if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${adj}`, `⚡承勢+${transfer}攻+2甲`, 'text-amber-300');
-          }
-        }
-        if (hooks.addLog) hooks.addLog(G, `⚡【承勢奪權】敵將【${unit.name}】陣亡，轉移 ${transfer} 攻與 +2 護甲予相鄰敵軍！`);
-      }
-      // 舊版第 9 關鄧艾＆鍾會
-      if (owner === 1 && unit && passId === 'expedition_deng_zhong' && (unit.bossRole === 'dengai' || unit.bossRole === 'zhonghui')) {
-        syncZhonghuiSeal(G);
-        const otherRole = unit.bossRole === 'dengai' ? 'zhonghui' : 'dengai';
-        const survivorSlot = p1.board.findIndex(u => u && u.bossRole === otherRole && u.hp > 0);
-        if (survivorSlot !== -1) {
-          const surv = p1.board[survivorSlot];
-          surv.atk += 3;
-          if (!surv.keywords.includes('RUSH')) surv.keywords.push('RUSH');
-          surv.isPrep = false;
-          if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${survivorSlot}`, '🔥獨領+3攻先攻', 'text-rose-400');
-          if (hooks.addLog) hooks.addLog(G, `🔥【雙帥爭功】【${unit.name}】陣亡，【${surv.name}】永久 +3 攻並獲得先攻！`);
-        }
-      }
       if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.runOvertimeHook === 'function') {
         Sanguo.OvertimeRegistry.runOvertimeHook(G, 'onUnitDeath', ctx);
       }
       syncCaoZhenAura(G);
+      syncHaozhaoFortress(G);
       computeEnemyIntent(G);
       return;
     }
@@ -798,7 +744,7 @@
       checkBossPhaseTransition(G);
       const roundNum = Math.ceil((G.turnNumber || 1) / 2);
 
-      // 第 2 關姜維奇襲險道：第 3 大回合開始時，每 2 大回合額外將 1 張《軍心動搖》塞入玩家牌庫頂
+      // 第 2 關姜維奇襲險道：第 3 大回合起每 2 大回合塞 1 張《軍心動搖》入玩家牌庫頂
       if (pIdx === 0 && passId === 'expedition_jiang_wei' && G.campaign.routeType === 'AMBUSH') {
         if (roundNum >= 3 && (roundNum - 3) % 2 === 0 && G._jiangweiAmbushRound !== roundNum) {
           G._jiangweiAmbushRound = roundNum;
@@ -807,20 +753,31 @@
         }
       }
 
-      // 第 6 關郭淮：每 2 大回合（奇數大回合）鎖定玩家 2 個箭雨預警格位
+      // 第 6 關郭淮：每回合開始隨機掛 2 個【箭雨預警】（持續 1 回合）
       if (pIdx === 0 && passId === 'expedition_guo_huai') {
-        if (roundNum % 2 === 1) {
-          const allSlots = [0, 1, 2, 3, 4];
-          const picked = [];
-          for (let k = 0; k < 2; k++) {
-            const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : Math.random();
-            const idx = Math.floor(rand * allSlots.length);
-            picked.push(allSlots.splice(idx, 1)[0]);
+        const allSlots = [0, 1, 2, 3, 4];
+        const picked = [];
+        for (let k = 0; k < 2; k++) {
+          const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
+          const idx = Math.floor(rand * allSlots.length);
+          picked.push(allSlots.splice(idx, 1)[0]);
+        }
+        p0.arrowRainSlots = picked;
+        if (hooks.addLog) hooks.addLog(G, `🎯【渭水截擊・郭淮】第 ${roundNum} 大回合鎖定我方 ${picked.map(s => SLOT_NAMES[s]).join('、')} 掛上【箭雨預警】！`);
+      }
+
+      // 第 5 關郝昭 R3【重盾反衝】：敵方 R3 回合初將中路存活單位護甲等量轉化為本回合攻擊力
+      if (pIdx === 1 && passId === 'expedition_hao_zhao' && (p1.turnsTaken % 3 === 0)) {
+        const haozhaoAlive = p1.board.some(u => u && u.bossRole === 'haozhao' && u.hp > 0);
+        if (haozhaoAlive && hooks.applyEffect) {
+          for (const s of [1, 2, 3]) {
+            const u = p1.board[s];
+            if (u && u.armor > 0) {
+              hooks.applyEffect(G, 1, s, { type: 'atk_buff', val: u.armor, halfTurns: 1, label: `重盾+${u.armor}攻` });
+              if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${s}`, `🛡️重盾+${u.armor}攻`, 'text-amber-300');
+            }
           }
-          p0.arrowRainSlots = picked;
-          if (hooks.addLog) hooks.addLog(G, `🎯【渭水截擊・郭淮】第 ${roundNum} 大回合鎖定我方 ${picked.map(s => SLOT_NAMES[s]).join('、')} 掛上【箭雨預警】！`);
-        } else {
-          p0.arrowRainSlots = [];
+          if (hooks.addLog) hooks.addLog(G, `🛡️【郝昭・重盾反衝】中路守軍將護甲等量轉化為本回合攻擊力！`);
         }
       }
 
@@ -829,7 +786,6 @@
       }
       syncCaoZhenAura(G);
       syncHaozhaoFortress(G);
-      syncZhonghuiSeal(G);
       computeEnemyIntent(G);
       return;
     }
@@ -849,27 +805,24 @@
         }
       }
       if (pIdx === 0) {
-        // 第 6 關郭淮箭雨結算（1 點穿甲傷後清除）
+        // 第 6 關郭淮箭雨結算（2 點穿甲傷後清除）
         if (passId === 'expedition_guo_huai' && Array.isArray(p0.arrowRainSlots) && p0.arrowRainSlots.length > 0) {
           for (const s of p0.arrowRainSlots) {
             if (p0.board[s] && hooks.dealDamageToUnit) {
-              hooks.dealDamageToUnit(G, 0, s, 1, '【郭淮·箭雨】', { ignoreArmor: true, isDot: true });
+              hooks.dealDamageToUnit(G, 0, s, 2, '【郭淮·箭雨】', { ignoreArmor: true, isDot: true });
             }
           }
           if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
           p0.arrowRainSlots = [];
         }
-        // 第 3 關張郃：玩家回合結束若 1 和 5 號位皆為空（AND），塞入《糧道被截》到牌庫
-        if (passId === 'expedition_zhang_he' && !p0.board[0] && !p0.board[4]) {
+        // 第 3 關張郃：第 2 回合起，玩家回合結束 1 與 5 號位皆為空時，將《糧道被截》洗入玩家牌庫
+        const roundNum = Math.ceil((G.turnNumber || 1) / 2);
+        if (passId === 'expedition_zhang_he' && roundNum >= 2 && !p0.board[0] && !p0.board[4]) {
           insertCurseCard(G, 0, 'exp_curse_supply', false);
-          if (hooks.addLog) hooks.addLog(G, `🚧【街亭急襲・張郃】1 與 5 號位皆空，塞入 1 張《糧道被截》至牌庫！`);
-        }
-        // 舊版第 10 關司馬昭二階段
-        if (passId === 'expedition_sima_zhao' && G.bossPhase === 2 && (p0.killsThisTurn || 0) === 0) {
-          if (hooks.dealDamageToHero) hooks.dealDamageToHero(G, 0, 5, '【司馬昭·天命反噬】', { selfDamage: true });
+          if (hooks.addLog) hooks.addLog(G, `🚧【街亭急襲・張郃】第 ${roundNum} 回合末 1 與 5 號位皆空，洗入 1 張《糧道被截》至牌庫！`);
         }
       } else if (pIdx === 1) {
-        // 第 2 關姜維：自動移至正對玩家最高攻武將的空格並獲護甲 +1
+        // 第 2 關姜維：敵方回合結束跳向正對玩家最高攻武將的空格並護甲 +1
         if (passId === 'expedition_jiang_wei') {
           let bestP0Slot = -1, bestP0Atk = -1;
           for (let s = 0; s < BOARD_SIZE; s++) {
@@ -879,117 +832,115 @@
               if (a > bestP0Atk) { bestP0Atk = a; bestP0Slot = s; }
             }
           }
-          if (bestP0Slot !== -1 && !p1.board[bestP0Slot]) {
-            const moverSlot = p1.board.findIndex((eu, idx) => eu && idx !== bestP0Slot && !eu.immuneMove);
-            if (moverSlot !== -1) {
-              const mover = p1.board[moverSlot];
-              p1.board[moverSlot] = null;
-              p1.board[bestP0Slot] = mover;
-              mover.slot = bestP0Slot;
-              mover.armor += 1;
-              if (hooks.addLog) hooks.addLog(G, `🌟【天水奇才・姜維】【${mover.name}】移至 ${SLOT_NAMES[bestP0Slot]} 對峙並獲得 +1 護甲！`);
-            }
+          const jwSlot = p1.board.findIndex(eu => eu && eu.bossRole === 'jiangwei');
+          if (bestP0Slot !== -1 && jwSlot !== -1 && jwSlot !== bestP0Slot && !p1.board[bestP0Slot] && !(hooks.isUnitMoveImmune && hooks.isUnitMoveImmune(p1.board[jwSlot], G, 1, jwSlot))) {
+            const mover = p1.board[jwSlot];
+            p1.board[jwSlot] = null;
+            p1.board[bestP0Slot] = mover;
+            mover.slot = bestP0Slot;
+            mover.armor += 1;
+            if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${bestP0Slot}`, '🌟麒麟+1甲', 'text-sky-300');
+            if (hooks.addLog) hooks.addLog(G, `🌟【天水麒麟・姜維】跳至 ${SLOT_NAMES[bestP0Slot]} 對峙玩家最高攻武將並獲得 +1 護甲！`);
+          } else if (jwSlot !== -1) {
+            p1.board[jwSlot].armor += 1;
+            if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${jwSlot}`, '🌟麒麟+1甲', 'text-sky-300');
           }
         }
-        // 第 3 關張郃 3 大回合循環：1. 兩翼召街亭輕騎 -> 2. 塞《軍心動搖》 -> 3. 休整
+        // 第 3 關張郃意圖循環：R1 隨機於 1 或 5 號位召喚《街亭輕騎》 -> R2 兩翼合圍 -> R3 急行變陣
         if (passId === 'expedition_zhang_he') {
           const mod = p1.turnsTaken % 3;
           if (mod === 1) {
-            [0, 4].forEach(s => { if (!p1.board[s]) spawnEnemyToken(G, s, 'exp_token_cavalry', { rush: true }); });
-            if (hooks.addLog) hooks.addLog(G, `🐎【張郃】兩翼召喚 3/2 突襲【街亭輕騎】！`);
+            const emptyFlanks = [0, 4].filter(s => !p1.board[s]);
+            if (emptyFlanks.length > 0) {
+              const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
+              const pickSlot = emptyFlanks[Math.floor(rand * emptyFlanks.length)];
+              spawnEnemyToken(G, pickSlot, 'exp_token_cavalry');
+              if (hooks.addLog) hooks.addLog(G, `🐎【張郃・奇兵襲翼】於 ${SLOT_NAMES[pickSlot]} 召喚 2/2【街亭輕騎】！`);
+            }
           } else if (mod === 2) {
-            insertCurseCard(G, 0, 'exp_curse_morale', false);
-            if (hooks.addLog) hooks.addLog(G, `💔【張郃】將 1 張《軍心動搖》塞入玩家牌庫！`);
+            for (const s of [0, 4]) {
+              if (p0.board[s] && hooks.dealDamageToUnit) {
+                hooks.dealDamageToUnit(G, 0, s, 2, '【張郃·兩翼合圍】', { isNormalAttack: false });
+              } else if (!p0.board[s] && hooks.dealDamageToHero) {
+                hooks.dealDamageToHero(G, 0, 3, '【張郃·兩翼合圍】');
+              }
+            }
+            if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+            if (hooks.addLog) hooks.addLog(G, `⚔️【張郃・兩翼合圍】打擊我方 1、5 號位各 2 傷（空位對主將打 3 傷）！`);
           } else {
-            if (hooks.addLog) hooks.addLog(G, `🛡️【張郃】收斂兵鋒休整蓄勢。`);
+            const zhSlot = p1.board.findIndex(u => u && u.bossRole === 'zhanghe');
+            if (zhSlot !== -1) {
+              const zh = p1.board[zhSlot];
+              const emptySlots = [0, 1, 2, 3, 4].filter(s => s !== zhSlot && !p1.board[s]);
+              if (emptySlots.length > 0 && !(hooks.isUnitMoveImmune && hooks.isUnitMoveImmune(zh, G, 1, zhSlot))) {
+                const randPos = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
+                const dest = emptySlots[Math.floor(randPos * emptySlots.length)];
+                p1.board[zhSlot] = null;
+                p1.board[dest] = zh;
+                zh.slot = dest;
+              }
+              const randBuff = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
+              const gainedAtk = zh._zhangheAtkGained || 0;
+              if (randBuff < 0.5 && gainedAtk < 4) {
+                zh.atk += 1;
+                zh._zhangheAtkGained = gainedAtk + 1;
+                if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${zh.slot}`, '🐎急行+1攻', 'text-amber-300');
+                if (hooks.addLog) hooks.addLog(G, `🐎【張郃・急行變陣】移至 ${SLOT_NAMES[zh.slot]}，自身攻擊力 +1（累計 +${zh._zhangheAtkGained}/4）！`);
+              } else {
+                zh.armor += 2;
+                if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${zh.slot}`, '🛡️急行+2甲', 'text-sky-300');
+                if (hooks.addLog) hooks.addLog(G, `🐎【張郃・急行變陣】移至 ${SLOT_NAMES[zh.slot]}，獲得護甲 +2！`);
+              }
+            }
           }
         }
         // 第 4 關曹真險道：敵方 3 號位帥帳每回合回 2 血
         if (passId === 'expedition_cao_zhen' && p1.enemyCommandTentSlot === 2 && p1.board[2] && hooks.healUnit) {
           hooks.healUnit(G, 1, 2, 2, '【帥帳】');
         }
-        // 第 5 關郝昭 3 大回合循環：1. 補滿中路重裝守軍並全體護甲 +2 -> 2. 塞《營中疫病》並對最高攻友將造 2 傷 -> 3. 休整
+        // 第 5 關郝昭 3 大回合循環（郝昭在場時執行）：R1 補滿中路+2甲 -> R2 火油塞疫病+打中路2傷 -> R3 重盾反衝(於回合初已生效)
         if (passId === 'expedition_hao_zhao') {
-          const mod = p1.turnsTaken % 3;
-          if (mod === 1) {
-            for (const s of [1, 2, 3]) {
-              if (!p1.board[s]) {
-                spawnEnemyToken(G, s, 'exp_token_garrison');
+          const haozhaoAlive = p1.board.some(u => u && u.bossRole === 'haozhao' && u.hp > 0);
+          if (haozhaoAlive) {
+            const mod = p1.turnsTaken % 3;
+            if (mod === 1) {
+              for (const s of [1, 2, 3]) {
+                if (!p1.board[s]) {
+                  spawnEnemyToken(G, s, 'exp_token_garrison');
+                }
               }
-            }
-            syncHaozhaoFortress(G);
-            for (let s = 0; s < BOARD_SIZE; s++) {
-              if (p1.board[s] && hooks.applyEffect) {
-                hooks.applyEffect(G, 1, s, { type: 'armor_buff', val: 2, halfTurns: 2, label: '堅城+2甲' });
+              syncHaozhaoFortress(G);
+              for (let s = 0; s < BOARD_SIZE; s++) {
+                if (p1.board[s] && hooks.applyEffect) {
+                  hooks.applyEffect(G, 1, s, { type: 'armor_buff', val: 2, halfTurns: 2, label: '築壘+2甲' });
+                }
               }
-            }
-            if (hooks.addLog) hooks.addLog(G, `🏰【郝昭】補滿中路【重裝守軍】並使敵全軍獲得護甲 +2！`);
-          } else if (mod === 2) {
-            insertCurseCard(G, 0, 'exp_curse_plague', false);
-            let bestP0Slot = -1, bestP0Atk = -1;
-            for (let s = 0; s < BOARD_SIZE; s++) {
-              const au = p0.board[s];
-              if (au && !au.fortified) {
-                const a = typeof Sanguo.getUnitAtk === 'function' ? Sanguo.getUnitAtk(au, G) : au.atk;
-                if (a > bestP0Atk) { bestP0Atk = a; bestP0Slot = s; }
+              if (hooks.addLog) hooks.addLog(G, `🏰【郝昭・築壘修城】補滿中路《重裝守軍》並使敵全體護甲 +2！`);
+            } else if (mod === 2) {
+              if (typeof Sanguo.createCardInstance === 'function' && hooks.addCardToHand) {
+                const plague = Sanguo.createCardInstance('exp_curse_plague');
+                if (plague) {
+                  plague._skipEndTurnThisTurn = true;
+                  hooks.addCardToHand(G, 0, plague);
+                }
               }
-            }
-            if (bestP0Slot !== -1 && hooks.dealDamageToUnit) {
-              hooks.dealDamageToUnit(G, 0, bestP0Slot, 2, '【郝昭·城防矢石】', { isNormalAttack: false });
+              for (const s of [1, 2, 3]) {
+                if (p0.board[s] && hooks.dealDamageToUnit) {
+                  hooks.dealDamageToUnit(G, 0, s, 2, '【郝昭·火油守城】', { isNormalAttack: false });
+                }
+              }
               if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+              if (hooks.addLog) hooks.addLog(G, `🔥【郝昭・火油守城】塞入《營中疫病》至手牌，並對我方 2、3、4 號位各打 2 傷！`);
             }
-            if (hooks.addLog) hooks.addLog(G, `☣️【郝昭】塞入 1 張《營中疫病》進牌庫並對我方最高攻武將造成 2 傷！`);
-          } else {
-            if (hooks.addLog) hooks.addLog(G, `🛡️【郝昭】固守待援，本回合休整。`);
           }
         }
-        // 第 7 關司馬懿：一階段(未固守)與二階段運作【中軍壓制】，固守時暫停
+        // 第 7 關司馬懿：一階段與二階段皆在司馬懿在場時每大回合末洗入《內奸密信》至玩家牌庫頂
         if (passId === 'expedition_sima_yi') {
-          const simayi = p1.board[2];
-          if (simayi && simayi.bossRole === 'simayi' && !simayi.fortified && simayi.hp > 0) {
+          const simayi = p1.board.find(u => u && u.bossRole === 'simayi' && u.hp > 0);
+          if (simayi) {
             insertCurseCard(G, 0, 'exp_curse_spy', true);
-            if (hooks.addLog) hooks.addLog(G, `✉️【司馬懿・中軍壓制】將《內奸密信》洗入玩家牌庫頂！`);
+            if (hooks.addLog) hooks.addLog(G, `✉️【司馬懿】將《內奸密信》洗入玩家牌庫頂！`);
           }
-        }
-        // 舊版第 8 關司馬師
-        if (passId === 'expedition_sima_shi' && p1.turnsTaken % 2 === 0) {
-          insertCurseCard(G, 0, 'exp_curse_spy', false);
-          if (hooks.addLog) hooks.addLog(G, `✉️【司馬師】每 2 回合塞入 1 張《內奸密信》至牌庫！`);
-        }
-        // 舊版第 9 關鄧艾＆鍾會
-        if (passId === 'expedition_deng_zhong') {
-          const hasDeng = p1.board.some(u => u && u.bossRole === 'dengai' && u.hp > 0);
-          const hasZhong = p1.board.some(u => u && u.bossRole === 'zhonghui' && u.hp > 0);
-          if (hasDeng) {
-            const emptyFlanks = [0, 4].filter(s => !p0.board[s]);
-            if (emptyFlanks.length > 0) {
-              const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : Math.random();
-              const fSlot = emptyFlanks[Math.floor(rand * emptyFlanks.length)];
-              p0.barricades[fSlot] = Math.max(p0.barricades[fSlot] || 0, 1);
-            }
-            if (hooks.dealDamageToHero) hooks.dealDamageToHero(G, 0, 2, '【鄧艾·偷渡直擊】');
-          }
-          if (hasDeng && hasZhong && hooks.healHero) {
-            hooks.healHero(G, 1, 3, '【雙帥同場】');
-          }
-        }
-        // 舊版第 10 關司馬昭一階段
-        if (passId === 'expedition_sima_zhao' && G.bossPhase === 1) {
-          let maxC = null;
-          for (const c of p0.hand) {
-            if (!maxC || c.cost > maxC.cost) maxC = c;
-          }
-          const emptyS = p1.board.findIndex(u => u === null);
-          if (maxC && maxC.type === 'GENERAL' && emptyS !== -1) {
-            spawnEnemyToken(G, emptyS, maxC.id, { rush: true });
-            if (hooks.addLog) hooks.addLog(G, `🪞【司馬昭・窺視鏡像】複製玩家高費武將【${maxC.name}】登場！`);
-          } else if (maxC && hooks.dealDamageToHero) {
-            const mirrorDmg = Math.max(1, Math.ceil(maxC.cost / 2));
-            hooks.dealDamageToHero(G, 0, mirrorDmg, `【司馬昭·鏡像反制(${maxC.name})】`);
-          }
-          const curses = ['exp_curse_morale', 'exp_curse_supply', 'exp_curse_spy', 'exp_curse_plague'];
-          const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : Math.random();
-          insertCurseCard(G, 0, curses[Math.floor(rand * curses.length)], false);
         }
       }
       if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.runOvertimeHook === 'function') {
@@ -998,7 +949,6 @@
       checkBossPhaseTransition(G);
       syncCaoZhenAura(G);
       syncHaozhaoFortress(G);
-      syncZhonghuiSeal(G);
       computeEnemyIntent(G);
     }
   }

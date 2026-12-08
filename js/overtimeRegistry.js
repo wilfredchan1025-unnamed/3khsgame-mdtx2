@@ -39,15 +39,21 @@
           theme: '加時終章（洛陽線・一）',
           faction: 'WEI',
           aiDifficulty: 'hard',
-          hp: 44,
-          deckSize: 19,
+          hp: 46,
+          deckSize: 20,
+          enemyHandMode: 'fodder_only',
+          fodderPool: ['exp_fodder_wei_escort'],
+          enemyStartFood: 2,
+          enemyFoodCap: 4,
+          enemyMaxPlaysPerTurn: 1,
+          enemyPreferSlots: [1, 3],
           isOvertime: true,
           routeId: 'luoyang_234',
           passiveId: 'overtime_xinpi_caoyu',
-          passiveName: '天子節杖',
-          passiveDesc: '開局 3 號位部署 0/8/2《天子節杖》（不可攻/位移/單體計策/側翼護衛）；在場時敵全體免疫負面、每 2 回合頂洗《糧道被截》；擊破後敵全體清甲且本回合 -2 攻。',
+          passiveName: '天子節杖（破陣反噬）',
+          passiveDesc: '開局 3 號位部署 0/8/2《天子節杖》（Boss免疫/不可攻/不可位移/側翼護衛）；在場時敵全體免疫負面、每 2 回合頂洗《糧道被截》；擊破節杖時敵全體清甲且本回合 -2 攻，主將受 8 點崩潰真傷（不重生）。',
           rewardGold: 130,
-          signatureCards: ['wei_caoren', 'wei_dianwei', 'wei_jianbi', 'wei_zhangliao']
+          signatureCards: ['exp_fodder_wei_escort']
         },
         {
           stageNo: 9,
@@ -56,15 +62,20 @@
           theme: '加時終章（洛陽線・二）',
           faction: 'WEI',
           aiDifficulty: 'hard',
-          hp: 48,
+          hp: 54,
           deckSize: 20,
+          enemyHandMode: 'fodder_only',
+          fodderPool: ['exp_fodder_manchong_2', 'exp_fodder_manchong_3'],
+          enemyStartFood: 2,
+          enemyFoodCap: 4,
+          enemyMaxPlaysPerTurn: 1,
           isOvertime: true,
           routeId: 'luoyang_234',
           passiveId: 'overtime_manchong',
-          passiveName: '毀營焚寨',
-          passiveDesc: '每 3 回合（第 2、5、8 回合預告，下回合觸發）鎖定我方 1 個陣地格（無則鎖定友軍格）發動火攻破陣：陣地失效 2 回合並對該格友軍造 4 傷。',
+          passiveName: '毀營焚寨（獨立擊退）',
+          passiveDesc: '滿寵坐鎮 3 號位（3/14 甲 3，Boss免疫・免疫位移・擊退休整 2 回合）；每 3 回合（R2/R5/R8 預告，下回合觸發）鎖定我方 1 個陣地格發動火攻：陣地失效 2 回合並對守軍造成 4 傷；擊退休整可中斷蓄力。',
           rewardGold: 145,
-          signatureCards: ['wei_xiahoudun', 'wei_guojia', 'wei_duanliang', 'wei_quhu']
+          signatureCards: ['exp_fodder_manchong_2', 'exp_fodder_manchong_3']
         },
         {
           stageNo: 10,
@@ -73,17 +84,22 @@
           theme: '加時終章（洛陽線・最終決戰）',
           faction: 'WEI',
           aiDifficulty: 'master',
-          hp: 56,
-          deckSize: 22,
+          hp: 68,
+          deckSize: 20,
+          enemyHandMode: 'fodder_only',
+          fodderPool: ['exp_fodder_imperial_guard'],
+          enemyStartFood: 3,
+          enemyFoodCap: 5,
+          enemyMaxPlaysPerTurn: 1,
           isOvertime: true,
           isDualPhase: true,
           phase2Threshold: 0.45,
           routeId: 'luoyang_234',
           passiveId: 'overtime_caorui',
           passiveName: '天子親征 / 大魏國運',
-          passiveDesc: '一階段（>45%血）：每回合頒布【魏帝聖旨】（奇數格-2攻 / 計策+1費 / 敵全體+2甲）。二階段（≤45%血）：召滿 5 格 4/4/2 突襲【禁軍虎豹騎】並開啟決戰洛陽：雙方全卡 -1 費（最低 1），回合末未擊殺敵軍主將受 5 傷。',
+          passiveDesc: '一階段（>45%血）：fodder 禁軍步卒＋每回合初頒布【魏帝聖旨】（奇數格 -2 攻 / 計策 +1 費 / 敵全體 +2 甲）。二階段（≤45%血）：轉為純意圖主導，清空雜兵於 1～5 號位召滿 4/4/2 先攻【禁軍虎豹騎】；全場卡牌 -1 費（最低 1），玩家回合末未擊殺敵軍受 5 點天命傷害！',
           rewardGold: 200,
-          signatureCards: ['wei_caocao', 'wei_simayi', 'wei_xunyu', 'wei_xuchu']
+          signatureCards: ['exp_token_hubao', 'exp_fodder_imperial_guard']
         }
       ]
     },
@@ -103,15 +119,20 @@
           theme: '加時終章（東吳線・一）',
           faction: 'WU',
           aiDifficulty: 'hard',
-          hp: 40,
-          deckSize: 19,
+          hp: 45,
+          deckSize: 20,
+          enemyHandMode: 'fodder_only',
+          fodderPool: ['exp_fodder_wu_sailor'],
+          enemyStartFood: 2,
+          enemyFoodCap: 4,
+          enemyMaxPlaysPerTurn: 1,
           isOvertime: true,
           routeId: 'wu_betrayal',
           passiveId: 'overtime_xusheng_dingfeng',
           passiveName: '草人疑城・潮汐平移',
-          passiveDesc: '開局隨機偽裝 2 格 3/6《草人疑城》戰船（普攻碎裂並使攻擊者下回暈眩；計策／範圍安全碎裂）。每回合末雙方非免疫位移單位統一向右平移 1 格（5→1 繞回）。',
+          passiveDesc: '開局隨機部署 2 格偽裝為 3/6 戰船之《草人疑城》（單體普攻命中碎裂並下回合暈眩；AOE／計策安全碎裂）。每回合結束雙方非免疫位移單位統一向右平移 1 格（5→1 繞回）。',
           rewardGold: 130,
-          signatureCards: ['wu_dingfeng', 'wu_zhoutai', 'wu_ganning', 'wu_lingtong']
+          signatureCards: ['exp_fodder_wu_sailor']
         },
         {
           stageNo: 9,
@@ -120,15 +141,20 @@
           theme: '加時終章（東吳線・二）',
           faction: 'WU',
           aiDifficulty: 'hard',
-          hp: 45,
+          hp: 52,
           deckSize: 20,
+          enemyHandMode: 'fodder_only',
+          fodderPool: ['exp_fodder_wu_fire', 'exp_fodder_wu_archer'],
+          enemyStartFood: 2,
+          enemyFoodCap: 4,
+          enemyMaxPlaysPerTurn: 1,
           isOvertime: true,
           routeId: 'wu_betrayal',
           passiveId: 'overtime_luxun',
           passiveName: '火燒連營',
-          passiveDesc: '玩家回合結束時，凡左右相鄰有其他友軍的單位各受 2 點穿甲火傷；當回合觸發連營火傷則塞 1 張《營中疫病》入手牌（下回合起結算）。',
+          passiveDesc: '玩家回合結束掃描戰場，凡左右相鄰有友軍之單位均受 2 點無視護甲火傷；只要觸發火燒連營，額外塞 1 張《營中疫病》入玩家手牌（每回合限 1 張）。',
           rewardGold: 145,
-          signatureCards: ['wu_luxun', 'wu_zhouyu', 'wu_huanggai', 'wu_taishici']
+          signatureCards: ['exp_fodder_wu_fire', 'exp_fodder_wu_archer']
         },
         {
           stageNo: 10,
@@ -137,17 +163,20 @@
           theme: '加時終章（東吳線・最終決戰）',
           faction: 'WU',
           aiDifficulty: 'master',
-          hp: 54,
-          deckSize: 22,
+          hp: 64,
+          deckSize: 0,
+          enemyHandMode: 'intent_only',
+          enemyStartFood: 0,
+          enemyFoodCap: 0,
           isOvertime: true,
           isDualPhase: true,
           phase2Threshold: 0.50,
           routeId: 'wu_betrayal',
           passiveId: 'overtime_sunquan',
-          passiveName: '制衡朝堂 / 江東霸業',
-          passiveDesc: '一階段（>50%血）：每回合末棄殘兵補新兵並強制玩家隨機棄 1 非詛咒牌再抽 1。二階段（≤50%血）：1/5 號位施加【赤壁烈焰】（回合末 2 穿甲傷），2/3/4 號位【長江天險】（部署 +1 費），孫權依玩家手牌數獲等量主將護甲。',
+          passiveName: '坐斷東南 / 吳王霸業',
+          passiveDesc: '孫權坐鎮 3 號位（3/16 甲 2，獨立擊退）。一階段（>50%）：回合始【君臣制衡】＋循環：R1 兩翼召《錦帆水師》並向中路推擠 → R2《碧眼制衡》洗回低費牌抽1並打中路 2 水傷 → R3 吸吳軍甲回血並塞《軍心動搖》。二階段（≤50%）：1/5 號位【赤壁餘燼】蔓延、3 號位【長江天險】+1 費且免疫水火、每 2 回合補《丹陽精兵》、吳軍陣亡孫權永久 +1 攻。',
           rewardGold: 200,
-          signatureCards: ['wu_sunquan', 'wu_lusu', 'wu_zhouyu', 'wu_sunshangxiang']
+          signatureCards: ['exp_token_jinfan', 'exp_token_danyang']
         }
       ]
     },
@@ -167,15 +196,19 @@
           theme: '加時終章（七星線・一）',
           faction: 'SHU',
           aiDifficulty: 'hard',
-          hp: 42,
-          deckSize: 19,
+          hp: 48,
+          deckSize: 0,
+          directBodyLink: true,
+          enemyHandMode: 'intent_only',
+          enemyStartFood: 0,
+          enemyFoodCap: 0,
           isOvertime: true,
           routeId: 'seven_stars',
           passiveId: 'overtime_guanyu_phantom',
-          passiveName: '水淹七軍・單騎破甲',
-          passiveDesc: '開局及每 3 回合淹沒我方 2 格持續 2 回合（不可部署）；敵方每回合末對我方當前血量最高武將造 4 點穿甲傷並將溢出傷害貫穿主將。',
+          passiveName: '拖刀蓄勢（本體直連）',
+          passiveDesc: '關羽幻影坐鎮 3 號位（3/48 甲 2，本體直連・Boss免疫）。回合末移向我方最高攻格位，若整回合未對其造成傷害永久 +2 攻。循環：R1【水淹七軍】淹沒 2 格（禁下怪/清甲/禁移）→ R2【青龍斬月】正對 6 穿甲貫穿（空位打主將 5）→ R3【單刀赴會】+4 甲（我方 ≥3 單位全場 2 傷）。',
           rewardGold: 130,
-          signatureCards: ['shu_guanyu', 'shu_guanping', 'shu_zhangfei', 'shu_zhaoyun']
+          signatureCards: []
         },
         {
           stageNo: 9,
@@ -184,15 +217,18 @@
           theme: '加時終章（七星線・二）',
           faction: 'WEI',
           aiDifficulty: 'hard',
-          hp: 50,
-          deckSize: 21,
+          hp: 56,
+          deckSize: 0,
+          enemyHandMode: 'intent_only',
+          enemyStartFood: 0,
+          enemyFoodCap: 0,
           isOvertime: true,
           routeId: 'seven_stars',
           passiveId: 'overtime_caocao_phantom',
-          passiveName: '魏武遺風',
-          passiveDesc: '每回合固定循環切換光環：①《短歌行》雙方抽+1、全卡-1費(最低1) → ②《唯才是舉》SR/SSR+3攻、N卡-1攻 → ③《挾天子》禁止打出非詛咒/非薪火計策與寶物。',
+          passiveName: '奸雄借勢（獨立擊退）',
+          passiveDesc: '曹操坐鎮 3 號位（3/15 甲 2，獨立擊退）。我方打出 SR/SSR（含寶物）時曹操獲 +2 甲（每回限 2 次）。循環：R1【短歌行】全場武將 -1 費並兩側召《青州兵》→ R2【龜雖壽】N/R +2 攻、標記最高費友將（未位移則叛變半攻打主將）→ R3【觀滄海】全場武將 2 傷並頂洗《內奸密信》。',
           rewardGold: 145,
-          signatureCards: ['wei_caocao', 'wei_guojia', 'wei_zhangliao', 'wei_xunyou']
+          signatureCards: ['exp_token_qingzhou']
         },
         {
           stageNo: 10,
@@ -201,21 +237,23 @@
           theme: '加時終章（七星線・最終決戰）',
           faction: 'SHU',
           aiDifficulty: 'master',
-          hp: 56,
-          deckSize: 16,
+          hp: 66,
+          deckSize: 0,
+          enemyHandMode: 'intent_only',
+          enemyStartFood: 0,
+          enemyFoodCap: 0,
           isOvertime: true,
           isDualPhase: true,
           phase2Threshold: 0.50,
           routeId: 'seven_stars',
           passiveId: 'overtime_zhuge_mirror',
-          passiveName: '八陣鏡像 / 天命難違',
-          passiveDesc: '一階段：複製玩家最強 8 張牌（×2 成 16 張）與 5 格陣地為鏡像敵陣。二階段（≤50%血）：敵我陣地完全對調並啟動【星落倒數】，5 回合後雙方主將每回合流失 6 點生命！',
+          passiveName: '奇門鏡像 / 星落天命反轉',
+          passiveDesc: '一階段：每回合始從玩家評分前 6 名鏡像武將池隨機部署 1 名（陣地 1:1 鏡像）；循環 R1【木牛轉運】→ R2【空城疑兵】→ R3【八陣反噬】。二階段（≤50%）：互換陣地 3 回合，頂部 5 盞七星燈每回合熄 1 盞（1～2 盞全場 -1 費；3～4 盞全場 +2 攻；第 5 盞起雙方每回受 6 點天命真傷）。',
           rewardGold: 200,
-          signatureCards: ['shu_zhugeliang', 'shu_jiangwei', 'shu_zhaoyun', 'shu_guanyu']
+          signatureCards: []
         }
       ]
     },
-    // 舊版加時賽路線保留於註冊表（停用不進入隨機池）
     legacy_sima: {
       id: 'legacy_sima',
       title: '星落五丈・司馬遺澤（舊版備份）',
@@ -224,58 +262,7 @@
       omenTitle: '星落舊篇',
       omenWarning: '舊版司馬家終章備份（已由三線終章取代）',
       enabled: false,
-      stages: [
-        {
-          stageNo: 8,
-          id: 'exp_simashi',
-          name: '長安破關・司馬師',
-          theme: '加時終章（一）',
-          faction: 'WEI',
-          aiDifficulty: 'hard',
-          hp: 44,
-          deckSize: 18,
-          isOvertime: true,
-          passiveId: 'expedition_sima_shi',
-          passiveName: '承勢奪權',
-          passiveDesc: '敵軍陣亡時將一半攻擊力轉移給相鄰敵軍並賦予護甲 +2；每 2 回合塞入《內奸密信》。',
-          rewardGold: 130,
-          signatureCards: ['wei_zhangliao', 'wei_xunyou', 'wei_xiahoudun', 'wei_guandu']
-        },
-        {
-          stageNo: 9,
-          id: 'exp_dengai_zhonghui',
-          name: '潼關天險・鄧艾＆鍾會',
-          theme: '加時終章（二・雙帥同場）',
-          faction: 'WEI',
-          aiDifficulty: 'master',
-          hp: 48,
-          deckSize: 19,
-          isOvertime: true,
-          passiveId: 'expedition_deng_zhong',
-          passiveName: '雙帥爭功',
-          passiveDesc: '1 號位鄧艾與 5 號位鍾會雙帥同場；同時存活每回合回 3 血，一人陣亡另一人永久 +3 攻與先攻。',
-          rewardGold: 145,
-          signatureCards: ['wei_dengai', 'wei_zhonghui', 'wei_hubao', 'wei_xietianzi']
-        },
-        {
-          stageNo: 10,
-          id: 'exp_simazhao',
-          name: '洛陽決戰・司馬昭＆曹魏國運',
-          theme: '加時終章（最終決戰）',
-          faction: 'WEI',
-          aiDifficulty: 'master',
-          hp: 54,
-          deckSize: 20,
-          isOvertime: true,
-          isDualPhase: true,
-          phase2Threshold: 0.40,
-          passiveId: 'expedition_sima_zhao',
-          passiveName: '窺伺鏡像 / 國運決死',
-          passiveDesc: '一階段窺視玩家最高費手牌打出鏡像；二階段召滿 5 格虎豹騎。',
-          rewardGold: 200,
-          signatureCards: ['wei_caocao', 'wei_simayi', 'wei_xunyu', 'wei_xuchu']
-        }
-      ]
+      stages: []
     }
   };
 
@@ -290,7 +277,7 @@
     return r ? r.stages.slice() : ROUTES.luoyang_234.stages.slice();
   }
 
-  function pickRouteForRun({ runSeed = 1, deterministic = false, unlockedStamps = [], forcedRouteId = null } = {}) {
+  function pickRouteForRun({ runSeed = 1, deterministic = false, unlockedStamps = [], lastRouteId = null, forcedRouteId = null } = {}) {
     if (forcedRouteId && ROUTES[forcedRouteId] && ROUTES[forcedRouteId].enabled) {
       return forcedRouteId;
     }
@@ -307,7 +294,10 @@
     const unlockedSet = new Set(Array.isArray(unlockedStamps) ? unlockedStamps : []);
     const weighted = ACTIVE_ROUTE_IDS.map(id => {
       const route = ROUTES[id];
-      const w = (route.stampId && !unlockedSet.has(route.stampId)) ? 3 : 1;
+      let w = (route.stampId && !unlockedSet.has(route.stampId)) ? 3 : 1;
+      if (lastRouteId && id === lastRouteId) {
+        w *= 0.25;
+      }
       return { id, w };
     });
     const totalW = weighted.reduce((acc, x) => acc + x.w, 0);
@@ -338,7 +328,8 @@
         if (!entry || !entry.cardId) return false;
         if (entry.cardId === 'exp_token_torch' || entry.cardId === 'exp_token_desperate') return false;
         if (expCards.isCurseCard && expCards.isCurseCard(entry)) return false;
-        return Boolean(db[entry.cardId]);
+        const def = db[entry.cardId];
+        return Boolean(def && def.type === 'GENERAL' && !def.token);
       });
 
     eligible.sort((a, b) => {
@@ -356,37 +347,28 @@
       return a.idx - b.idx;
     });
 
-    const core8 = eligible.slice(0, 8).map(({ entry }) => ({
+    const mirrorUnitPool = eligible.slice(0, 6).map(({ entry }, idx) => ({
       cardId: entry.cardId,
       atkBonus: Number(entry.atkBonus) || 0,
       hpBonus: Number(entry.hpBonus) || 0,
       costDelta: Number(entry.costDelta) || 0,
       mods: Array.isArray(entry.mods) ? entry.mods.slice(0, 2) : [],
-      baizhanKills: Math.max(0, Number(entry.baizhanKills) || 0)
+      baizhanKills: Math.max(0, Number(entry.baizhanKills) || 0),
+      instanceId: `mirror_${battleSeed}_${idx}`
     }));
 
     let fbIdx = 0;
-    while (core8.length < 8) {
+    while (mirrorUnitPool.length < 6) {
       const fid = SHU_MIRROR_FALLBACKS[fbIdx % SHU_MIRROR_FALLBACKS.length];
       fbIdx += 1;
-      core8.push({
+      mirrorUnitPool.push({
         cardId: fid,
         atkBonus: 0,
         hpBonus: 0,
         costDelta: 0,
         mods: [],
-        baizhanKills: 0
-      });
-    }
-
-    // 8 張核心卡各複製 2 份成 16 張鏡像牌庫
-    const p1DeckInstances = [];
-    for (let rep = 0; rep < 2; rep++) {
-      core8.forEach((entry, idx) => {
-        p1DeckInstances.push(Object.assign({}, entry, {
-          mods: entry.mods.slice(),
-          instanceId: `mirror_${battleSeed}_${rep}_${idx}`
-        }));
+        baizhanKills: 0,
+        instanceId: `mirror_${battleSeed}_fb_${fbIdx}`
       });
     }
 
@@ -399,7 +381,8 @@
     }
 
     return {
-      p1DeckInstances,
+      p1DeckInstances: [],
+      mirrorUnitPool,
       enemySlotBuffs
     };
   }
@@ -420,13 +403,26 @@
             ? (nextEnemyTurn % 2 === 0 ? '敵免疫負面・下回頂洗《糧道被截》' : '敵免疫負面・側翼護衛節杖')
             : '節杖已碎・敵失去負面免疫與護甲',
           detail: hasScepter
-            ? '3 號位《天子節杖》受 2/4 號位側翼保護且免疫單體計策；在場時敵全體免疫負面狀態，每 2 回合頂洗《糧道被截》。'
+            ? '3 號位《天子節杖》受 2/4 號位側翼保護；在場時敵全體免疫負面，每 2 回合頂洗《糧道被截》；擊破對主將造 8 點崩潰真傷！'
             : '天子節杖已被擊破，敵軍不再免疫負面狀態與《糧道被截》。',
           targetSlots: hasScepter ? [2] : [],
           dangerLevel: hasScepter ? 'warn' : 'normal'
         };
       }
       case 'overtime_manchong': {
+        const manchongAlive = p1.board.some(u => u && u.bossRole === 'manchong' && u.hp > 0);
+        if (!manchongAlive) {
+          const rem = p1.retreatedBoss ? p1.retreatedBoss.turnsRemaining : 0;
+          return {
+            id: 'manchong_retreated',
+            title: '滿寵重傷休整中',
+            icon: '🏯',
+            summary: `毀營蓄力中斷・剩 ${rem} 回合半血歸位`,
+            detail: '滿寵退下 3 號位休整，火攻蓄力已中斷，可趁機直擊主將！',
+            targetSlots: [],
+            dangerLevel: 'normal'
+          };
+        }
         if (p0.pendingBurnTargetSlot !== null && p0.pendingBurnTargetSlot !== undefined) {
           const s = p0.pendingBurnTargetSlot;
           return {
@@ -434,7 +430,7 @@
             title: '毀營焚寨（即將引爆）',
             icon: '🔥',
             summary: `鎖定 ${SLOT_NAMES[s]}：陣地失效 2 回＋4 傷`,
-            detail: `下回合敵方結束時將火攻我方 ${SLOT_NAMES[s]}，使該格陣地失效 2 回合並對該格友軍造成 4 點傷害！`,
+            detail: `下回合敵方結束時將火攻我方 ${SLOT_NAMES[s]}，使該格陣地失效 2 回合並對守軍造成 4 傷（擊退滿寵可中斷）！`,
             targetSlots: [s],
             dangerLevel: 'lethal'
           };
@@ -445,7 +441,7 @@
           title: willTelegraph ? '毀營焚寨（預告回合）' : '潼關守禦',
           icon: '🏯',
           summary: willTelegraph ? '下回將鎖定 1 個陣地格預告火攻' : '本回合暫無火攻預警',
-          detail: '滿寵每 3 回合鎖定 1 格陣地（或友軍格）預告火攻，於其後一回合引爆。',
+          detail: '滿寵每 3 回合（R2/R5/R8）鎖定 1 格陣地預告火攻，其後一回合引爆。',
           targetSlots: [],
           dangerLevel: willTelegraph ? 'warn' : 'normal'
         };
@@ -466,8 +462,8 @@
           id: 'caorui_p2',
           title: '決戰洛陽（二階段）',
           icon: '🐉',
-          summary: '雙方全卡 -1 費・未擊殺敵軍主將受 5 傷',
-          detail: '已召滿 5 格【禁軍虎豹騎】；玩家回合末若未擊殺至少 1 名敵軍，主將承受 5 點天命傷害！',
+          summary: '全場卡牌 -1 費・未擊殺敵軍受 5 傷',
+          detail: '已轉為純意圖並召滿 5 格【禁軍虎豹騎】；玩家回合末若未擊殺至少 1 名敵軍，主將承受 5 點天命傷害！',
           targetSlots: [0, 1, 2, 3, 4],
           dangerLevel: 'lethal'
         };
@@ -477,7 +473,7 @@
           title: '草人疑城・潮汐平移',
           icon: '🌊',
           summary: '普攻草人會暈・回合末全場右移 1 格',
-          detail: '偽裝戰船可能為《草人疑城》（普攻碎裂暈眩，AOE／計策安全清除）；敵方回合末雙方全體向右平移 1 格。',
+          detail: '偽裝戰船可能為《草人疑城》（普攻碎裂暈眩，AOE／計策安全清除）；敵方回合末雙方非免疫位移單位向右平移 1 格。',
           targetSlots: [],
           dangerLevel: 'warn'
         };
@@ -491,79 +487,179 @@
           targetSlots: [0, 1, 2, 3, 4].filter(s => p0.board[s] && ((s > 0 && p0.board[s - 1]) || (s < BOARD_SIZE - 1 && p0.board[s + 1]))),
           dangerLevel: 'lethal'
         };
-      case 'overtime_sunquan':
+      case 'overtime_sunquan': {
+        const sunquanAlive = p1.board.some(u => u && u.bossRole === 'sunquan' && u.hp > 0);
         if (G.bossPhase === 1) {
+          if (!sunquanAlive) {
+            const rem = p1.retreatedBoss ? p1.retreatedBoss.turnsRemaining : 0;
+            return {
+              id: 'sunquan_retreated',
+              title: '孫權重傷休整中',
+              icon: '🏯',
+              summary: `循環暫停・剩 ${rem} 回合半血歸位`,
+              detail: '孫權退下 3 號位休整，可趁機直擊主將壓低至 50% 以下！',
+              targetSlots: [],
+              dangerLevel: 'normal'
+            };
+          }
+          const mod = nextEnemyTurn % 3;
+          if (mod === 1) {
+            return {
+              id: 'sunquan_r1',
+              title: 'R1 錦帆襲陣',
+              icon: '⛵',
+              summary: '1/5 號位召《錦帆水師》並向中路推擠',
+              detail: '於 1、5 號位空位召喚 3/3《錦帆水師》，並將我方兩翼單位向中路推擠 1 格（阻擋受 2 撞擊傷）。',
+              targetSlots: [0, 4],
+              dangerLevel: 'warn'
+            };
+          }
+          if (mod === 2) {
+            return {
+              id: 'sunquan_r2',
+              title: 'R2 碧眼制衡',
+              icon: '⚖️',
+              summary: '洗回低費牌抽 1・中路 2/3/4 格打 2 水傷',
+              detail: '將手牌最低費非詛咒牌洗回牌庫底並抽 1 牌，對我方 2、3、4 號位各打 2 點水傷！',
+              targetSlots: [1, 2, 3],
+              dangerLevel: 'lethal'
+            };
+          }
           return {
-            id: 'sunquan_p1',
-            title: '制衡朝堂（一階段）',
-            icon: '⚖️',
-            summary: '棄血≤2殘兵補新兵・迫玩家棄1抽1',
-            detail: '每回合結束孫權重整殘兵並強制玩家隨機棄置 1 張非詛咒牌再抽 1 張，高速消耗牌庫。',
+            id: 'sunquan_r3',
+            title: 'R3 固守江東',
+            icon: '🛡️',
+            summary: '吸全吳軍護甲回血（上限8）＋塞《軍心動搖》',
+            detail: '吸收全體吳軍護甲回血（上限 8 點），並將 1 張《軍心動搖》塞入玩家手牌。',
             targetSlots: [],
             dangerLevel: 'warn'
           };
         }
         return {
           id: 'sunquan_p2',
-          title: '江東霸業（二階段）',
-          icon: '🏯',
-          summary: `1/5烈焰 2傷・2/3/4天險+1費・主將甲 ${p1.heroArmor || 0}`,
-          detail: '1、5 號位施加【赤壁烈焰】；2、3、4 號位【長江天險】部署 +1 費；孫權依玩家手牌數獲得等量主將護甲。',
+          title: '吳王霸業・水火焚天（二階段）',
+          icon: '🔥',
+          summary: '1/5 餘燼 2 傷蔓延・3 號位天險+1費・每 2 回召丹陽',
+          detail: '1、5 號位【赤壁餘燼】回合末 2 穿甲傷並向相鄰格蔓延 1 傷；3 號位【長江天險】費用 +1 但免疫水火；每 2 回合補《丹陽精兵》，吳軍陣亡孫權永久 +1 攻。',
           targetSlots: [0, 4],
           dangerLevel: 'lethal'
         };
+      }
       case 'overtime_guanyu_phantom': {
-        let bestS = -1, bestHp = -1;
-        for (let s = 0; s < BOARD_SIZE; s++) {
-          if (p0.board[s] && p0.board[s].hp > bestHp) { bestHp = p0.board[s].hp; bestS = s; }
-        }
-        return {
-          id: 'guanyu_pierce',
-          title: '水淹七軍・單騎破甲',
-          icon: '🌊',
-          summary: bestS !== -1 ? `鎖定 ${SLOT_NAMES[bestS]}（${p0.board[bestS].name}）4 穿甲貫穿` : '場上無友軍・直擊主將 4 傷',
-          detail: '關羽幻影回合末對我方當前血量最高武將造成 4 點無視護甲傷害，溢出全額貫穿主將；每 3 回合淹沒 2 格。',
-          targetSlots: bestS !== -1 ? [bestS] : [],
-          dangerLevel: 'lethal'
-        };
-      }
-      case 'overtime_caocao_phantom': {
-        const nextRound = Math.ceil(((G.turnNumber || 0) + 2) / 2);
-        const nextAuraIdx = (nextRound - 1) % 3;
-        const nextNames = ['《短歌行》(抽+1/費-1)', '《唯才是舉》(SR/SSR+3攻,N-1攻)', '《挾天子》(禁計策寶物)'];
-        return {
-          id: 'caocao_aura',
-          title: G.activeDecreeBanner ? G.activeDecreeBanner.title : '魏武遺風',
-          icon: '👑',
-          summary: `下輪切換：${nextNames[nextAuraIdx]}`,
-          detail: `目前光環：${G.activeDecreeBanner ? G.activeDecreeBanner.desc : '短歌行'}；下回合將依序切換為 ${nextNames[nextAuraIdx]}。`,
-          targetSlots: [],
-          dangerLevel: nextAuraIdx === 2 ? 'lethal' : 'warn'
-        };
-      }
-      case 'overtime_zhuge_mirror':
-        if (G.bossPhase === 1) {
+        const mod = nextEnemyTurn % 3;
+        if (mod === 1) {
           return {
-            id: 'zhuge_p1',
-            title: '八陣鏡像（一階段）',
-            icon: '🪞',
-            summary: '鏡像複製我方最強 8 卡 ×2 與 5 格陣地',
-            detail: '敵軍使用我方核心構築之鏡像牌庫與陣地，血量降至 50% 將對調雙方陣地並開啟星落倒數！',
+            id: 'guanyu_r1',
+            title: 'R1 水淹七軍（本體直連）',
+            icon: '🌊',
+            summary: '隨機 2 格【洪水】2 回（禁下/清甲/禁移）',
+            detail: '隨機淹沒我方 2 格持續 2 回合（不可部署、護甲歸零、不可位移）；回合末關羽移向最高攻格位，整回合未傷關羽永久 +2 攻！',
             targetSlots: [],
             dangerLevel: 'warn'
           };
         }
+        if (mod === 2) {
+          const gSlot = p1.board.findIndex(u => u && u.bossRole === 'guanyu');
+          return {
+            id: 'guanyu_r2',
+            title: 'R2 青龍斬月',
+            icon: '🌙',
+            summary: `正對 ${gSlot !== -1 ? SLOT_NAMES[gSlot] : '對位'} 6 穿甲貫穿（空位打主將 5）`,
+            detail: '對關羽正對面友軍造成 6 點無視護甲重擊，溢出傷害全額貫穿主將（若正對空位直接打主將 5 傷）！',
+            targetSlots: gSlot !== -1 ? [gSlot] : [],
+            dangerLevel: 'lethal'
+          };
+        }
+        return {
+          id: 'guanyu_r3',
+          title: 'R3 單刀赴會',
+          icon: '🐉',
+          summary: '關羽 +4 護甲・我方單位 ≥3 全場 2 橫掃傷',
+          detail: '關羽自身獲護甲 +4；若玩家場上單位 ≥ 3 名，額外造成我方全場 2 點橫掃傷害！',
+          targetSlots: [],
+          dangerLevel: p0.board.filter(Boolean).length >= 3 ? 'lethal' : 'warn'
+        };
+      }
+      case 'overtime_caocao_phantom': {
+        const caocaoAlive = p1.board.some(u => u && u.bossRole === 'caocao' && u.hp > 0);
+        if (!caocaoAlive) {
+          const rem = p1.retreatedBoss ? p1.retreatedBoss.turnsRemaining : 0;
+          return {
+            id: 'caocao_retreated',
+            title: '曹操幻影重傷休整中',
+            icon: '🏯',
+            summary: `循環暫停・剩 ${rem} 回合半血歸位`,
+            detail: '曹操幻影退下 3 號位休整，可趁機直擊主將！',
+            targetSlots: [],
+            dangerLevel: 'normal'
+          };
+        }
+        const mod = nextEnemyTurn % 3;
+        if (mod === 1) {
+          return {
+            id: 'caocao_r1',
+            title: 'R1 短歌行・招賢',
+            icon: '🍶',
+            summary: '全場武將 -1 費・兩側召 2 名《青州兵》',
+            detail: '下回合全場武將費用 -1（最低 1），並於兩側召喚 2 名 3/3《青州兵》（亡語回 2 血）。',
+            targetSlots: [1, 3],
+            dangerLevel: 'warn'
+          };
+        }
+        if (mod === 2) {
+          return {
+            id: 'caocao_r2',
+            title: 'R2 龜雖壽・招降',
+            icon: '📜',
+            summary: 'N/R 卡 +2 攻・標記最高費友將（未移叛變）',
+            detail: '下回合全場 N/R 卡攻擊 +2，並標記玩家最高費在場武將，回合末未位移且曹操存活將以半額攻叛變打主將！',
+            targetSlots: [],
+            dangerLevel: 'lethal'
+          };
+        }
+        return {
+          id: 'caocao_r3',
+          title: 'R3 觀滄海・橫槊',
+          icon: '⚔️',
+          summary: '全場武將 2 傷＋頂洗《內奸密信》',
+          detail: '下回合對全場武將造成 2 點傷害，並將 1 張《內奸密信》洗進玩家牌庫頂！',
+          targetSlots: [0, 1, 2, 3, 4],
+          dangerLevel: 'lethal'
+        };
+      }
+      case 'overtime_zhuge_mirror': {
+        if (G.bossPhase === 1) {
+          const mod = nextEnemyTurn % 3;
+          const descMap = {
+            1: 'R1【木牛轉運】最高攻鏡像 +3甲與先攻',
+            2: 'R2【空城疑兵】陣地敵將首傷減半＋塞《軍心動搖》',
+            0: `R3【八陣反噬】依上回花費糧草（${Math.min(6, p0.lastTurnFoodSpent || 0)}點）分散打擊`
+          };
+          return {
+            id: 'zhuge_p1',
+            title: '七星借壽・奇門鏡像（一階段）',
+            icon: '🪞',
+            summary: descMap[mod],
+            detail: '每回合始從玩家評分前 6 名鏡像武將池隨機部署 1 名；敵我陣地 1:1 鏡像複製。',
+            targetSlots: [],
+            dangerLevel: 'warn'
+          };
+        }
+        const lamps = typeof G.sevenStarLamps === 'number' ? G.sevenStarLamps : 5;
+        const ext = 5 - lamps;
+        const stageText = ext <= 2
+          ? `已熄 ${ext}/5 盞：全場費用 -1`
+          : (ext <= 4 ? `已熄 ${ext}/5 盞：全場武將 +2 攻` : '五燈皆滅：雙方回合末受 6 點天命真傷！');
         return {
           id: 'zhuge_p2',
-          title: '天命難違・星落倒數',
+          title: '星落五丈・天命反轉（二階段）',
           icon: '🌠',
-          summary: (G.starfallCountdown || 0) > 0
-            ? `剩 ${G.starfallCountdown} 回合後雙方每回流失 6 血`
-            : '星落生效中！雙方每回合末流失 6 血',
-          detail: '敵我陣地已對調，星落倒數結束起雙方主將每回合流失 6 點生命（無視護甲）。',
+          summary: stageText,
+          detail: '雙方陣地已互換 3 回合；頂部 5 盞七星燈每回合熄滅 1 盞，第 5 盞熄滅起每回合末雙方主將各受 6 點天命真傷！',
           targetSlots: [],
           dangerLevel: 'lethal'
         };
+      }
       default:
         return null;
     }
@@ -582,14 +678,20 @@
 
     if (passId === 'overtime_caorui' && G.bossPhase === 1 && p1.hp > 0 && p1.hp <= Math.floor(p1.maxHp * 0.45)) {
       G.bossPhase = 2;
+      p1.enemyHandMode = 'intent_only';
+      p1.hand = [];
+      p1.deck = [];
+      p1.foodCap = 0;
+      p1.maxFood = 0;
+      p1.food = 0;
       G.activeDecreeBanner = {
         id: 'caorui_p2',
-        title: '決戰洛陽',
-        desc: '雙方全卡費用 -1（最低為 1）；玩家回合末未擊殺敵軍主將受 5 點天命傷！',
+        title: '大魏國運・決戰洛陽',
+        desc: '全場卡牌費用 -1（最低 1）；玩家回合末未擊殺敵軍主將受 5 點天命傷！',
         icon: '🐉'
       };
       if (hooks.pushVfx) hooks.pushVfx(G, 'hero-1', '🐉二階段：大魏國運', 'text-rose-400');
-      if (hooks.addLog) hooks.addLog(G, `🐉【洛陽皇城・曹叡】血量低於 45%，進入二階段【大魏國運】！`);
+      if (hooks.addLog) hooks.addLog(G, `🐉【洛陽皇城・曹叡】血量低於 45%，進入二階段【大魏國運】！轉為純意圖並召滿 5 格禁軍虎豹騎！`);
       if (hooks.enqueueEffect && hooks.flushEffectQueue) {
         hooks.enqueueEffect(G, { kind: 'SUMMON_HUBAO' });
         hooks.flushEffectQueue(G);
@@ -599,29 +701,30 @@
     if (passId === 'overtime_sunquan' && G.bossPhase === 1 && p1.hp > 0 && p1.hp <= Math.floor(p1.maxHp * 0.50)) {
       G.bossPhase = 2;
       p0.flameSlots = [true, false, false, false, true];
-      p0.chokeSlots = [false, true, true, true, false];
-      p1.heroArmor = p0.hand.length;
+      p0.chokeSlots = [false, false, true, false, false];
       G.activeDecreeBanner = {
         id: 'sunquan_p2',
-        title: '江東霸業',
-        desc: '1/5 號位【赤壁烈焰】2 穿甲傷；2/3/4 號位【長江天險】+1 費；孫權獲手牌數等量護甲',
-        icon: '🏯'
+        title: '吳王霸業・水火焚天',
+        desc: '1/5 號位【赤壁餘燼】2 傷蔓延；3 號位【長江天險】費用+1且免疫水火；吳軍陣亡孫權 +1 攻',
+        icon: '🔥'
       };
-      if (hooks.pushVfx) hooks.pushVfx(G, 'hero-1', '🏯二階段：江東霸業', 'text-rose-400');
-      if (hooks.addLog) hooks.addLog(G, `🏯【建業大帝・孫權】進入二階段【江東霸業】！施加水火結界並獲得 ${p1.heroArmor} 點主將護甲！`);
+      if (hooks.pushVfx) hooks.pushVfx(G, 'hero-1', '🔥二階段：吳王霸業', 'text-rose-400');
+      if (hooks.addLog) hooks.addLog(G, `🔥【建業大帝・孫權】進入二階段【吳王霸業・水火焚天】！施加 1/5 號位餘燼與 3 號位長江天險！`);
     }
 
     if (passId === 'overtime_zhuge_mirror' && G.bossPhase === 1 && p1.hp > 0 && p1.hp <= Math.floor(p1.maxHp * 0.50)) {
       G.bossPhase = 2;
-      G.starfallCountdown = 5;
+      G.sevenStarLamps = 5;
+      G.slotSwapRemainingTurns = 3;
+      G._zhugePhase2JustTriggeredTurn = G.turnNumber || 0;
       G.activeDecreeBanner = {
         id: 'zhuge_p2',
-        title: '天命難違・星落倒數',
-        desc: '雙方陣地已對調！剩餘 5 回合後雙方主將每回合流失 6 血',
+        title: '星落五丈・天命反轉',
+        desc: '雙方陣地已互換 3 回合！頂部 5 盞七星燈點亮（🕯️🕯️🕯️🕯️🕯️），每回合熄滅 1 盞！',
         icon: '🌠'
       };
-      if (hooks.pushVfx) hooks.pushVfx(G, 'hero-1', '🌠二階段：天命難違', 'text-rose-400');
-      if (hooks.addLog) hooks.addLog(G, `🌠【星落五丈・武侯鏡像】進入二階段【天命難違】！對調雙方陣地並啟動 5 回合星落倒數！`);
+      if (hooks.pushVfx) hooks.pushVfx(G, 'hero-1', '🌠二階段：天命反轉', 'text-rose-400');
+      if (hooks.addLog) hooks.addLog(G, `🌠【星落五丈・武侯鏡像】進入二階段【星落五丈・天命反轉】！陣地對調 3 回合並點亮 5 盞七星燈！`);
       if (hooks.enqueueEffect && hooks.flushEffectQueue) {
         hooks.enqueueEffect(G, { kind: 'SWAP_SLOT_BUFFS' });
         hooks.flushEffectQueue(G);
@@ -652,18 +755,38 @@
     if (hookName === 'onBattleStart') {
       if (passId === 'overtime_xinpi_caoyu' && stagesApi.spawnEnemyToken) {
         stagesApi.spawnEnemyToken(G, 2, 'exp_enemy_scepter', { immuneMove: true, bossRole: 'scepter' });
-        if (hooks.addLog) hooks.addLog(G, `👑【長安督軍】敵方 3 號位部署《天子節杖》（0/8/2），敵全體免疫負面狀態！`);
+        if (hooks.addLog) hooks.addLog(G, `👑【長安督軍】敵方 3 號位部署《天子節杖》（0/8 甲 2），敵全體免疫負面狀態！`);
+      } else if (passId === 'overtime_manchong' && stagesApi.spawnEnemyToken) {
+        stagesApi.spawnEnemyToken(G, 2, 'exp_boss_manchong', { immuneMove: true, bossRole: 'manchong' });
+        if (hooks.addLog) hooks.addLog(G, `🔥【潼關重鎮】滿寵（3/14 甲 3，獨立擊退）坐鎮敵方 3 號位！`);
       } else if (passId === 'overtime_xusheng_dingfeng' && stagesApi.spawnEnemyToken) {
         const picked = pickTwoDistinctSlots(G);
         for (const s of picked) {
           stagesApi.spawnEnemyToken(G, s, 'exp_enemy_decoy');
         }
-        if (hooks.addLog) hooks.addLog(G, `⛵【西陵水寨】敵方水面出現 5 格迷霧，其中 2 處偽裝著《草人疑城》！`);
-      } else if (passId === 'overtime_guanyu_phantom') {
-        const flooded = pickTwoDistinctSlots(G);
-        for (const s of flooded) p0.floodedSlots[s] = 2;
-        G._guanyuFloodRound = 1;
-        if (hooks.addLog) hooks.addLog(G, `🌊【水淹七軍】關羽幻影開局淹沒我方 ${flooded.map(s => SLOT_NAMES[s]).join('、')}（持續 2 回合無法部署）！`);
+        if (hooks.addLog) hooks.addLog(G, `⛵【西陵水寨】敵方水面出現偽裝戰船，其中 2 處為《草人疑城》！`);
+      } else if (passId === 'overtime_sunquan_overtime' || passId === 'overtime_sunquan') {
+        if (stagesApi.spawnEnemyToken) {
+          stagesApi.spawnEnemyToken(G, 2, 'exp_boss_sunquan', { immuneMove: true, bossRole: 'sunquan' });
+          if (hooks.addLog) hooks.addLog(G, `👑【建業大帝】孫權（3/16 甲 2，獨立擊退・免疫位移）坐鎮敵方 3 號位！`);
+        }
+      } else if (passId === 'overtime_guanyu_phantom' && stagesApi.spawnEnemyToken) {
+        stagesApi.spawnEnemyToken(G, 2, 'exp_boss_guanyu', { bossRole: 'guanyu' });
+        if (hooks.addLog) hooks.addLog(G, `🐉【威震華夏】關羽幻影（3/48 甲 2，本體直連）坐鎮敵方 3 號位！`);
+      } else if (passId === 'overtime_caocao_phantom' && stagesApi.spawnEnemyToken) {
+        stagesApi.spawnEnemyToken(G, 2, 'exp_boss_caocao', { immuneMove: true, bossRole: 'caocao' });
+        if (hooks.addLog) hooks.addLog(G, `👑【治世能臣】曹操幻影（3/15 甲 2，獨立擊退・免疫位移）坐鎮敵方 3 號位！`);
+      }
+      return;
+    }
+
+    if (hookName === 'onBossRetreat') {
+      const { unit } = ctx;
+      if (passId === 'overtime_manchong' && unit && unit.bossRole === 'manchong') {
+        if (p0.pendingBurnTargetSlot !== null && p0.pendingBurnTargetSlot !== undefined) {
+          p0.pendingBurnTargetSlot = null;
+          if (hooks.addLog) hooks.addLog(G, `💥【毀營中斷】滿寵重傷退陣，原定火攻破陣蓄力已中斷！`);
+        }
       }
       return;
     }
@@ -680,14 +803,24 @@
             hooks.applyEffect(G, 1, s, { type: 'atk_buff', val: -2, halfTurns: 2, label: '節杖碎裂-2攻' });
           }
         }
-        if (hooks.addLog) hooks.addLog(G, `💥【天子節杖擊破】敵方全體失去所有護甲，本回合攻擊力 -2！`);
+        if (hooks.dealDamageToHero) {
+          hooks.dealDamageToHero(G, 1, 8, '【天子節杖擊破·崩潰真傷】', { piercingHeroArmor: true, sourceOwner: 0 });
+        }
+        if (hooks.addLog) hooks.addLog(G, `💥【天子節杖擊破】敵方全體護甲歸零且本回合 -2 攻，敵方主將承受 8 點崩潰真傷！`);
+      }
+      if (owner === 1 && unit && passId === 'overtime_sunquan' && G.bossPhase === 2 && unit.bossRole !== 'sunquan') {
+        const sqSlot = p1.board.findIndex(u => u && u.bossRole === 'sunquan' && u.hp > 0);
+        if (sqSlot !== -1) {
+          p1.board[sqSlot].atk += 1;
+          if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${sqSlot}`, '🔥吳軍陣亡 +1攻', 'text-rose-400');
+          if (hooks.addLog) hooks.addLog(G, `🔥【吳王霸業】吳軍【${unit.name}】陣亡，孫權永久獲得 +1 攻擊力！`);
+        }
       }
       return;
     }
 
     if (hookName === 'onTurnStart') {
       const { pIdx } = ctx;
-      const roundNum = Math.ceil((G.turnNumber || 1) / 2);
 
       // 曹叡一階段：每回合初頒布一道【魏帝聖旨】
       if (pIdx === 0 && passId === 'overtime_caorui' && G.bossPhase === 1) {
@@ -709,38 +842,46 @@
         if (hooks.addLog) hooks.addLog(G, `📜【${picked.title}】${picked.desc}`);
       }
 
-      // 孫權二階段：敵回合初依玩家當前手牌數重置護甲
-      if (pIdx === 1 && passId === 'overtime_sunquan' && G.bossPhase === 2) {
-        p1.heroArmor = p0.hand.length;
-        if (hooks.addLog) hooks.addLog(G, `🛡️【江東霸業】孫權依我方手牌數（${p0.hand.length} 張）獲得 ${p1.heroArmor} 點主將護甲！`);
-      }
-
-      // 關羽幻影：每 3 回合水淹七軍
-      if (pIdx === 0 && passId === 'overtime_guanyu_phantom') {
-        if (roundNum > 1 && (roundNum - 1) % 3 === 0 && G._guanyuFloodRound !== roundNum) {
-          G._guanyuFloodRound = roundNum;
-          const flooded = pickTwoDistinctSlots(G);
-          for (const s of flooded) p0.floodedSlots[s] = Math.max(p0.floodedSlots[s] || 0, 2);
-          if (hooks.addLog) hooks.addLog(G, `🌊【水淹七軍】第 ${roundNum} 大回合，淹沒我方 ${flooded.map(s => SLOT_NAMES[s]).join('、')}（持續 2 回合）！`);
+      // 孫權一階段【君臣制衡】：敵回合始比較雙方存活單位數
+      if (pIdx === 1 && passId === 'overtime_sunquan' && G.bossPhase === 1) {
+        const p0Cnt = p0.board.filter(u => u && u.hp > 0).length;
+        const p1Cnt = p1.board.filter(u => u && u.hp > 0).length;
+        if (p1Cnt > p0Cnt && hooks.applyEffect) {
+          for (let s = 0; s < BOARD_SIZE; s++) {
+            if (p1.board[s]) {
+              hooks.applyEffect(G, 1, s, { type: 'atk_buff', val: 1, halfTurns: 1, label: '制衡+1攻' });
+            }
+          }
+          if (hooks.addLog) hooks.addLog(G, `⚖️【君臣制衡】敵軍數量較多（${p1Cnt} vs ${p0Cnt}），敵全體本回合攻擊 +1！`);
+        } else if (p0Cnt > p1Cnt) {
+          const sqSlot = p1.board.findIndex(u => u && u.bossRole === 'sunquan' && u.hp > 0);
+          if (sqSlot !== -1) {
+            const gain = Math.min(6, (p0Cnt - p1Cnt) * 2);
+            p1.board[sqSlot].armor += gain;
+            if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${sqSlot}`, `🛡️制衡+${gain}甲`, 'text-sky-300');
+            if (hooks.addLog) hooks.addLog(G, `⚖️【君臣制衡】我軍數量較多（${p0Cnt} vs ${p1Cnt}），孫權獲得護甲 +${gain}！`);
+          }
         }
       }
 
-      // 曹操幻影：三態光環循環
-      if (passId === 'overtime_caocao_phantom') {
-        if (pIdx === 0) {
-          G.caocaoAuraIndex = (roundNum - 1) % 3;
-          const banners = [
-            { id: 'caocao_0', title: '魏武遺風・《短歌行》', desc: '雙方抽牌 +1、所有卡牌費用 -1（最低 1）', icon: '🍶' },
-            { id: 'caocao_1', title: '魏武遺風・《唯才是舉》', desc: 'SR／SSR 武將攻擊力 +3，N 卡攻擊力 -1（最低 0）', icon: '📜' },
-            { id: 'caocao_2', title: '魏武遺風・《挾天子》', desc: '本回合雙方禁止打出計策卡與寶物卡（詛咒與薪火除外）', icon: '👑' }
-          ];
-          G.activeDecreeBanner = banners[G.caocaoAuraIndex];
-          if (hooks.addLog) hooks.addLog(G, `${G.activeDecreeBanner.icon}【${G.activeDecreeBanner.title}】${G.activeDecreeBanner.desc}`);
-          if (G.caocaoAuraIndex === 0 && hooks.drawCard) {
-            hooks.drawCard(G, 0, '曹操·短歌行');
+      // 武侯鏡像一階段【奇門遁甲】：每敵回合始從評分前 6 名鏡像武將池隨機部署 1 名至空位
+      if (pIdx === 1 && passId === 'overtime_zhuge_mirror') {
+        const pool = (G.campaign && Array.isArray(G.campaign.mirrorUnitPool) && G.campaign.mirrorUnitPool.length > 0)
+          ? G.campaign.mirrorUnitPool
+          : null;
+        const emptySlots = [0, 1, 2, 3, 4].filter(s => !p1.board[s]);
+        if (pool && emptySlots.length > 0 && typeof Sanguo.createCardInstance === 'function' && typeof Sanguo.createUnitFromCard === 'function') {
+          const randCard = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
+          const randSlot = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
+          const chosenEntry = pool[Math.floor(randCard * pool.length)];
+          const destSlot = emptySlots[Math.floor(randSlot * emptySlots.length)];
+          const card = Sanguo.createCardInstance(chosenEntry);
+          if (card) {
+            const unit = Sanguo.createUnitFromCard(card, 1, destSlot, G.turnNumber || 1);
+            p1.board[destSlot] = unit;
+            if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${destSlot}`, '🪞奇門遁甲', 'text-amber-300');
+            if (hooks.addLog) hooks.addLog(G, `🪞【武侯鏡像・奇門遁甲】於 ${SLOT_NAMES[destSlot]} 隨機部署鏡像武將【${unit.name}】！`);
           }
-        } else if (pIdx === 1 && G.caocaoAuraIndex === 0 && hooks.drawCard) {
-          hooks.drawCard(G, 1, '曹操·短歌行');
         }
       }
       return;
@@ -754,7 +895,7 @@
           hooks.dealDamageToHero(G, 0, 5, '【決戰洛陽·天命傷】', { selfDamage: true });
         }
 
-        // 陸遜【火燒連營】：相鄰友軍各受 2 穿甲傷；若觸發則塞 1 張《營中疫病》入手牌（下回合起結算）
+        // 陸遜【火燒連營】：相鄰友軍各受 2 穿甲傷；若觸發則塞 1 張《營中疫病》入手牌（每回合限 1 張）
         if (passId === 'overtime_luxun') {
           const burnTargets = [];
           for (let s = 0; s < BOARD_SIZE; s++) {
@@ -780,14 +921,35 @@
           }
         }
 
-        // 孫權二階段：1/5 號位【赤壁烈焰】造成 2 點穿甲傷
+        // 孫權二階段：1/5 號位【赤壁餘燼】2 點穿甲火傷且向相鄰格蔓延 1 傷
         if (passId === 'overtime_sunquan' && G.bossPhase === 2) {
-          for (let s = 0; s < BOARD_SIZE; s++) {
-            if (p0.flameSlots && p0.flameSlots[s] && p0.board[s] && hooks.dealDamageToUnit) {
-              hooks.dealDamageToUnit(G, 0, s, 2, '【赤壁烈焰】', { ignoreArmor: true, isDot: true });
+          for (const s of [0, 4]) {
+            if (p0.flameSlots && p0.flameSlots[s]) {
+              if (p0.board[s] && hooks.dealDamageToUnit) {
+                hooks.dealDamageToUnit(G, 0, s, 2, '【赤壁餘燼】', { ignoreArmor: true, isDot: true, isWaterFire: true });
+              }
+              const adj = s === 0 ? 1 : 3;
+              if (p0.board[adj] && hooks.dealDamageToUnit) {
+                hooks.dealDamageToUnit(G, 0, adj, 1, '【赤壁餘燼·蔓延】', { ignoreArmor: true, isDot: true, isWaterFire: true });
+              }
             }
           }
           if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+        }
+
+        // 曹操幻影 R2【龜雖壽・招降】：回合末未位移且曹操存活則叛變攻擊玩家主將一次（半額攻擊力）
+        if (passId === 'overtime_caocao_phantom' && p0.caocaoBetrayTarget) {
+          const bt = p0.caocaoBetrayTarget;
+          p0.caocaoBetrayTarget = null;
+          const caocaoAlive = p1.board.some(u => u && u.bossRole === 'caocao' && u.hp > 0);
+          const curUnit = p0.board[bt.origSlot];
+          if (caocaoAlive && curUnit && curUnit.uid === bt.uid && curUnit.hp > 0 && hooks.dealDamageToHero) {
+            const curAtk = typeof Sanguo.getUnitAtk === 'function' ? Sanguo.getUnitAtk(curUnit, G) : curUnit.atk;
+            const halfAtk = Math.max(1, Math.floor(curAtk / 2));
+            hooks.dealDamageToHero(G, 0, halfAtk, `【曹操·龜雖壽叛變(${curUnit.name})】`, { selfDamage: true });
+            if (hooks.pushVfx) hooks.pushVfx(G, `unit-0-${bt.origSlot}`, `⚔️叛變 -${halfAtk}`, 'text-rose-400');
+            if (hooks.addLog) hooks.addLog(G, `👑【龜雖壽・招降】【${curUnit.name}】未位移被招降，叛變攻擊我方主將 ${halfAtk} 點傷害！`);
+          }
         }
       } else if (pIdx === 1) {
         // 辛毗＆曹宇：節杖在場時每 2 回合頂洗《糧道被截》
@@ -799,26 +961,29 @@
           }
         }
 
-        // 滿寵【毀營焚寨】：第 2, 5, 8 回合預告，下回合（3, 6, 9）觸發失效 2 回＋4 傷
+        // 滿寵【毀營焚寨】（僅滿寵在場時執行）：R2/R5/R8 預告，下回合引爆
         if (passId === 'overtime_manchong') {
-          const mod = p1.turnsTaken % 3;
-          if (mod === 0 && p0.pendingBurnTargetSlot !== null && p0.pendingBurnTargetSlot !== undefined) {
-            const targetS = p0.pendingBurnTargetSlot;
-            p0.pendingBurnTargetSlot = null;
-            p0.slotDisabledTurns[targetS] = Math.max(p0.slotDisabledTurns[targetS] || 0, 2);
-            if (p0.board[targetS] && hooks.dealDamageToUnit) {
-              hooks.dealDamageToUnit(G, 0, targetS, 4, '【滿寵·毀營焚寨】', { isNormalAttack: false });
-              if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+          const manchongAlive = p1.board.some(u => u && u.bossRole === 'manchong' && u.hp > 0);
+          if (manchongAlive) {
+            const mod = p1.turnsTaken % 3;
+            if (mod === 0 && p0.pendingBurnTargetSlot !== null && p0.pendingBurnTargetSlot !== undefined) {
+              const targetS = p0.pendingBurnTargetSlot;
+              p0.pendingBurnTargetSlot = null;
+              p0.slotDisabledTurns[targetS] = Math.max(p0.slotDisabledTurns[targetS] || 0, 2);
+              if (p0.board[targetS] && hooks.dealDamageToUnit) {
+                hooks.dealDamageToUnit(G, 0, targetS, 4, '【滿寵·毀營焚寨】', { isNormalAttack: false });
+                if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+              }
+              if (hooks.pushVfx) hooks.pushVfx(G, `unit-0-${targetS}`, '🔥毀營失效2回 -4', 'text-rose-400');
+              if (hooks.addLog) hooks.addLog(G, `🔥【毀營焚寨】火攻 ${SLOT_NAMES[targetS]}！該格陣地失效 2 回合並對守軍造成 4 傷！`);
+            } else if (mod === 2) {
+              const buffSlots = [0, 1, 2, 3, 4].filter(s => p0.slotBuffs && p0.slotBuffs[s]);
+              const allySlots = [0, 1, 2, 3, 4].filter(s => Boolean(p0.board[s]));
+              const pool = buffSlots.length > 0 ? buffSlots : (allySlots.length > 0 ? allySlots : [0, 1, 2, 3, 4]);
+              const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
+              p0.pendingBurnTargetSlot = pool[Math.floor(rand * pool.length)];
+              if (hooks.addLog) hooks.addLog(G, `🚨【毀營焚寨預警】滿寵已鎖定我方 ${SLOT_NAMES[p0.pendingBurnTargetSlot]}，下回合將發動火攻破陣！`);
             }
-            if (hooks.pushVfx) hooks.pushVfx(G, `unit-0-${targetS}`, '🔥毀營失效2回 -4', 'text-rose-400');
-            if (hooks.addLog) hooks.addLog(G, `🔥【毀營焚寨】火攻 ${SLOT_NAMES[targetS]}！該格陣地失效 2 回合並對守軍造成 4 傷！`);
-          } else if (mod === 2) {
-            const buffSlots = [0, 1, 2, 3, 4].filter(s => p0.slotBuffs && p0.slotBuffs[s]);
-            const allySlots = [0, 1, 2, 3, 4].filter(s => Boolean(p0.board[s]));
-            const pool = buffSlots.length > 0 ? buffSlots : (allySlots.length > 0 ? allySlots : [0, 1, 2, 3, 4]);
-            const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
-            p0.pendingBurnTargetSlot = pool[Math.floor(rand * pool.length)];
-            if (hooks.addLog) hooks.addLog(G, `🚨【毀營焚寨預警】滿寵已鎖定我方 ${SLOT_NAMES[p0.pendingBurnTargetSlot]}，下回合將發動火攻破陣！`);
           }
         }
 
@@ -828,80 +993,278 @@
           hooks.flushEffectQueue(G);
         }
 
-        // 孫權一階段【制衡朝堂】：棄殘兵(hp<=2)補招新兵＋迫玩家隨機棄 1 非詛咒牌再抽 1
-        if (passId === 'overtime_sunquan' && G.bossPhase === 1) {
-          for (let s = 0; s < BOARD_SIZE; s++) {
-            const eu = p1.board[s];
-            if (eu && eu.hp <= 2) {
-              p1.board[s] = null;
-              const genIdx = p1.deck.findIndex(c => c && c.type === 'GENERAL');
-              if (genIdx !== -1 && typeof Sanguo.createUnitFromCard === 'function') {
-                const [genCard] = p1.deck.splice(genIdx, 1);
-                p1.board[s] = Sanguo.createUnitFromCard(genCard, 1, s, G.turnNumber || 1);
-              } else if (stagesApi.spawnEnemyToken) {
-                stagesApi.spawnEnemyToken(G, s, 'exp_token_garrison', { armor: 0 });
+        // 孫權（建業大帝）：一階段 3 回合循環；二階段每 2 回合補《丹陽精兵》
+        if (passId === 'overtime_sunquan') {
+          if (G.bossPhase === 1) {
+            const sunquanAlive = p1.board.some(u => u && u.bossRole === 'sunquan' && u.hp > 0);
+            if (sunquanAlive) {
+              const mod = p1.turnsTaken % 3;
+              if (mod === 1) {
+                for (const s of [0, 4]) {
+                  if (p0.board[s] && hooks.pushUnitTowardCenter) {
+                    hooks.pushUnitTowardCenter(G, 0, s);
+                  }
+                  if (!p1.board[s] && stagesApi.spawnEnemyToken) {
+                    stagesApi.spawnEnemyToken(G, s, 'exp_token_jinfan');
+                  }
+                }
+                if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+                if (hooks.addLog) hooks.addLog(G, `⛵【孫權・錦帆襲陣】1、5 號位召出《錦帆水師》並向中路推擠我軍！`);
+              } else if (mod === 2) {
+                let returnedName = null;
+                if (hooks.returnLowestNonCurseToDeckBottom) {
+                  const ret = hooks.returnLowestNonCurseToDeckBottom(G, 0);
+                  if (ret) returnedName = ret.name;
+                }
+                if (hooks.drawCard) hooks.drawCard(G, 0, '孫權·碧眼制衡');
+                for (const s of [1, 2, 3]) {
+                  if (p0.board[s] && hooks.dealDamageToUnit) {
+                    hooks.dealDamageToUnit(G, 0, s, 2, '【孫權·碧眼制衡】', { isNormalAttack: false, isWaterFire: true });
+                  }
+                }
+                if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+                if (hooks.addLog) hooks.addLog(G, `⚖️【孫權・碧眼制衡】${returnedName ? `將【${returnedName}】洗回牌庫底並抽 1 牌，` : ''}對我方 2、3、4 號位打 2 點水傷！`);
+              } else {
+                let totalAbsorbed = 0;
+                for (let s = 0; s < BOARD_SIZE && totalAbsorbed < 8; s++) {
+                  const eu = p1.board[s];
+                  if (eu && eu.hp > 0 && eu.armor > 0) {
+                    const take = Math.min(eu.armor, 8 - totalAbsorbed);
+                    eu.armor -= take;
+                    totalAbsorbed += take;
+                  }
+                }
+                if (totalAbsorbed > 0) {
+                  const sqSlot = p1.board.findIndex(u => u && u.bossRole === 'sunquan' && u.hp > 0);
+                  let rem = totalAbsorbed;
+                  if (sqSlot !== -1 && p1.board[sqSlot].hp < p1.board[sqSlot].maxHp && hooks.healUnit) {
+                    const forUnit = Math.min(p1.board[sqSlot].maxHp - p1.board[sqSlot].hp, rem);
+                    hooks.healUnit(G, 1, sqSlot, forUnit, '【固守江東】');
+                    rem -= forUnit;
+                  }
+                  if (rem > 0 && hooks.healHero) {
+                    hooks.healHero(G, 1, rem, '【固守江東】');
+                  }
+                }
+                if (typeof Sanguo.createCardInstance === 'function' && hooks.addCardToHand) {
+                  const morale = Sanguo.createCardInstance('exp_curse_morale');
+                  if (morale) hooks.addCardToHand(G, 0, morale);
+                }
+                if (hooks.addLog) hooks.addLog(G, `🛡️【孫權・固守江東】吸收全體吳軍護甲回血 ${totalAbsorbed} 點，並塞入《軍心動搖》至手牌！`);
+              }
+            }
+          } else {
+            if (p1.turnsTaken % 2 === 0 && stagesApi.spawnEnemyToken) {
+              const emptySlots = [0, 1, 2, 3, 4].filter(s => !p1.board[s]);
+              if (emptySlots.length > 0) {
+                const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
+                const dest = emptySlots[Math.floor(rand * emptySlots.length)];
+                stagesApi.spawnEnemyToken(G, dest, 'exp_token_danyang');
+                if (hooks.addLog) hooks.addLog(G, `🛡️【十萬大軍】於 ${SLOT_NAMES[dest]} 補招 1 名《丹陽精兵》(4/3 甲 2)！`);
               }
             }
           }
-          const expCards = Sanguo.ExpeditionCards || {};
-          const nonCurseIndices = [];
-          p0.hand.forEach((c, idx) => {
-            if (c && !(expCards.isCurseCard && expCards.isCurseCard(c))) nonCurseIndices.push(idx);
-          });
-          if (nonCurseIndices.length > 0) {
-            const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
-            const dropIdx = nonCurseIndices[Math.floor(rand * nonCurseIndices.length)];
-            const [dropped] = p0.hand.splice(dropIdx, 1);
-            p0.graveyard.push(dropped);
-            if (hooks.drawCard) hooks.drawCard(G, 0, '孫權·制衡朝堂');
-            if (hooks.addLog) hooks.addLog(G, `⚖️【制衡朝堂】孫權重整殘兵，並迫使我方棄置【${dropped.name}】再抽 1 張牌！`);
-          }
         }
 
-        // 關羽幻影【單騎破甲】：鎖定玩家血量最高武將造 4 點穿甲傷，溢出貫穿主將
+        // 關羽幻影：意圖循環（R1 水淹七軍 -> R2 青龍斬月 -> R3 單刀赴會）＋被動【拖刀蓄勢】
         if (passId === 'overtime_guanyu_phantom') {
-          let bestS = -1, bestHp = -1;
-          for (let s = 0; s < BOARD_SIZE; s++) {
-            if (p0.board[s] && p0.board[s].hp > bestHp) {
-              bestHp = p0.board[s].hp;
-              bestS = s;
+          const mod = p1.turnsTaken % 3;
+          let gSlot = p1.board.findIndex(u => u && u.bossRole === 'guanyu' && u.hp > 0);
+          if (gSlot !== -1) {
+            if (mod === 1) {
+              const flooded = pickTwoDistinctSlots(G);
+              for (const s of flooded) {
+                p0.floodedSlots[s] = Math.max(p0.floodedSlots[s] || 0, 2);
+                if (p0.board[s]) {
+                  p0.board[s].armor = 0;
+                  p0.board[s].baseArmor = 0;
+                }
+              }
+              if (hooks.addLog) hooks.addLog(G, `🌊【關羽・水淹七軍】淹沒我方 ${flooded.map(s => SLOT_NAMES[s]).join('、')} 2 回合（禁下怪/護甲歸零/不可位移）！`);
+            } else if (mod === 2) {
+              const opp = p0.board[gSlot];
+              if (opp && hooks.dealDamageToUnit) {
+                const hpBefore = opp.hp;
+                hooks.dealDamageToUnit(G, 0, gSlot, 6, '【關羽·青龍斬月】', { ignoreArmor: true });
+                const overflow = Math.max(0, 6 - hpBefore);
+                if (overflow > 0 && hooks.dealDamageToHero) {
+                  hooks.dealDamageToHero(G, 0, overflow, '【關羽·青龍斬月貫穿】');
+                }
+                if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+              } else if (hooks.dealDamageToHero) {
+                hooks.dealDamageToHero(G, 0, 5, '【關羽·青龍斬月】');
+              }
+              if (hooks.addLog) hooks.addLog(G, `🌙【關羽・青龍斬月】對正對 ${SLOT_NAMES[gSlot]} 發動 6 點破甲重擊（溢出貫穿／空位直傷主將 5）！`);
+            } else {
+              p1.board[gSlot].armor += 4;
+              if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${gSlot}`, '🛡️單刀+4甲', 'text-sky-300');
+              const p0Count = p0.board.filter(Boolean).length;
+              if (p0Count >= 3 && hooks.dealDamageToUnit) {
+                for (let s = 0; s < BOARD_SIZE; s++) {
+                  if (p0.board[s]) hooks.dealDamageToUnit(G, 0, s, 2, '【關羽·單刀赴會】', { isNormalAttack: false });
+                }
+                if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+                if (hooks.addLog) hooks.addLog(G, `🐉【關羽・單刀赴會】獲得 +4 護甲，我方場上 ≥3 單位觸發全場 2 點橫掃傷！`);
+              } else {
+                if (hooks.addLog) hooks.addLog(G, `🐉【關羽・單刀赴會】自身獲得 +4 護甲！`);
+              }
             }
-          }
-          if (bestS !== -1 && hooks.dealDamageToUnit) {
-            const targetU = p0.board[bestS];
-            const hpBefore = targetU.hp;
-            hooks.dealDamageToUnit(G, 0, bestS, 4, '【關羽·單騎破甲】', { ignoreArmor: true });
-            const overflow = Math.max(0, 4 - hpBefore);
-            if (overflow > 0 && hooks.dealDamageToHero) {
-              hooks.dealDamageToHero(G, 0, overflow, '【關羽·單騎破甲貫穿】');
+
+            // 被動【拖刀蓄勢】：回合結束移向玩家最高攻格位（有敵軍則互換）；若玩家整回合未對其造成傷害，永久攻 +2
+            gSlot = p1.board.findIndex(u => u && u.bossRole === 'guanyu' && u.hp > 0);
+            if (gSlot !== -1) {
+              if (!G._damagedGuanyuThisTurn) {
+                p1.board[gSlot].atk += 2;
+                if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${gSlot}`, '⚔️拖刀+2攻', 'text-rose-400');
+                if (hooks.addLog) hooks.addLog(G, `⚔️【拖刀蓄勢】本回合未對關羽造成傷害，關羽永久攻擊力 +2！`);
+              }
+              let bestP0Slot = -1, bestP0Atk = -1;
+              for (let s = 0; s < BOARD_SIZE; s++) {
+                const au = p0.board[s];
+                if (au) {
+                  const a = typeof Sanguo.getUnitAtk === 'function' ? Sanguo.getUnitAtk(au, G) : au.atk;
+                  if (a > bestP0Atk) { bestP0Atk = a; bestP0Slot = s; }
+                }
+              }
+              if (bestP0Slot !== -1 && bestP0Slot !== gSlot) {
+                const gu = p1.board[gSlot];
+                const other = p1.board[bestP0Slot];
+                const otherBlocked = other && hooks.isUnitMoveImmune && hooks.isUnitMoveImmune(other, G, 1, bestP0Slot);
+                const guBlocked = hooks.isUnitMoveImmune && hooks.isUnitMoveImmune(gu, G, 1, gSlot);
+                if (!guBlocked && !otherBlocked) {
+                  p1.board[bestP0Slot] = gu;
+                  p1.board[gSlot] = other;
+                  gu.slot = bestP0Slot;
+                  if (other) other.slot = gSlot;
+                  if (hooks.addLog) hooks.addLog(G, `🐎【拖刀蓄勢】關羽幻影移至 ${SLOT_NAMES[bestP0Slot]} 對峙我方最高攻武將！`);
+                }
+              }
             }
-            if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
-          } else if (hooks.dealDamageToHero) {
-            hooks.dealDamageToHero(G, 0, 4, '【關羽·單騎破甲】');
           }
         }
 
-        // 武侯鏡像二階段【星落倒數】：5 回合起雙方主將每回合流失 6 生命
-        if (passId === 'overtime_zhuge_mirror' && G.bossPhase === 2) {
-          G.starfallCountdown = (typeof G.starfallCountdown === 'number' ? G.starfallCountdown : 5) - 1;
-          if (G.starfallCountdown <= 0) {
-            G.activeDecreeBanner = {
-              id: 'zhuge_p2',
-              title: '天命難違・星落反噬',
-              desc: '星落倒數歸零！雙方主將每回合流失 6 點生命！',
-              icon: '🌠'
-            };
-            if (hooks.dealDamageToHero) {
-              hooks.dealDamageToHero(G, 0, 6, '【星落倒數】', { piercingHeroArmor: true, selfDamage: true });
-              hooks.dealDamageToHero(G, 1, 6, '【星落倒數】', { piercingHeroArmor: true, selfDamage: true });
+        // 曹操幻影：R1 短歌行・招賢 -> R2 龜雖壽・招降 -> R3 觀滄海・橫槊
+        if (passId === 'overtime_caocao_phantom') {
+          const caoAlive = p1.board.some(u => u && u.bossRole === 'caocao' && u.hp > 0);
+          if (caoAlive) {
+            const mod = p1.turnsTaken % 3;
+            if (mod === 1) {
+              G.caocaoDuanGeTurns = 1;
+              const summonOrder = [1, 3, 0, 4];
+              let summoned = 0;
+              for (const s of summonOrder) {
+                if (summoned >= 2) break;
+                if (!p1.board[s] && stagesApi.spawnEnemyToken) {
+                  stagesApi.spawnEnemyToken(G, s, 'exp_token_qingzhou');
+                  summoned += 1;
+                }
+              }
+              if (hooks.addLog) hooks.addLog(G, `🍶【曹操・短歌行】全場武將費用 -1（最低 1），兩側召喚 ${summoned} 名《青州兵》(3/3)！`);
+            } else if (mod === 2) {
+              G.caocaoGuiSuiTurns = 1;
+              let bestSlot = -1, bestCost = -1;
+              for (let s = 0; s < BOARD_SIZE; s++) {
+                const au = p0.board[s];
+                if (au && au.cost > bestCost) {
+                  bestCost = au.cost;
+                  bestSlot = s;
+                }
+              }
+              if (bestSlot !== -1) {
+                const targetU = p0.board[bestSlot];
+                p0.caocaoBetrayTarget = { uid: targetU.uid, origSlot: bestSlot, name: targetU.name };
+                if (hooks.pushVfx) hooks.pushVfx(G, `unit-0-${bestSlot}`, '👑招降標記', 'text-purple-300');
+              }
+              if (hooks.addLog) hooks.addLog(G, `📜【曹操・龜雖壽】全場 N/R 卡攻 +2！${bestSlot !== -1 ? `標記【${p0.board[bestSlot].name}】，若下回合未位移將叛變！` : ''}`);
+            } else {
+              for (let s = 0; s < BOARD_SIZE; s++) {
+                if (p0.board[s] && hooks.dealDamageToUnit) hooks.dealDamageToUnit(G, 0, s, 2, '【曹操·觀滄海】', { isNormalAttack: false });
+                if (p1.board[s] && hooks.dealDamageToUnit) hooks.dealDamageToUnit(G, 1, s, 2, '【曹操·觀滄海】', { isNormalAttack: false });
+              }
+              if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+              if (stagesApi.insertCurseCard) stagesApi.insertCurseCard(G, 0, 'exp_curse_spy', true);
+              if (hooks.addLog) hooks.addLog(G, `⚔️【曹操・觀滄海】對全場武將造成 2 點傷害，並洗入 1 張《內奸密信》至牌庫頂！`);
             }
-          } else {
-            G.activeDecreeBanner = {
-              id: 'zhuge_p2',
-              title: '天命難違・星落倒數',
-              desc: `雙方陣地已對調！剩餘 ${G.starfallCountdown} 回合後雙方主將每回合流失 6 血`,
-              icon: '🌠'
-            };
+          }
+        }
+
+        // 武侯鏡像：一階段 R1/R2/R3；二階段七星燈熄滅倒數
+        if (passId === 'overtime_zhuge_mirror') {
+          if (G.bossPhase === 1) {
+            const mod = p1.turnsTaken % 3;
+            if (mod === 1) {
+              let bestS = -1, bestA = -1;
+              for (let s = 0; s < BOARD_SIZE; s++) {
+                if (p1.board[s]) {
+                  const a = typeof Sanguo.getUnitAtk === 'function' ? Sanguo.getUnitAtk(p1.board[s], G) : p1.board[s].atk;
+                  if (a > bestA) { bestA = a; bestS = s; }
+                }
+              }
+              if (bestS !== -1) {
+                const mu = p1.board[bestS];
+                mu.armor += 3;
+                if (!mu.keywords.includes('RUSH')) mu.keywords.push('RUSH');
+                mu.isPrep = false;
+                if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${bestS}`, '🐂木牛+3甲先攻', 'text-amber-300');
+                if (hooks.addLog) hooks.addLog(G, `🐂【武侯鏡像・木牛轉運】最高攻鏡像【${mu.name}】獲得護甲 +3 與【先攻】！`);
+              }
+            } else if (mod === 2) {
+              for (let s = 0; s < BOARD_SIZE; s++) {
+                if (p1.board[s] && p1.slotBuffs && p1.slotBuffs[s]) {
+                  p1.board[s].kongchengHalfDmgThisTurn = true;
+                }
+              }
+              if (typeof Sanguo.createCardInstance === 'function' && hooks.addCardToHand) {
+                const morale = Sanguo.createCardInstance('exp_curse_morale');
+                if (morale) hooks.addCardToHand(G, 0, morale);
+              }
+              if (hooks.addLog) hooks.addLog(G, `🏯【武侯鏡像・空城疑兵】陣地格鏡像武將本回合首次受傷減半，並塞入《軍心動搖》至手牌！`);
+            } else {
+              const hits = Math.min(6, p0.lastTurnFoodSpent || 0);
+              if (hits > 0 && hooks.dealDamageToUnit) {
+                for (let k = 0; k < hits; k++) {
+                  const aliveP0 = [0, 1, 2, 3, 4].filter(s => p0.board[s] && p0.board[s].hp > 0);
+                  if (aliveP0.length === 0) break;
+                  const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
+                  const pickS = aliveP0[Math.floor(rand * aliveP0.length)];
+                  hooks.dealDamageToUnit(G, 0, pickS, 1, '【武侯鏡像·八陣反噬】', { isNormalAttack: false });
+                }
+                if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+              }
+              if (hooks.addLog) hooks.addLog(G, `🌀【武侯鏡像・八陣反噬】依玩家上回合花費糧草分散打擊我方友軍共 ${hits} 次（每次 1 傷）！`);
+            }
+          } else if (G.bossPhase === 2) {
+            if (G._zhugePhase2JustTriggeredTurn !== G.turnNumber) {
+              const lamps = typeof G.sevenStarLamps === 'number' ? G.sevenStarLamps : 5;
+              if (lamps > 0) {
+                G.sevenStarLamps = lamps - 1;
+              }
+            }
+            const remLamps = typeof G.sevenStarLamps === 'number' ? G.sevenStarLamps : 0;
+            const ext = 5 - remLamps;
+            const lampVisual = '🕯️'.repeat(remLamps) + '⚫'.repeat(ext);
+            if (ext >= 5) {
+              G.activeDecreeBanner = {
+                id: 'zhuge_p2',
+                title: '七星燈滅・天命反噬',
+                desc: `${lampVisual} 五燈皆滅！每回合末雙方主將各受 6 點天命真傷！`,
+                icon: '🌠'
+              };
+              if (hooks.dealDamageToHero) {
+                hooks.dealDamageToHero(G, 0, 6, '【七星燈滅·天命真傷】', { piercingHeroArmor: true, selfDamage: true });
+                hooks.dealDamageToHero(G, 1, 6, '【七星燈滅·天命真傷】', { piercingHeroArmor: true, selfDamage: true });
+              }
+            } else {
+              const effDesc = ext <= 2
+                ? '1～2 盞熄滅：全場卡牌費用 -1（最低 1）'
+                : '3～4 盞熄滅：全場武將攻擊力 +2';
+              G.activeDecreeBanner = {
+                id: 'zhuge_p2',
+                title: `七星燈減（剩 ${remLamps}/5）`,
+                desc: `${lampVisual} ${effDesc}`,
+                icon: '🌠'
+              };
+            }
           }
         }
       }

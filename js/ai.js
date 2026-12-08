@@ -225,10 +225,17 @@
     }
     if (empty.length <= 2) return empty;
 
+    const preferSlots = (G.mode === 'CAMPAIGN' && G.campaign && G.campaign.stageDef && Array.isArray(G.campaign.stageDef.enemyPreferSlots))
+      ? G.campaign.stageDef.enemyPreferSlots
+      : null;
+
     const scored = empty.map(s => {
       const left = s > 0 ? board[s - 1] : null;
       const right = s < BOARD_SIZE - 1 ? board[s + 1] : null;
       let val = 0;
+      if (preferSlots && pIdx === 1 && preferSlots.includes(s)) {
+        val += 12;
+      }
       if (isGuard) {
         if (left && !unitHasGuard(left)) val += 5 + getUnitAtk(left, G);
         if (right && !unitHasGuard(right)) val += 5 + getUnitAtk(right, G);
@@ -371,25 +378,28 @@
       }
     }
 
-    // 2. 出牌（同 ID 只展開一次）
+    // 2. 出牌（同 ID 只展開一次；受敵方雙軌制與出牌上限限制）
+    const skipCardPlays = (G.mode === 'CAMPAIGN' && pIdx === 1 && p.enemyHandMode === 'intent_only');
     const seenCardIds = new Set();
-    for (const c of p.hand) {
-      if (seenCardIds.has(c.id)) continue;
-      if (!canPlayCard(G, pIdx, c)) continue;
-      seenCardIds.add(c.id);
+    if (!skipCardPlays) {
+      for (const c of p.hand) {
+        if (seenCardIds.has(c.id)) continue;
+        if (!canPlayCard(G, pIdx, c)) continue;
+        seenCardIds.add(c.id);
 
-      if (c.type === 'GENERAL') {
-        const slots = pickCandidateSlotsForGeneral(G, pIdx, c);
-        for (const s of slots) {
-          actions.push({ kind: 'PLAY_GENERAL', uid: c.uid, slot: s });
-        }
-      } else {
-        const t = getValidTacticTargets(G, pIdx, c);
-        if (t.type === 'none') {
-          actions.push({ kind: 'PLAY_TACTIC', uid: c.uid, targetSlot: null });
+        if (c.type === 'GENERAL') {
+          const slots = pickCandidateSlotsForGeneral(G, pIdx, c);
+          for (const s of slots) {
+            actions.push({ kind: 'PLAY_GENERAL', uid: c.uid, slot: s });
+          }
         } else {
-          for (const ts of t.slots) {
-            actions.push({ kind: 'PLAY_TACTIC', uid: c.uid, targetSlot: ts });
+          const t = getValidTacticTargets(G, pIdx, c);
+          if (t.type === 'none') {
+            actions.push({ kind: 'PLAY_TACTIC', uid: c.uid, targetSlot: null });
+          } else {
+            for (const ts of t.slots) {
+              actions.push({ kind: 'PLAY_TACTIC', uid: c.uid, targetSlot: ts });
+            }
           }
         }
       }

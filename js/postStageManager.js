@@ -395,23 +395,29 @@
   function generateRouteAndDecrees(run) {
     const rng = getRng(run);
     const nextStageNo = (run.stageIdx || 0) + 1;
-    const isFinalMain = nextStageNo === 7;
+    const isFixedBoss = (nextStageNo === 3 || nextStageNo === 5 || nextStageNo === 7);
+    const stagesApi = (Sanguo && Sanguo.ExpeditionStages) || null;
+    const nextStageDef = (stagesApi && typeof stagesApi.getStageDef === 'function') ? stagesApi.getStageDef(nextStageNo) : null;
     const routes = [
       {
         type: 'STEADY',
-        title: '穩健大道',
-        tag: '標準行軍',
-        desc: '遭遇標準配置敵軍，戰後必進整備中心與行腳商隊穩定補強。'
-      },
-      {
+        title: isFixedBoss ? '標準決戰' : '穩健大道',
+        tag: isFixedBoss ? '強敵坐鎮・固定決戰' : '標準行軍',
+        desc: isFixedBoss
+          ? '守關名將親自坐鎮，此關固定為標準決戰路線，戰後必進整備營地。'
+          : '遭遇標準配置敵軍，戰後必進整備中心與行腳商隊穩定補強。'
+      }
+    ];
+    if (!isFixedBoss) {
+      routes.push({
         type: 'AMBUSH',
         title: '奇襲險道',
         tag: '高風險・必掉罕物',
-        desc: isFinalMain
-          ? '敵軍獲得額外詞綴強化，戰勝必獲額外高稀有度獎勵或免費陣地升級！'
-          : '敵軍獲得強化詞綴（全體 +1 攻／護甲），戰勝必掉稀有軍印或免費陣地升級！'
-      }
-    ];
+        desc: (nextStageDef && nextStageDef.ambushDesc)
+          ? `險道詞綴：${nextStageDef.ambushDesc}；戰勝必掉稀有軍印或免費陣地升級！`
+          : '敵軍附帶額外詞綴強化，戰勝必掉稀有軍印或免費陣地升級！'
+      });
+    }
     const decrees = shuffleRng(DECREE_DEFS, rng).slice(0, 3).map(d => ({
       id: d.id,
       name: d.name,
@@ -831,7 +837,9 @@
 
   function confirmRouteAndDecree(run, routeType = 'STEADY', decreeId = null) {
     const camp = getCampaignApi();
-    run.routeType = routeType === 'AMBUSH' ? 'AMBUSH' : 'STEADY';
+    const nextStageNo = (run.stageIdx || 0) + 1;
+    const isFixedBoss = (nextStageNo === 3 || nextStageNo === 5 || nextStageNo === 7);
+    run.routeType = (!isFixedBoss && routeType === 'AMBUSH') ? 'AMBUSH' : 'STEADY';
     const def = decreeId ? DECREE_DEFS.find(d => d.id === decreeId) : null;
     run.activeDecree = def ? { id: def.id, name: def.name, desc: def.desc, rewardText: def.rewardText } : null;
     run.pendingRoute = null;

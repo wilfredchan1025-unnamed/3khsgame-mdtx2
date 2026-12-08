@@ -391,7 +391,22 @@
   }
 
   function buildBossDeck(stage, seed) {
+    if (stage && stage.enemyHandMode === 'intent_only') {
+      return [];
+    }
+    if (stage && stage.enemyHandMode === 'curated_deck' && Array.isArray(stage.curatedDeck)) {
+      return stage.curatedDeck.slice();
+    }
     const rng = createRng(seed || (stage.stageNo * 9973));
+    if (stage && stage.enemyHandMode === 'fodder_only' && Array.isArray(stage.fodderPool) && stage.fodderPool.length > 0) {
+      const targetSize = (typeof stage.deckSize === 'number' && stage.deckSize > 0) ? stage.deckSize : 20;
+      const deck = [];
+      for (let i = 0; i < targetSize; i++) {
+        const pick = stage.fodderPool[Math.floor(rng() * stage.fodderPool.length)];
+        deck.push(pick);
+      }
+      return deck;
+    }
     const db = (global.Sanguo && global.Sanguo.CARD_DB) || {};
     const pool = getConstructibleCardsByFaction(stage.faction);
     const deck = [];
@@ -798,11 +813,15 @@
     const unlockedStamps = (prof && typeof prof.getUnlockedOvertimeStamps === 'function')
       ? prof.getUnlockedOvertimeStamps()
       : [];
+    const lastRouteId = (prof && typeof prof.getLastOvertimeRouteId === 'function')
+      ? prof.getLastOvertimeRouteId()
+      : null;
     const lockedRouteId = (mode === 'EXPEDITION' && global.Sanguo && global.Sanguo.OvertimeRegistry)
       ? global.Sanguo.OvertimeRegistry.pickRouteForRun({
           runSeed,
           deterministic,
           unlockedStamps,
+          lastRouteId,
           forcedRouteId: canPickRoute ? overtimeRouteId : null
         })
       : 'luoyang_234';
@@ -847,19 +866,21 @@
     run.nextBattleBonusFood = 0;
     save(run);
 
-    const bossHp = stage.hp + (run.eliteBoostNext ? 4 : 0) + (run.routeType === 'AMBUSH' ? 3 : 0);
+    const bossHp = stage.hp + (run.eliteBoostNext ? 4 : 0);
     const p0DeckIds = run.deck.map(entry => entry.cardId);
     const battleSeed = nextSeed(run);
     const cache = buildCampaignCache(run, stage);
     let p1DeckIds = buildBossDeck(stage, nextSeed(run));
     let p1DeckInstances = null;
     let enemySlotBuffs = null;
+    let mirrorUnitPool = null;
 
     if (stage.id === 'exp_zhuge_mirror' && global.Sanguo && global.Sanguo.OvertimeRegistry && typeof global.Sanguo.OvertimeRegistry.buildMirrorBattleConfig === 'function') {
       const mirrorCfg = global.Sanguo.OvertimeRegistry.buildMirrorBattleConfig(run, battleSeed);
-      p1DeckInstances = mirrorCfg.p1DeckInstances;
+      p1DeckInstances = Array.isArray(mirrorCfg.p1DeckInstances) ? mirrorCfg.p1DeckInstances : [];
       p1DeckIds = p1DeckInstances.map(e => e.cardId);
       enemySlotBuffs = mirrorCfg.enemySlotBuffs;
+      mirrorUnitPool = Array.isArray(mirrorCfg.mirrorUnitPool) ? mirrorCfg.mirrorUnitPool : p1DeckInstances.slice(0, 6);
     }
 
     return {
@@ -893,6 +914,7 @@
         relics: run.relics.slice(),
         slotBuffs: (run.slotBuffs || [null, null, null, null, null]).map(sb => (sb ? Object.assign({}, sb) : null)),
         enemySlotBuffs,
+        mirrorUnitPool,
         p1DeckInstances,
         deckInstances: run.deck.map(e => Object.assign({}, e, { mods: Array.isArray(e.mods) ? e.mods.slice() : [] })),
         deckMods: run.deck.map(e => (Array.isArray(e.mods) ? e.mods[0] : e.mod) || null),
