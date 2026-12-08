@@ -1,4 +1,4 @@
-# 《三國·謀定天下》公開上線部署指南
+# 《紙上兵鋒》（Ink & Pike）公開上線部署指南
 
 要讓其他玩家透過公開網址直接**註冊帳號、登入、累積銅錢並購買外觀**，必須將專案部署至支援 **Node.js（>= 22.5）與持久化磁碟**的伺服器環境（GitHub Pages 僅支援靜態網頁，無法執行後端與 SQLite）。
 
@@ -31,7 +31,7 @@ git push origin main
 4. 部署完成後打開平台產生的 `https://...` 公開網址，點右上角 **「登入 / 雲端」** 即可註冊！
 
 ### 選項 B：Render 免費方案 + Turso 免費永久資料庫（最推薦・零月費）
-1. 登入 **Turso**（https://app.turso.tech ，免信用卡），建立資料庫（例如 `sanguo-mdtx`），取得 `TURSO_DATABASE_URL` 與 `TURSO_AUTH_TOKEN`。
+1. 登入 **Turso**（https://app.turso.tech ，免信用卡），建立資料庫（例如 `inkandpike`），取得 `TURSO_DATABASE_URL` 與 `TURSO_AUTH_TOKEN`。
 2. 登入 Render → **New +** → **Blueprint**，連結你的 GitHub 儲存庫（會自動讀取 `render.yaml`）。
 3. 在 Render 服務的 **Environment** 分頁填入環境變數：
    - `TURSO_DATABASE_URL`
@@ -44,12 +44,12 @@ git push origin main
 
 ### 選項 C：自架 VPS / Docker 主機
 ```bash
-docker build -t sanguo-mdtx .
-docker run -d --name sanguo-mdtx \
+docker build -t inkandpike .
+docker run -d --name inkandpike \
   -p 3000:3000 \
   -v sanguo_data:/data \
   --restart unless-stopped \
-  sanguo-mdtx
+  inkandpike
 ```
 搭配 Nginx / Caddy 加上 HTTPS 憑證後，反向代理至 `http://127.0.0.1:3000` 即可。
 
@@ -70,7 +70,7 @@ docker run -d --name sanguo-mdtx \
 ---
 
 ## 四、上線後管理員常用指令
-部署至雲端後，在平台的 **Shell / Console**（或 `docker exec -it sanguo-mdtx sh`）中可直接執行管理員指令：
+部署至雲端後，在平台的 **Shell / Console**（或 `docker exec -it inkandpike sh`）中可直接執行管理員指令：
 
 ```bash
 # 列出所有已註冊玩家與銅錢統計

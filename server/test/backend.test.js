@@ -94,7 +94,7 @@ test('健康檢查、靜態檔存取與路徑穿越防禦', async () => {
 
     const indexResp = await client.get('/');
     assert.equal(indexResp.status, 200);
-    assert.match(indexResp.data, /三國・謀定天下/);
+    assert.match(indexResp.data, /紙上兵鋒/);
 
     const jsResp = await client.get('/js/api.js');
     assert.equal(jsResp.status, 200);

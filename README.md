@@ -1,8 +1,8 @@
-# 三國·謀定天下 (Three Kingdoms: Strategize the Realm)
+# 紙上兵鋒 (Ink & Pike)
 
 A 1v1 Three Kingdoms strategy card game and Roguelike Northern Expedition built with vanilla HTML5, CSS3, and JavaScript — playable both as a zero-backend static web app (GitHub Pages) and with a lightweight Node.js (`>=22.5.0`) server-authoritative backend (SQLite / Turso libSQL).
 
-- **Live Demo (Static):** https://wilfredchan1025-unnamed.github.io/3khsgame-mdtx2/
+- **Live Demo (Static):** https://wilfredchan1025-unnamed.github.io/inkandpike/
 - **Current Version:** `v4.1` (`package.json`: `4.0.0`)
 - **Cloud Deployment Guide:** [DEPLOY.md](DEPLOY.md)
 
@@ -27,7 +27,7 @@ A 1v1 Three Kingdoms strategy card game and Roguelike Northern Expedition built 
 
 ### 線上遊玩（GitHub Pages）
 
-直接開啟專案的 [GitHub Pages 網址](https://wilfredchan1025-unnamed.github.io/3khsgame-mdtx2/) 即可在桌機或手機瀏覽器遊玩，無須安裝或註冊帳號（離線模式將存檔保存於瀏覽器 `localStorage`）。
+直接開啟專案的 [GitHub Pages 網址](https://wilfredchan1025-unnamed.github.io/inkandpike/) 即可在桌機或手機瀏覽器遊玩，無須安裝或註冊帳號（離線模式將存檔保存於瀏覽器 `localStorage`）。
 
 ### 本機執行（Local Development）
 
@@ -36,8 +36,8 @@ A 1v1 Three Kingdoms strategy card game and Roguelike Northern Expedition built 
 需要 **Node.js `>= 22.5.0`**（內建 `node:sqlite`，無須額外安裝 npm 套件）：
 
 ```bash
-git clone https://github.com/wilfredchan1025-unnamed/3khsgame-mdtx2.git
-cd 3khsgame-mdtx2
+git clone https://github.com/wilfredchan1025-unnamed/inkandpike.git
+cd inkandpike
 npm start
 ```
 
@@ -56,8 +56,8 @@ npm run admin -- list
 #### 方式 B：純靜態前端模式（無須 Node.js）
 
 ```bash
-git clone https://github.com/wilfredchan1025-unnamed/3khsgame-mdtx2.git
-cd 3khsgame-mdtx2
+git clone https://github.com/wilfredchan1025-unnamed/inkandpike.git
+cd inkandpike
 python3 -m http.server 8080
 ```
 
