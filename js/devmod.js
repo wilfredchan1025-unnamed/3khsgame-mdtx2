@@ -528,7 +528,7 @@
           type="button"
           data-dev-action="toggle-panel"
           title="開發者測試面板 (Alt+D)"
-          class="fixed bottom-3 right-3 z-[95] px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-amber-500 hover:text-slate-950 text-amber-300 border border-amber-500/50 shadow-lg text-xs font-mono font-bold tracking-wide transition"
+          class="devmod-fab px-2 py-1 rounded-lg bg-slate-900/85 hover:bg-amber-500 hover:text-slate-950 text-amber-300 border border-amber-500/45 shadow-lg text-[11px] font-mono font-bold tracking-wide transition"
         >
           🛠️ DEV · ${badgeText}${bridgeState.aiPaused ? ' · ⏸AI' : ''}
         </button>

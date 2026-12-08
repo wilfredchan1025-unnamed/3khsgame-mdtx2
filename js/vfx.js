@@ -1,5 +1,5 @@
 /* ============================================================================
- * 《三國·謀定天下》— PixelFX 水墨木刻版畫戰鬥視覺特效系統
+ * 《紙上兵鋒》— PixelFX 水墨木刻版畫戰鬥視覺特效系統
  *
  * 架構設計：
  *  1. 雙層獨立透明畫布（bg = null）：
@@ -82,6 +82,7 @@
   }
 
   function prefersReducedMotion() {
+    if (document.body && document.body.classList.contains('a11y-reduced-motion')) return true;
     return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
@@ -302,6 +303,7 @@
 
   function shakeBoard(intensityOrOpts) {
     if (prefersReducedMotion()) return;
+    if (document.body && document.body.classList.contains('a11y-no-shake')) return;
     const o = typeof intensityOrOpts === 'string'
       ? { intensity: intensityOrOpts }
       : (intensityOrOpts || {});
@@ -375,7 +377,8 @@
   function lockInput(durationMs) {
     const queueCfg = getCfg().QUEUE || FALLBACK_CFG.QUEUE;
     const ceiling = queueCfg.maxLockCeilingMs || 450;
-    const ms = Math.max(0, Math.min(ceiling, Number(durationMs) || 0));
+    const speedScale = (document.body && document.body.dataset.animSpeed === 'fast') ? 0.55 : (prefersReducedMotion() ? 0.1 : 1);
+    const ms = Math.max(0, Math.min(ceiling, Math.round((Number(durationMs) || 0) * speedScale)));
     if (ms <= 0) return;
 
     const now = performance.now();

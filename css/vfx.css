@@ -1,4 +1,4 @@
-/* 《三國·謀定天下》戰鬥視覺特效與結算高光雙主題樣式 */
+/* 《紙上兵鋒》戰鬥視覺特效與結算高光雙主題樣式 */
 
 :root {
   --vfx-ink: #7fa8c4;
@@ -323,6 +323,7 @@ body.vfx-luanwu-vignette::after {
   font-size: 12px;
   color: var(--recap-subtext);
   margin-bottom: 4px;
+  white-space: nowrap;
 }
 
 .recap-value {
@@ -361,6 +362,31 @@ body.vfx-luanwu-vignette::after {
 
 .slot-arrow-rain-alert { animation: sgArrowRainPulse 1.5s ease-in-out infinite; }
 .rarity-SSR { animation: sgSsrShimmer 2.8s ease-in-out infinite; }
+
+body.a11y-reduced-motion .vfx-shake-normal,
+body.a11y-reduced-motion .vfx-shake-heavy,
+body.a11y-reduced-motion .vfx-deploy-pop,
+body.a11y-reduced-motion .vfx-hit-flash,
+body.a11y-reduced-motion .vfx-burn-flash,
+body.a11y-reduced-motion .vfx-ink-flash,
+body.a11y-reduced-motion .vfx-callout,
+body.a11y-reduced-motion .anim-lunge-up,
+body.a11y-reduced-motion .anim-lunge-down,
+body.a11y-reduced-motion .anim-hit-shake,
+body.a11y-reduced-motion .anim-death-ghost,
+body.a11y-reduced-motion .anim-kill-pulse,
+body.a11y-reduced-motion .anim-tactic-target,
+body.a11y-reduced-motion .flame-overlay,
+body.a11y-reduced-motion .slash-fx-overlay,
+body.a11y-reduced-motion .anim-burn-burst,
+body.a11y-reduced-motion .anim-shield-break,
+body.a11y-reduced-motion .anim-heal-glow,
+body.a11y-reduced-motion .skill-showcase-banner,
+body.a11y-reduced-motion .tactic-showcase-card,
+body.a11y-reduced-motion .slot-arrow-rain-alert,
+body.a11y-reduced-motion .rarity-SSR {
+  animation-duration: 0.01ms !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .vfx-shake-normal,

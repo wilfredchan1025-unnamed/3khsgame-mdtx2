@@ -1,5 +1,5 @@
 /**
- * pixelfx bundled runtime for 《三國·謀定天下》
+ * pixelfx bundled runtime for 《紙上兵鋒》
  * Generated from patch-gg/pixelfx (selected 23 combat/skill/tactic effects + core runtime).
  *
  * MIT License

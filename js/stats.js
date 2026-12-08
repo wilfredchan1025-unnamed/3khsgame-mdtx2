@@ -322,7 +322,7 @@
     const resultStr = winnerIdx === null ? '平局' : `${G.players[winnerIdx].name}獲勝`;
 
     const shareText = [
-      `【《三國·謀定天下》v3.5 戰報高光】`,
+      `【《紙上兵鋒》戰報高光】`,
       `對陣：${G.players[0].name}(${f0} ${Math.max(0, G.players[0].hp)}HP) vs ${G.players[1].name}(${f1} ${Math.max(0, G.players[1].hp)}HP)｜${resultStr}（共 ${G.turnNumber} 回合）`,
       `🏆 ${mvpLabel}：${mvp.name}（${mvp.title}｜${mvp.summary}）`,
       `🔥 最高單回合傷害：${focusStats.maxTurnDamage} 傷${focusStats.maxTurnDamageTurn ? `（第 ${focusStats.maxTurnDamageTurn} 回合）` : ''}`,

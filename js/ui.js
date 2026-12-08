@@ -22,6 +22,7 @@
   } = global.Sanguo;
 
   const THEME_STORAGE_KEY = 'sanguo_theme_v34';
+  const SETTINGS_STORAGE_KEY = 'zsb_settings_v1';
   const ONLINE_TOPIC_PREFIX = 'sanguo-mdtx-v35/room/';
   const MQTT_BROKERS = [
     { id: 'E', name: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
@@ -137,6 +138,10 @@
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
     cards: '<rect x="3" y="4" width="14" height="18" rx="2"/><path d="M17 7h2a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+    play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+    accessibility: '<circle cx="12" cy="5" r="2"/><path d="M5 9h14"/><path d="M12 9v6"/><path d="m9 21 3-6 3 6"/>',
     clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'
   };
 
@@ -200,6 +205,38 @@
     }
   }
 
+  function loadStoredSettings() {
+    const fallback = {
+      animSpeed: 'normal',
+      screenShake: true,
+      highContrast: false,
+      fontScale: '100',
+      colorblindMode: false,
+      showShortcuts: true
+    };
+    try {
+      const raw = safeStorageGet(SETTINGS_STORAGE_KEY, null);
+      if (!raw) return fallback;
+      const p = JSON.parse(raw);
+      return {
+        animSpeed: ['normal', 'fast', 'reduced'].includes(p.animSpeed) ? p.animSpeed : 'normal',
+        screenShake: p.screenShake !== false,
+        highContrast: Boolean(p.highContrast),
+        fontScale: ['100', '115', '130'].includes(String(p.fontScale)) ? String(p.fontScale) : '100',
+        colorblindMode: Boolean(p.colorblindMode),
+        showShortcuts: p.showShortcuts !== false
+      };
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveStoredSettings(s) {
+    try {
+      safeStorageSet(SETTINGS_STORAGE_KEY, JSON.stringify(s));
+    } catch (_) {}
+  }
+
   const UI = {
     screen: 'LOBBY',
     lobbyMode: 'AI',
@@ -208,6 +245,10 @@
     p1Faction: 'WEI',
     firstChoice: 'RANDOM',
     G: null,
+    isPaused: false,
+    pauseConfirmAction: null,
+    settingsTab: 'AUDIO_VISUAL',
+    settings: loadStoredSettings(),
     selectedHandUid: null,
     selectedAttackerSlot: null,
     mulliganSelected: new Set(),
@@ -228,6 +269,8 @@
     dbSlotIdx: 0,
     dbDeckName: '',
     dbSet: 'ALL',
+    dbFilterType: 'ALL',
+    dbFilterCost: 'ALL',
     compFaction: 'ALL',
     compType: 'ALL',
     compSet: 'ALL',
@@ -1090,11 +1133,13 @@
     clearAiTimer();
     const G = UI.G;
     if (!G) return;
+    if (UI.isPaused && G.mode !== 'ONLINE') return;
     if (UI.devAiPaused && G.mode !== 'ONLINE') return;
 
     if (G.phase === 'MULLIGAN' && G.players[G.mulliganActor] && G.players[G.mulliganActor].isAI) {
       UI.aiTimer = setTimeout(() => {
         if (!UI.G || UI.G !== G || G.phase !== 'MULLIGAN') return;
+        if (UI.isPaused && G.mode !== 'ONLINE') return;
         const swaps = aiChooseMulligan(G, G.mulliganActor);
         performMulligan(G, G.mulliganActor, swaps);
         render();
@@ -1116,6 +1161,7 @@
       UI.aiTimer = setTimeout(() => {
         UI.aiTimer = null;
         if (!UI.G || UI.G !== G || G.phase !== 'MAIN' || !G.players[G.activePlayer].isAI) return;
+        if (UI.isPaused && G.mode !== 'ONLINE') return;
         if (G.pendingPrompt && !G.players[G.pendingPrompt.owner].isAI) return;
 
         UI._aiStepsThisTurn = (UI._aiStepsThisTurn || 0) + 1;
@@ -1159,6 +1205,8 @@
     }
     clearAiTimer();
     closeModal();
+    UI.isPaused = false;
+    UI.pauseConfirmAction = null;
     resetMatchSelections(null);
     UI.G = Tutorial.createTutorialGameState();
     UI.screen = 'GAME';
@@ -1168,6 +1216,9 @@
 
   function startNewMatch() {
     clearAiTimer();
+    closeModal();
+    UI.isPaused = false;
+    UI.pauseConfirmAction = null;
     if (VFX && typeof VFX.clear === 'function') VFX.clear();
     const first = resolveFirstPlayer();
     setAIDifficulty(UI.aiDifficulty);
@@ -1257,8 +1308,8 @@
         <div class="ui-modal-box war-corners max-w-lg w-full overflow-hidden">
           <div class="px-6 py-5 border-b ui-divider text-center">
             <div class="inline-flex items-center justify-center gap-2.5">
-              <span class="lobby-brand-seal">謀</span>
-              <h2 class="font-serif-tc text-2xl font-bold ui-text-primary">三國・謀定天下</h2>
+              <span class="lobby-brand-seal">鋒</span>
+              <h2 class="font-serif-tc text-2xl font-bold ui-text-primary">紙上兵鋒</h2>
               <span class="seal-stamp seal-accent">新手演武</span>
             </div>
             <p class="text-xs sm:text-sm ui-text-secondary mt-2 leading-relaxed">
@@ -2034,10 +2085,357 @@
   }
 
   // ==========================================================================
-  // 8. Screen Renderers (Lobby, DeckBuilder, Profile Gallery, Campaign)
+  // 7B. Ambient Ink Canvas & Unified Settings / Accessibility / Pause Overlays
   // ==========================================================================
-  function renderLobby() {
-    const renderFactionCards = (selected, targetKey) => FACTION_LIST.map(fid => {
+  const AmbientInk = {
+    rafId: null,
+    particles: [],
+    running: false,
+    sync(shouldRun) {
+      if (shouldRun && !this.running) {
+        this.start();
+      } else if (!shouldRun && this.running) {
+        this.stop();
+      }
+    },
+    start() {
+      const cv = document.getElementById('ambient-ink-canvas');
+      if (!cv || typeof global.requestAnimationFrame !== 'function') return;
+      this.running = true;
+      if (this.particles.length === 0) {
+        for (let i = 0; i < 26; i++) {
+          this.particles.push({
+            x: Math.random(),
+            y: Math.random(),
+            r: 1.0 + Math.random() * 2.2,
+            vy: 0.00018 + Math.random() * 0.00032,
+            vx: (Math.random() - 0.35) * 0.00014,
+            kind: i % 5 === 0 ? 'ember' : 'gold',
+            alpha: 0.22 + Math.random() * 0.45,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+      const tick = (ts) => {
+        if (!this.running) return;
+        const ctx = cv.getContext && cv.getContext('2d');
+        if (!ctx) return;
+        const w = Math.max(1, global.innerWidth || 1280);
+        const h = Math.max(1, global.innerHeight || 720);
+        if (cv.width !== w || cv.height !== h) {
+          cv.width = w;
+          cv.height = h;
+        }
+        ctx.clearRect(0, 0, w, h);
+        const isLight = UI.theme === 'light';
+        for (let i = 0; i < this.particles.length; i++) {
+          const p = this.particles[i];
+          p.y -= p.vy;
+          p.x += p.vx + Math.sin(ts * 0.0007 + p.phase) * 0.00009;
+          if (p.y < -0.04) {
+            p.y = 1.04;
+            p.x = 0.25 + Math.random() * 0.78;
+          }
+          if (p.x > 1.04) p.x = 0.1;
+          if (p.x < -0.04) p.x = 0.98;
+          const px = p.x * w;
+          const py = p.y * h;
+          const pulse = 0.65 + 0.35 * Math.sin(ts * 0.002 + p.phase);
+          ctx.beginPath();
+          ctx.arc(px, py, p.r, 0, Math.PI * 2);
+          if (p.kind === 'ember') {
+            ctx.fillStyle = isLight
+              ? `rgba(166, 44, 33, ${(p.alpha * pulse * 0.75).toFixed(3)})`
+              : `rgba(216, 90, 74, ${(p.alpha * pulse).toFixed(3)})`;
+          } else {
+            ctx.fillStyle = isLight
+              ? `rgba(139, 95, 20, ${(p.alpha * pulse * 0.55).toFixed(3)})`
+              : `rgba(210, 169, 82, ${(p.alpha * pulse * 0.8).toFixed(3)})`;
+          }
+          ctx.fill();
+        }
+        this.rafId = global.requestAnimationFrame(tick);
+      };
+      this.rafId = global.requestAnimationFrame(tick);
+    },
+    stop() {
+      this.running = false;
+      if (this.rafId !== null && typeof global.cancelAnimationFrame === 'function') {
+        global.cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      const cv = document.getElementById('ambient-ink-canvas');
+      if (cv && cv.getContext) {
+        const ctx = cv.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
+      }
+    }
+  };
+
+  function applySettingsToDOM() {
+    const s = UI.settings;
+    const isLight = UI.theme === 'light';
+    if (document.documentElement) {
+      document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+      document.documentElement.classList.toggle('a11y-font-115', s.fontScale === '115');
+      document.documentElement.classList.toggle('a11y-font-130', s.fontScale === '130');
+    }
+    if (document.body) {
+      document.body.classList.toggle('theme-dark', !isLight);
+      document.body.classList.toggle('theme-light', isLight);
+      document.body.classList.toggle('screen-lobby', UI.screen === 'LOBBY');
+      document.body.classList.toggle('screen-prep', UI.screen === 'MODE_AI' || UI.screen === 'MODE_ONLINE');
+      document.body.classList.toggle('a11y-high-contrast', Boolean(s.highContrast));
+      document.body.classList.toggle('a11y-colorblind', Boolean(s.colorblindMode));
+      document.body.classList.toggle('a11y-reduced-motion', s.animSpeed === 'reduced');
+      document.body.classList.toggle('a11y-no-shake', !s.screenShake || s.animSpeed === 'reduced');
+      document.body.classList.toggle('hide-kbd-hints', !s.showShortcuts);
+      document.body.dataset.animSpeed = s.animSpeed;
+    }
+    const wantsAmbient = (UI.screen === 'LOBBY' || UI.screen === 'MODE_AI' || UI.screen === 'MODE_ONLINE') && s.animSpeed !== 'reduced';
+    AmbientInk.sync(wantsAmbient);
+  }
+
+  function syncAudioScene() {
+    if (!Sound || typeof Sound.setScene !== 'function') return;
+    if (UI.screen === 'LOBBY') {
+      Sound.setScene('LOBBY');
+    } else if (UI.screen === 'GAME' && UI.G) {
+      if (UI.G.phase === 'GAMEOVER') {
+        Sound.setScene('SILENT');
+      } else {
+        const lowHp = UI.G.players.some(p => p && p.hp <= 15);
+        const isOt = Boolean(UI.G.campaign && UI.G.campaign.isOvertime);
+        Sound.setScene((lowHp || isOt) ? 'TENSE' : 'BATTLE');
+      }
+    } else {
+      Sound.setScene('PREP');
+    }
+  }
+
+  function openSettingsModal(tab) {
+    if (tab) UI.settingsTab = tab;
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+    const audio = (Sound && typeof Sound.getAudioSettings === 'function')
+      ? Sound.getAudioSettings()
+      : { masterVolume: 0.78, bgmVolume: 0.55, sfxVolume: 0.85, muted: Boolean(Sound && Sound.muted) };
+    const s = UI.settings;
+    const activeTab = UI.settingsTab || 'AUDIO_VISUAL';
+
+    const masterPct = Math.round(audio.masterVolume * 100);
+    const bgmPct = Math.round(audio.bgmVolume * 100);
+    const sfxPct = Math.round(audio.sfxVolume * 100);
+
+    root.innerHTML = `
+      <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-3 sm:p-4" data-close-backdrop="1">
+        <div id="settings-modal-box" class="ui-modal-box war-corners mobile-modal-box max-w-2xl w-full max-h-[88dvh] flex flex-col overflow-hidden">
+          <div class="px-5 py-3.5 border-b ui-divider flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              ${uiIcon('settings', 'ui-ico ui-text-accent')}
+              <h2 class="font-serif-tc text-lg font-bold ui-text-primary">系統設定與無障礙</h2>
+            </div>
+            <button type="button" data-close-modal="1" class="mobile-modal-close ui-btn ui-btn-sm ui-btn-ghost" aria-label="關閉">${uiIcon('x')}</button>
+          </div>
+
+          <div class="px-5 py-2.5 border-b ui-divider flex flex-wrap gap-2 bg-[var(--bg-tray)]">
+            <button type="button" data-settings-tab="AUDIO_VISUAL" class="ui-btn ui-btn-sm ${activeTab === 'AUDIO_VISUAL' ? 'ui-btn-primary' : ''}">
+              ${uiIcon('volume', 'ui-ico ui-ico-sm')}<span>音訊與視覺</span>
+            </button>
+            <button type="button" data-settings-tab="ACCESSIBILITY" class="ui-btn ui-btn-sm ${activeTab === 'ACCESSIBILITY' ? 'ui-btn-primary' : ''}">
+              ${uiIcon('accessibility', 'ui-ico ui-ico-sm')}<span>無障礙與快捷鍵</span>
+            </button>
+          </div>
+
+          <div class="p-5 overflow-y-auto space-y-5 flex-1">
+            ${activeTab === 'AUDIO_VISUAL' ? `
+              <div class="ui-panel p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                  <span class="font-serif-tc text-sm font-bold ui-text-primary">原創五聲配樂與音效</span>
+                  <button type="button" data-action="toggle-mute" class="ui-btn ui-btn-sm ${audio.muted ? 'ui-btn-danger' : ''}">
+                    ${uiIcon(audio.muted ? 'mute' : 'volume', 'ui-ico ui-ico-sm')}
+                    <span>${audio.muted ? '已全體靜音（點擊開啟）' : '音訊開啟中'}</span>
+                  </button>
+                </div>
+                <div class="space-y-3">
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <label for="slider-master" class="ui-text-secondary font-medium">主音量</label>
+                      <span id="val-master" class="num ui-text-accent font-semibold">${masterPct}%</span>
+                    </div>
+                    <input id="slider-master" data-audio-slider="masterVolume" type="range" min="0" max="100" value="${masterPct}" class="ink-slider" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <label for="slider-bgm" class="ui-text-secondary font-medium">動態五聲配樂（古箏・編鐘・戰鼓）</label>
+                      <span id="val-bgm" class="num ui-text-accent font-semibold">${bgmPct}%</span>
+                    </div>
+                    <input id="slider-bgm" data-audio-slider="bgmVolume" type="range" min="0" max="100" value="${bgmPct}" class="ink-slider" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <label for="slider-sfx" class="ui-text-secondary font-medium">戰場與紙墨音效</label>
+                      <span id="val-sfx" class="num ui-text-accent font-semibold">${sfxPct}%</span>
+                    </div>
+                    <input id="slider-sfx" data-audio-slider="sfxVolume" type="range" min="0" max="100" value="${sfxPct}" class="ink-slider" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="ui-panel p-4 space-y-4">
+                <div class="font-serif-tc text-sm font-bold ui-text-primary">案几主題與動態表現</div>
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <div class="text-xs font-medium ui-text-primary">視覺主題</div>
+                    <div class="text-[11px] ui-text-muted">切換深墨夜案與亮色宣紙風格</div>
+                  </div>
+                  <div class="flex gap-2">
+                    <button type="button" data-set-theme="dark" class="ui-btn ui-btn-sm ${UI.theme !== 'light' ? 'ui-btn-primary' : ''}">${uiIcon('moon', 'ui-ico ui-ico-sm')}<span>深墨</span></button>
+                    <button type="button" data-set-theme="light" class="ui-btn ui-btn-sm ${UI.theme === 'light' ? 'ui-btn-primary' : ''}">${uiIcon('sun', 'ui-ico ui-ico-sm')}<span>宣紙</span></button>
+                  </div>
+                </div>
+                <div class="pt-3 border-t ui-divider flex items-center justify-between gap-3 flex-wrap">
+                  <div>
+                    <div class="text-xs font-medium ui-text-primary">動畫與出招節奏</div>
+                    <div class="text-[11px] ui-text-muted">可調高流暢節奏或停用非必要動態</div>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button type="button" data-set-anim-speed="normal" class="ui-btn ui-btn-sm ${s.animSpeed === 'normal' ? 'ui-btn-active' : ''}">標準</button>
+                    <button type="button" data-set-anim-speed="fast" class="ui-btn ui-btn-sm ${s.animSpeed === 'fast' ? 'ui-btn-active' : ''}">疾速</button>
+                    <button type="button" data-set-anim-speed="reduced" class="ui-btn ui-btn-sm ${s.animSpeed === 'reduced' ? 'ui-btn-active' : ''}">減少動態</button>
+                  </div>
+                </div>
+                <div class="pt-3 border-t ui-divider flex items-center justify-between gap-3">
+                  <div>
+                    <div class="text-xs font-medium ui-text-primary">戰鬥受擊螢幕震動</div>
+                    <div class="text-[11px] ui-text-muted">關閉後仍保留木刻視覺閃爍與擊打特效</div>
+                  </div>
+                  <button type="button" data-toggle-setting="screenShake" role="switch" aria-checked="${s.screenShake ? 'true' : 'false'}" class="ink-switch ${s.screenShake ? 'is-on' : ''}" aria-label="戰鬥螢幕震動"></button>
+                </div>
+              </div>
+            ` : `
+              <div class="ui-panel p-4 space-y-4">
+                <div class="font-serif-tc text-sm font-bold ui-text-primary">閱讀與視覺無障礙</div>
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <div class="text-xs font-medium ui-text-primary">字體與介面縮放</div>
+                    <div class="text-[11px] ui-text-muted">放大全域文字與牌面說明字級</div>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button type="button" data-set-font-scale="100" class="ui-btn ui-btn-sm ${s.fontScale === '100' ? 'ui-btn-active' : ''}">標準 100%</button>
+                    <button type="button" data-set-font-scale="115" class="ui-btn ui-btn-sm ${s.fontScale === '115' ? 'ui-btn-active' : ''}">大字 115%</button>
+                    <button type="button" data-set-font-scale="130" class="ui-btn ui-btn-sm ${s.fontScale === '130' ? 'ui-btn-active' : ''}">特大 130%</button>
+                  </div>
+                </div>
+                <div class="pt-3 border-t ui-divider flex items-center justify-between gap-3">
+                  <div>
+                    <div class="text-xs font-medium ui-text-primary">高對比框線模式</div>
+                    <div class="text-[11px] ui-text-muted">加粗卡片與介面邊界並加深底色提高辨識度</div>
+                  </div>
+                  <button type="button" data-toggle-setting="highContrast" role="switch" aria-checked="${s.highContrast ? 'true' : 'false'}" class="ink-switch ${s.highContrast ? 'is-on' : ''}" aria-label="高對比框線模式"></button>
+                </div>
+                <div class="pt-3 border-t ui-divider flex items-center justify-between gap-3">
+                  <div>
+                    <div class="text-xs font-medium ui-text-primary">色覺友善紋理標記</div>
+                    <div class="text-[11px] ui-text-muted">為可出牌、可攻擊、合法目標附加雙框線與虛線輪廓</div>
+                  </div>
+                  <button type="button" data-toggle-setting="colorblindMode" role="switch" aria-checked="${s.colorblindMode ? 'true' : 'false'}" class="ink-switch ${s.colorblindMode ? 'is-on' : ''}" aria-label="色覺友善紋理標記"></button>
+                </div>
+                <div class="pt-3 border-t ui-divider flex items-center justify-between gap-3">
+                  <div>
+                    <div class="text-xs font-medium ui-text-primary">顯示鍵盤快捷鍵徽章</div>
+                    <div class="text-[11px] ui-text-muted">於戰鬥按鈕顯示 ESC / Space 快捷鍵提示</div>
+                  </div>
+                  <button type="button" data-toggle-setting="showShortcuts" role="switch" aria-checked="${s.showShortcuts ? 'true' : 'false'}" class="ink-switch ${s.showShortcuts ? 'is-on' : ''}" aria-label="顯示快捷鍵提示"></button>
+                </div>
+              </div>
+
+              <div class="ui-panel-soft p-4 space-y-2.5 text-xs">
+                <div class="font-serif-tc text-sm font-bold ui-text-primary">鍵盤快捷鍵一覽</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 ui-text-secondary">
+                  <div class="flex items-center justify-between"><span>暫停選單／取消選取</span><span class="kbd-hint" style="display:inline-flex">ESC</span></div>
+                  <div class="flex items-center justify-between"><span>結束回合／確認無指向謀略</span><span class="kbd-hint" style="display:inline-flex">Space</span></div>
+                  <div class="flex items-center justify-between"><span>快速選取第 1–8 張手牌</span><span class="kbd-hint" style="display:inline-flex">1 – 8</span></div>
+                  <div class="flex items-center justify-between"><span>觸發已聚焦手牌</span><span class="kbd-hint" style="display:inline-flex">Enter</span></div>
+                </div>
+              </div>
+            `}
+          </div>
+
+          <div class="px-5 py-3 border-t ui-divider flex items-center justify-between gap-2 bg-[var(--bg-tray)]">
+            <button type="button" data-action="reset-settings" class="ui-btn ui-btn-sm ui-btn-ghost">恢復預設值</button>
+            <button type="button" data-close-modal="1" class="ui-btn ui-btn-sm ui-btn-primary">完成</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPauseOverlay() {
+    const G = UI.G;
+    if (!G || !UI.isPaused) return '';
+    const isOnline = G.mode === 'ONLINE';
+    const isCampaign = G.mode === 'CAMPAIGN';
+    const isTutorial = Boolean(G.isTutorial);
+    const confirmTarget = UI.pauseConfirmAction;
+
+    return `
+      <div class="fixed inset-0 z-40 ui-modal-backdrop flex items-center justify-center p-4">
+        <div class="ui-modal-box war-corners max-w-sm w-full p-6 space-y-4 text-center">
+          <div class="mx-auto w-12 h-12 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center ui-text-accent">
+            ${uiIcon('pause')}
+          </div>
+          <div>
+            <h2 class="font-serif-tc text-2xl font-bold ui-text-primary">戰局暫停</h2>
+            <p class="text-xs ui-text-muted mt-1">${isOnline ? '線上對戰中僅暫停本地介面，對手回合仍正常進行' : 'AI 行動與動畫提示已暫時凍結'}</p>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            <button type="button" data-action="resume-game" class="ui-btn ui-btn-lg ui-btn-primary w-full">
+              ${uiIcon('play', 'ui-ico ui-ico-sm')}
+              <span>繼續對戰</span>
+            </button>
+            <button type="button" data-action="open-settings" class="ui-btn w-full">
+              ${uiIcon('settings', 'ui-ico ui-ico-sm')}
+              <span>系統設定與無障礙</span>
+            </button>
+            <button type="button" data-action="open-guide" class="ui-btn w-full">
+              ${uiIcon('help', 'ui-ico ui-ico-sm')}
+              <span>規則書與關鍵字速查</span>
+            </button>
+
+            ${(!isOnline && !isCampaign && !isTutorial) ? (
+              confirmTarget === 'RESTART'
+                ? `<div class="p-2.5 rounded-lg bg-[var(--sem-neg-soft)] border border-[var(--sem-neg-border)] space-y-2">
+                    <div class="text-xs ui-text-neg font-medium">確定要放棄當前局面重新開局嗎？</div>
+                    <div class="flex gap-2">
+                      <button type="button" data-action="pause-cancel-confirm" class="ui-btn ui-btn-sm flex-1">取消</button>
+                      <button type="button" data-action="pause-confirm-restart" class="ui-btn ui-btn-sm ui-btn-danger flex-1">確認重開</button>
+                    </div>
+                  </div>`
+                : `<button type="button" data-action="pause-ask-restart" class="ui-btn w-full">${uiIcon('refresh', 'ui-ico ui-ico-sm')}<span>重新開局</span></button>`
+            ) : ''}
+
+            ${confirmTarget === 'EXIT'
+              ? `<div class="p-2.5 rounded-lg bg-[var(--sem-neg-soft)] border border-[var(--sem-neg-border)] space-y-2">
+                  <div class="text-xs ui-text-neg font-medium">${isCampaign ? '退出戰局將退回遠征營地（不推進關卡）' : isOnline ? '退出將中斷本次線上房號連線' : '確定結束本場對局返回主選單嗎？'}</div>
+                  <div class="flex gap-2">
+                    <button type="button" data-action="pause-cancel-confirm" class="ui-btn ui-btn-sm flex-1">留在本局</button>
+                    <button type="button" data-action="pause-confirm-exit" class="ui-btn ui-btn-sm ui-btn-danger flex-1">確認離開</button>
+                  </div>
+                </div>`
+              : `<button type="button" data-action="pause-ask-exit" class="ui-btn ui-btn-danger w-full">${uiIcon('logout', 'ui-ico ui-ico-sm')}<span>${isCampaign ? '撤出本場戰鬥' : '返回主選單'}</span></button>`}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ==========================================================================
+  // 8. Screen Renderers (Minimal Title Lobby, Mode Prep, DeckBuilder, Profile, Campaign)
+  // ==========================================================================
+  function renderFactionPickCards(selected, targetKey) {
+    return FACTION_LIST.map(fid => {
       const f = FACTIONS[fid];
       const isSel = selected === fid;
       const deckCount = getDeckForFaction(fid).length;
@@ -2057,65 +2455,143 @@
         </button>
       `;
     }).join('');
+  }
 
-    const curDiff = AI_DIFFICULTIES[UI.aiDifficulty] || AI_DIFFICULTIES.normal;
-    const prof = (Profile && typeof Profile.load === 'function') ? Profile.load() : null;
-    const walletCoins = prof && prof.wallet ? (prof.wallet.coins || 0) : 0;
-    const apiAvail = Api && typeof Api.isBackendAvailable === 'function' && Api.isBackendAvailable();
+  function renderDeckSelectionBand() {
+    return `
+      <div class="pt-3 ui-section-band space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium ui-text-secondary">推薦牌組與自訂存檔</span>
+          <span class="text-[11px] ui-text-muted">一鍵套用出戰</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${FACTION_LIST.map(fid => {
+            const rec = RECOMMENDED_DECKS[fid];
+            const rf = FACTIONS[fid];
+            const active = UI.selectedRecommendedFaction === fid && UI.selectedSavedSlot === null;
+            return `
+              <button type="button" data-lobby-select-rec="${fid}" class="ui-pick-card p-2 ${active ? 'is-selected' : ''}">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="seal-stamp ${rf.badgeBg}">${rf.name}+${FACTIONS[rec.subFaction].name}</span>
+                  ${active ? uiIcon('check', 'ui-ico ui-ico-sm ui-text-accent') : ''}
+                </div>
+                <div class="text-xs font-medium ui-text-primary truncate mt-1.5">${escapeHtml(rec.name)}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t ui-divider">
+          ${savedDeckSlots.map((slot, idx) => {
+            const active = UI.selectedSavedSlot === idx && slot;
+            if (!slot) {
+              return `<button type="button" data-action="open-deckbuilder-slot" data-slot-idx="${idx}" class="p-2 rounded-lg border border-dashed ui-divider hover:border-[var(--accent-border)] text-left transition"><div class="text-[11px] ui-text-muted num">槽位 ${idx + 1}</div><div class="text-xs ui-text-secondary mt-0.5">+ 組牌</div></button>`;
+            }
+            const sf = FACTIONS[slot.faction];
+            return `<button type="button" data-lobby-select-slot="${idx}" class="ui-pick-card p-2 ${active ? 'is-selected' : ''}"><div class="flex items-center justify-between gap-1"><span class="seal-stamp ${sf.badgeBg}">${sf.name}</span><span class="text-[10px] ui-text-muted num">${idx + 1}</span></div><div class="text-xs font-medium ui-text-primary truncate mt-1">${escapeHtml(slot.name)}</div></button>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLobby() {
+    const hasCampaignSave = Boolean(Campaign && typeof Campaign.load === 'function' && Campaign.load());
+    const hasUnclaimedBonus = Boolean(Profile && (
+      (typeof Profile.canClaimOneTimeBonus === 'function' && Profile.canClaimOneTimeBonus()) ||
+      (typeof Profile.canClaimDailyBonus === 'function' && Profile.canClaimDailyBonus())
+    ));
     const cloudUser = Api && typeof Api.getUser === 'function' ? Api.getUser() : null;
+
+    return `
+      <main class="title-stage" aria-label="紙上兵鋒主畫面">
+        <div class="title-left-column">
+          <div class="title-brand-wrap">
+            <h1 class="title-calligraphy">紙上兵鋒</h1>
+            <span class="title-chop-seal" aria-hidden="true">兵鋒</span>
+          </div>
+
+          <nav class="title-menu-stack" aria-label="主選單">
+            <button type="button" data-action="open-campaign" class="title-menu-btn is-featured">
+              <span>遠征模式</span>
+              ${hasCampaignSave ? `<span class="title-menu-sub">續戰</span>` : ''}
+            </button>
+            <button type="button" data-action="open-mode-ai" class="title-menu-btn">
+              <span>人機對弈</span>
+            </button>
+            <button type="button" data-action="open-mode-online" class="title-menu-btn">
+              <span>線上對戰</span>
+            </button>
+            <button type="button" data-action="open-settings" class="title-menu-btn">
+              <span>設定</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="title-corner-dock" aria-label="藏館與帳號工具列">
+          <button type="button" data-action="open-deckbuilder" class="corner-seal-btn" aria-label="組牌工坊">
+            ${uiIcon('cards', 'ui-ico')}
+            <span class="corner-seal-tip">組牌工坊</span>
+          </button>
+          <button type="button" data-action="open-compendium" class="corner-seal-btn" aria-label="全卡圖鑑">
+            ${uiIcon('book', 'ui-ico')}
+            <span class="corner-seal-tip">圖鑑</span>
+          </button>
+          <button type="button" data-action="open-shop" class="corner-seal-btn" aria-label="藏寶閣">
+            ${uiIcon('store', 'ui-ico')}
+            ${hasUnclaimedBonus ? '<span class="corner-notify-dot" aria-hidden="true"></span>' : ''}
+            <span class="corner-seal-tip">${hasUnclaimedBonus ? '藏寶閣（可領軍餉）' : '藏寶閣'}</span>
+          </button>
+          <button type="button" data-action="open-profile" class="corner-seal-btn" aria-label="戰功成就">
+            ${uiIcon('trophy', 'ui-ico')}
+            <span class="corner-seal-tip">成就</span>
+          </button>
+          <button type="button" data-action="open-account" class="corner-seal-btn" aria-label="雲端帳號">
+            ${uiIcon('users', 'ui-ico')}
+            ${cloudUser ? '<span class="corner-notify-dot" style="background: var(--sem-pos);" aria-hidden="true"></span>' : ''}
+            <span class="corner-seal-tip">${cloudUser ? escapeHtml(cloudUser.username) : '帳號／雲端'}</span>
+          </button>
+        </div>
+      </main>
+    `;
+  }
+
+  function renderModeAiPrep() {
+    if (UI.lobbyMode !== 'AI' && UI.lobbyMode !== 'HOTSEAT') UI.lobbyMode = 'AI';
+    const curDiff = AI_DIFFICULTIES[UI.aiDifficulty] || AI_DIFFICULTIES.normal;
     const activeSlot = UI.selectedSavedSlot !== null ? savedDeckSlots[UI.selectedSavedSlot] : null;
     const activeRec = UI.selectedRecommendedFaction && RECOMMENDED_DECKS[UI.selectedRecommendedFaction];
 
     return `
       <div class="flex-1 flex flex-col items-center justify-center p-3 sm:p-5">
-        <div class="w-full max-w-[1160px] ui-shell war-corners overflow-hidden">
-          <!-- 頂部軍機處工具列 -->
+        <div class="w-full max-w-[1140px] ui-shell war-corners prep-shell overflow-hidden">
           <div class="px-5 py-3.5 border-b ui-divider flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="lobby-brand-seal" aria-hidden="true">謀</span>
-              <div class="flex flex-col sm:flex-row sm:items-baseline sm:gap-3 min-w-0">
-                <h1 class="font-serif-tc text-2xl sm:text-[26px] font-bold ui-text-primary tracking-tight">三國・謀定天下</h1>
-                <span class="hidden md:inline text-xs ui-text-secondary">五格排陣護衛，糧倉調度定乾坤的 1v1 策略卡牌對戰</span>
-              </div>
+            <div class="flex items-center gap-3">
+              <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm">${uiIcon('back', 'ui-ico ui-ico-sm')}<span>返回主畫面</span></button>
+              <h2 class="font-serif-tc text-xl font-bold ui-text-primary">對戰整備</h2>
+              <span class="seal-stamp">1v1 演武對弈</span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" data-action="open-deckbuilder" class="ui-btn ui-btn-sm">${uiIcon('cards', 'ui-ico ui-ico-sm')}<span>組牌工坊</span></button>
-                <button type="button" data-action="open-compendium" class="ui-btn ui-btn-sm">${uiIcon('book', 'ui-ico ui-ico-sm')}<span>圖鑑</span></button>
-                <button type="button" data-action="open-profile" class="ui-btn ui-btn-sm">${uiIcon('trophy', 'ui-ico ui-ico-sm')}<span>成就</span>${Profile ? `<span class="num text-[11px] ui-text-muted">${Profile.getUnlockedCount()}/${Profile.ACHIEVEMENTS.length}</span>` : ''}</button>
-                <button type="button" data-action="open-shop" class="ui-btn ui-btn-sm">${uiIcon('store', 'ui-ico ui-ico-sm')}<span>藏寶閣</span><span class="num text-[11px] ui-text-accent font-semibold">${walletCoins}</span></button>
-                ${(Profile && typeof Profile.canClaimOneTimeBonus === 'function' && Profile.canClaimOneTimeBonus()) ? `<button type="button" data-action="claim-one-time-bonus" ${UI.oneTimeBonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${uiIcon('coins', 'ui-ico ui-ico-sm')}<span>${UI.oneTimeBonusBusy ? '領取中…' : `贈禮 +${Profile.ONE_TIME_BONUS_COINS || 500} 銅錢`}</span></button>` : ''}
-                ${(Profile && typeof Profile.canClaimDailyBonus === 'function' && Profile.canClaimDailyBonus()) ? `<button type="button" data-action="claim-daily-bonus" ${UI.bonusBusy ? 'disabled' : ''} class="ui-btn ui-btn-sm ui-btn-primary">${uiIcon('coins', 'ui-ico ui-ico-sm')}<span>${UI.bonusBusy ? '領取中…' : `免費 +${Profile.DAILY_BONUS_COINS || 50} 銅錢`}</span></button>` : ''}
-              </div>
-              <span class="hidden sm:inline-block h-5 w-px bg-[var(--border-hairline)]" aria-hidden="true"></span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-action="open-account" class="ui-btn ui-btn-sm ${cloudUser ? 'border-[var(--sem-pos-border)]' : ''}">
-                  ${cloudUser ? `<span class="inline-block w-2 h-2 rounded-full bg-[var(--sem-pos)]"></span><span>${escapeHtml(cloudUser.username)}</span>` : `${uiIcon('users', 'ui-ico ui-ico-sm')}<span>${apiAvail ? '登入 / 雲端' : '離線模式'}</span>`}
-                </button>
-                <button type="button" data-action="open-guide" class="ui-btn ui-btn-sm">${uiIcon('help', 'ui-ico ui-ico-sm')}<span>規則</span></button>
-                <button type="button" data-action="toggle-theme" class="ui-btn ui-btn-sm" title="切換深墨 / 宣紙主題">${uiIcon(UI.theme === 'dark' ? 'moon' : 'sun', 'ui-ico ui-ico-sm')}<span>${UI.theme === 'dark' ? '深墨' : '宣紙'}</span></button>
-                <button type="button" data-action="toggle-mute" class="ui-btn ui-btn-sm" aria-label="${Sound.muted ? '開啟音效' : '靜音'}">${uiIcon(Sound.muted ? 'mute' : 'volume', 'ui-ico ui-ico-sm')}</button>
-              </div>
+              <button type="button" data-action="start-tutorial" class="ui-btn ui-btn-sm">${uiIcon('compass', 'ui-ico ui-ico-sm')}<span>互動新手教學</span></button>
+              <button type="button" data-action="open-deckbuilder" class="ui-btn ui-btn-sm">${uiIcon('cards', 'ui-ico ui-ico-sm')}<span>組牌工坊</span></button>
+              <button type="button" data-action="open-guide" class="ui-btn ui-btn-sm">${uiIcon('help', 'ui-ico ui-ico-sm')}<span>規則速查</span></button>
             </div>
           </div>
 
-          <!-- 對戰參數帶（扁平分隔，減少巢狀） -->
           <div class="px-5 py-3.5 bg-[var(--bg-tray)] border-b ui-divider space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <div class="text-xs font-medium ui-text-secondary mb-2">對戰模式</div>
-                <div class="grid grid-cols-3 gap-2">
-                  <button type="button" data-set-mode="AI" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'AI' ? 'ui-btn-active' : ''}">${uiIcon('cpu', 'ui-ico ui-ico-sm')}<span>單人 AI</span></button>
-                  <button type="button" data-set-mode="HOTSEAT" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'HOTSEAT' ? 'ui-btn-active' : ''}">${uiIcon('users', 'ui-ico ui-ico-sm')}<span>同屏 1v1</span></button>
-                  <button type="button" data-set-mode="ONLINE" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'ONLINE' ? 'ui-btn-active' : ''}">${uiIcon('globe', 'ui-ico ui-ico-sm')}<span>線上好友</span></button>
+                <div class="text-xs font-medium ui-text-secondary mb-2">對弈模式</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-set-mode="AI" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'AI' ? 'ui-btn-active' : ''}">${uiIcon('cpu', 'ui-ico ui-ico-sm')}<span>單人 AI 對弈</span></button>
+                  <button type="button" data-set-mode="HOTSEAT" class="ui-btn ui-btn-sm ${UI.lobbyMode === 'HOTSEAT' ? 'ui-btn-active' : ''}">${uiIcon('users', 'ui-ico ui-ico-sm')}<span>同屏雙人 1v1</span></button>
                 </div>
               </div>
               <div>
-                <div class="text-xs font-medium ui-text-secondary mb-2">先後手順序${UI.lobbyMode === 'ONLINE' ? '（由房主決定）' : ''}</div>
+                <div class="text-xs font-medium ui-text-secondary mb-2">先後手順序</div>
                 <div class="grid grid-cols-3 gap-2">
                   <button type="button" data-set-first="RANDOM" class="ui-btn ui-btn-sm ${UI.firstChoice === 'RANDOM' ? 'ui-btn-active' : ''}">${uiIcon('shuffle', 'ui-ico ui-ico-sm')}<span>隨機</span></button>
-                  <button type="button" data-set-first="P0" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P0' ? 'ui-btn-active' : ''}">${UI.lobbyMode === 'AI' ? '我方先手' : UI.lobbyMode === 'ONLINE' ? '房主先手' : '玩家一先'}</button>
-                  <button type="button" data-set-first="P1" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P1' ? 'ui-btn-active' : ''}">${UI.lobbyMode === 'AI' ? 'AI 先手' : UI.lobbyMode === 'ONLINE' ? '客軍先手' : '玩家二先'}</button>
+                  <button type="button" data-set-first="P0" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P0' ? 'ui-btn-active' : ''}">${UI.lobbyMode === 'AI' ? '我方先手' : '玩家一先'}</button>
+                  <button type="button" data-set-first="P1" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P1' ? 'ui-btn-active' : ''}">${UI.lobbyMode === 'AI' ? 'AI 先手' : '玩家二先'}</button>
                 </div>
               </div>
             </div>
@@ -2137,115 +2613,110 @@
             ` : ''}
           </div>
 
-          <!-- 雙欄主體：左欄我方陣營＋牌組 / 右欄敵軍陣營＋出戰動線 -->
           <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
-            <!-- 左欄 -->
             <div class="space-y-3 flex flex-col">
               <div class="flex items-center justify-between">
                 <span class="font-serif-tc text-sm font-bold ui-text-primary">${UI.lobbyMode === 'HOTSEAT' ? '玩家一主陣營' : '我方出戰陣營'}</span>
                 ${activeSlot ? `<span class="seal-stamp seal-pos">已套用：${escapeHtml(activeSlot.name)}</span>` : activeRec ? `<span class="seal-stamp seal-accent">推薦：${escapeHtml(activeRec.name)}</span>` : ''}
               </div>
-              <div class="grid grid-cols-2 gap-2.5">${renderFactionCards(UI.p0Faction, 'p0')}</div>
-
-              <div class="pt-3 ui-section-band space-y-2.5">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-medium ui-text-secondary">推薦牌組與自訂存檔</span>
-                  <span class="text-[11px] ui-text-muted">一鍵套用出戰</span>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  ${FACTION_LIST.map(fid => {
-                    const rec = RECOMMENDED_DECKS[fid];
-                    const rf = FACTIONS[fid];
-                    const active = UI.selectedRecommendedFaction === fid && UI.selectedSavedSlot === null;
-                    return `
-                      <button type="button" data-lobby-select-rec="${fid}" class="ui-pick-card p-2 ${active ? 'is-selected' : ''}">
-                        <div class="flex items-center justify-between gap-1">
-                          <span class="seal-stamp ${rf.badgeBg}">${rf.name}+${FACTIONS[rec.subFaction].name}</span>
-                          ${active ? uiIcon('check', 'ui-ico ui-ico-sm ui-text-accent') : ''}
-                        </div>
-                        <div class="text-xs font-medium ui-text-primary truncate mt-1.5">${escapeHtml(rec.name)}</div>
-                      </button>
-                    `;
-                  }).join('')}
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t ui-divider">
-                  ${savedDeckSlots.map((slot, idx) => {
-                    const active = UI.selectedSavedSlot === idx && slot;
-                    if (!slot) {
-                      return `<button type="button" data-action="open-deckbuilder-slot" data-slot-idx="${idx}" class="p-2 rounded-lg border border-dashed ui-divider hover:border-[var(--accent-border)] text-left transition"><div class="text-[11px] ui-text-muted num">槽位 ${idx + 1}</div><div class="text-xs ui-text-secondary mt-0.5">+ 組牌</div></button>`;
-                    }
-                    const sf = FACTIONS[slot.faction];
-                    return `<button type="button" data-lobby-select-slot="${idx}" class="ui-pick-card p-2 ${active ? 'is-selected' : ''}"><div class="flex items-center justify-between gap-1"><span class="seal-stamp ${sf.badgeBg}">${sf.name}</span><span class="text-[10px] ui-text-muted num">${idx + 1}</span></div><div class="text-xs font-medium ui-text-primary truncate mt-1">${escapeHtml(slot.name)}</div></button>`;
-                  }).join('')}
-                </div>
-              </div>
+              <div class="grid grid-cols-2 gap-2.5">${renderFactionPickCards(UI.p0Faction, 'p0')}</div>
+              ${renderDeckSelectionBand()}
             </div>
 
-            <!-- 右欄 -->
             <div class="flex flex-col justify-between gap-3">
-              ${UI.lobbyMode === 'ONLINE' ? `
-                <div class="ui-panel p-4 space-y-4 flex-1 flex flex-col justify-between">
-                  <div class="space-y-3">
-                    <div class="flex items-center gap-2">
-                      ${uiIcon('globe', 'ui-ico ui-text-accent')}
-                      <span class="font-serif-tc text-sm font-bold ui-text-primary">好友房號連線（免伺服器）</span>
-                    </div>
-                    <p class="text-xs ui-text-secondary leading-relaxed">先在左側選好出戰陣營，再選擇「建立房間」將房號或邀請連結傳給好友，或輸入好友房號直接加入。</p>
-                    <button type="button" data-action="online-host" class="ui-btn ui-btn-lg ui-btn-primary w-full">
-                      ${uiIcon('flag')}
-                      <span>建立房間（我是房主）</span>
-                    </button>
-                    ${UI.onlineRole === 'HOST' && UI.onlineStatus === 'WAITING' ? `
-                      <div class="ui-panel-soft p-3 space-y-2 border-[var(--accent-border)]">
-                        <div class="flex items-center justify-between">
-                          <span class="text-xs ui-text-secondary">等待好友加入${UI.onlineBrokerName ? `（${escapeHtml(UI.onlineBrokerName)}）` : ''}</span>
-                          <span class="num text-lg font-semibold tracking-wider ui-text-accent">${escapeHtml(UI.onlineRoomCode)}</span>
-                        </div>
-                        <div class="flex gap-2">
-                          <button type="button" data-action="copy-room-code" class="ui-btn ui-btn-sm flex-1">${uiIcon('copy', 'ui-ico ui-ico-sm')}<span>複製房號</span></button>
-                          <button type="button" data-action="copy-invite-link" class="ui-btn ui-btn-sm flex-1">${uiIcon('link', 'ui-ico ui-ico-sm')}<span>複製邀請連結</span></button>
-                        </div>
-                      </div>
-                    ` : ''}
-                  </div>
-                  <div class="pt-3 border-t ui-divider space-y-2">
-                    <label for="online-room-input" class="block text-xs font-medium ui-text-secondary">輸入好友房號加入</label>
-                    <div class="flex gap-2">
-                      <input id="online-room-input" type="text" maxlength="6" inputmode="numeric" placeholder="4 位房號" value="${escapeHtml(UI.onlineInputCode)}" class="ui-input num flex-1" />
-                      <button type="button" data-action="online-join" class="ui-btn ui-btn-primary">加入</button>
-                    </div>
-                    ${UI.onlineStatus === 'LOADING' || UI.onlineStatus === 'CONNECTING' ? `<div class="text-xs ui-text-accent">${escapeHtml(UI.onlineHint || (UI.onlineStatus === 'LOADING' ? '正在載入連線模組并建立房間…' : `正在連線至房號 ${UI.onlineRoomCode}…`))}</div>` : ''}
-                    ${UI.onlineError ? `<div class="text-xs ui-text-neg">${escapeHtml(UI.onlineError)}</div>` : ''}
-                  </div>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="font-serif-tc text-sm font-bold ui-text-primary">${UI.lobbyMode === 'AI' ? `敵軍 AI 主陣營（${curDiff.name}）` : '玩家二主陣營'}</span>
+                  ${UI.lobbyMode === 'AI' ? `<span class="seal-stamp">每次隨機合法牌組</span>` : ''}
                 </div>
-              ` : `
-                <div class="space-y-3">
-                  <div class="flex items-center justify-between">
-                    <span class="font-serif-tc text-sm font-bold ui-text-primary">${UI.lobbyMode === 'AI' ? `敵軍 AI 主陣營（${curDiff.name}）` : '玩家二主陣營'}</span>
-                    ${UI.lobbyMode === 'AI' ? `<span class="seal-stamp">每次隨機合法牌組</span>` : ''}
-                  </div>
-                  <div class="grid grid-cols-2 gap-2.5">${renderFactionCards(UI.p1Faction, 'p1')}</div>
-                </div>
-              `}
+                <div class="grid grid-cols-2 gap-2.5">${renderFactionPickCards(UI.p1Faction, 'p1')}</div>
+              </div>
 
-              <!-- 主要開戰操作區 -->
-              <div class="pt-4 ui-section-band flex flex-wrap items-center gap-2.5">
-                ${UI.lobbyMode === 'ONLINE' ? `
-                  <span class="text-xs ui-text-secondary flex-1">於上方建立或加入房間即可開始 1v1 連線對戰</span>
-                ` : `
-                  <button type="button" data-action="start-match" class="ui-btn ui-btn-lg ui-btn-primary flex-1 sm:flex-none sm:min-w-[188px] text-[15px] tracking-wide">
-                    ${uiIcon('swords')}
-                    <span>鳴鼓開戰</span>
-                  </button>
-                `}
-                <button type="button" data-action="open-campaign" class="ui-btn ui-btn-lg flex-1 sm:flex-none">
+              <div class="pt-4 ui-section-band flex flex-wrap items-center justify-end gap-3">
+                <button type="button" data-action="start-match" class="ui-btn ui-btn-lg ui-btn-primary w-full sm:w-auto sm:min-w-[220px] text-[15px] tracking-wide">
+                  ${uiIcon('swords')}
+                  <span>鳴鼓開戰</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderModeOnlinePrep() {
+    UI.lobbyMode = 'ONLINE';
+    const activeSlot = UI.selectedSavedSlot !== null ? savedDeckSlots[UI.selectedSavedSlot] : null;
+    const activeRec = UI.selectedRecommendedFaction && RECOMMENDED_DECKS[UI.selectedRecommendedFaction];
+
+    return `
+      <div class="flex-1 flex flex-col items-center justify-center p-3 sm:p-5">
+        <div class="w-full max-w-[1140px] ui-shell war-corners prep-shell overflow-hidden">
+          <div class="px-5 py-3.5 border-b ui-divider flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm">${uiIcon('back', 'ui-ico ui-ico-sm')}<span>返回主畫面</span></button>
+              <h2 class="font-serif-tc text-xl font-bold ui-text-primary">線上對戰整備</h2>
+              <span class="seal-stamp seal-pos">好友房號即時連線</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="open-deckbuilder" class="ui-btn ui-btn-sm">${uiIcon('cards', 'ui-ico ui-ico-sm')}<span>組牌工坊</span></button>
+              <button type="button" data-action="open-guide" class="ui-btn ui-btn-sm">${uiIcon('help', 'ui-ico ui-ico-sm')}<span>規則速查</span></button>
+            </div>
+          </div>
+
+          <div class="px-5 py-3 bg-[var(--bg-tray)] border-b ui-divider flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs font-medium ui-text-secondary">先後手順序（由房主決定）</span>
+            <div class="grid grid-cols-3 gap-2 w-full sm:w-auto sm:min-w-[300px]">
+              <button type="button" data-set-first="RANDOM" class="ui-btn ui-btn-sm ${UI.firstChoice === 'RANDOM' ? 'ui-btn-active' : ''}">${uiIcon('shuffle', 'ui-ico ui-ico-sm')}<span>隨機</span></button>
+              <button type="button" data-set-first="P0" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P0' ? 'ui-btn-active' : ''}">房主先手</button>
+              <button type="button" data-set-first="P1" class="ui-btn ui-btn-sm ${UI.firstChoice === 'P1' ? 'ui-btn-active' : ''}">客軍先手</button>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+            <div class="space-y-3 flex flex-col">
+              <div class="flex items-center justify-between">
+                <span class="font-serif-tc text-sm font-bold ui-text-primary">我方出戰陣營</span>
+                ${activeSlot ? `<span class="seal-stamp seal-pos">已套用：${escapeHtml(activeSlot.name)}</span>` : activeRec ? `<span class="seal-stamp seal-accent">推薦：${escapeHtml(activeRec.name)}</span>` : ''}
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">${renderFactionPickCards(UI.p0Faction, 'p0')}</div>
+              ${renderDeckSelectionBand()}
+            </div>
+
+            <div class="ui-panel p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-3">
+                <div class="flex items-center gap-2">
+                  ${uiIcon('globe', 'ui-ico ui-text-accent')}
+                  <span class="font-serif-tc text-base font-bold ui-text-primary">好友房號連線（免架設伺服器）</span>
+                </div>
+                <p class="text-xs ui-text-secondary leading-relaxed">先在左側選好出戰陣營與牌組，再選擇「建立房間」將 4 位房號或邀請連結傳給好友，或直接輸入好友房號加入戰局。</p>
+                <button type="button" data-action="online-host" class="ui-btn ui-btn-lg ui-btn-primary w-full">
                   ${uiIcon('flag')}
-                  <span>北伐／討伐${(Campaign && Campaign.load()) ? '（續戰）' : ''}</span>
+                  <span>建立房間（我是房主）</span>
                 </button>
-                <button type="button" data-action="start-tutorial" class="ui-btn ui-btn-ghost ml-auto">
-                  ${uiIcon('compass', 'ui-ico ui-ico-sm')}
-                  <span>互動新手教學</span>
-                </button>
+                ${UI.onlineRole === 'HOST' && UI.onlineStatus === 'WAITING' ? `
+                  <div class="ui-panel-soft p-3.5 space-y-2.5 border-[var(--accent-border)]">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs ui-text-secondary">等待好友加入${UI.onlineBrokerName ? `（${escapeHtml(UI.onlineBrokerName)}）` : ''}</span>
+                      <span class="num text-xl font-bold tracking-wider ui-text-accent">${escapeHtml(UI.onlineRoomCode)}</span>
+                    </div>
+                    <div class="flex gap-2">
+                      <button type="button" data-action="copy-room-code" class="ui-btn ui-btn-sm flex-1">${uiIcon('copy', 'ui-ico ui-ico-sm')}<span>複製房號</span></button>
+                      <button type="button" data-action="copy-invite-link" class="ui-btn ui-btn-sm flex-1">${uiIcon('link', 'ui-ico ui-ico-sm')}<span>複製邀請連結</span></button>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="pt-4 border-t ui-divider space-y-2.5">
+                <label for="online-room-input" class="block text-xs font-medium ui-text-secondary">輸入好友房號加入</label>
+                <div class="flex gap-2">
+                  <input id="online-room-input" type="text" maxlength="6" inputmode="numeric" placeholder="4 位房號" value="${escapeHtml(UI.onlineInputCode)}" class="ui-input num flex-1" />
+                  <button type="button" data-action="online-join" class="ui-btn ui-btn-primary">加入對戰</button>
+                </div>
+                ${UI.onlineStatus === 'LOADING' || UI.onlineStatus === 'CONNECTING' ? `<div class="text-xs ui-text-accent">${escapeHtml(UI.onlineHint || (UI.onlineStatus === 'LOADING' ? '正在載入連線模組並建立房間…' : `正在連線至房號 ${UI.onlineRoomCode}…`))}</div>` : ''}
+                ${UI.onlineError ? `<div class="text-xs ui-text-neg">${escapeHtml(UI.onlineError)}</div>` : ''}
               </div>
             </div>
           </div>
@@ -2267,6 +2738,12 @@
         c.faction === 'NEU' ||
         (subFid && c.faction === subFid && c.cost <= SUB_FACTION_MAX_COST)
       ))
+      .filter(c => UI.dbFilterType === 'ALL' || c.type === UI.dbFilterType)
+      .filter(c => {
+        if (UI.dbFilterCost === 'ALL') return true;
+        if (UI.dbFilterCost === '5+') return c.cost >= 5;
+        return Number(c.cost) === Number(UI.dbFilterCost);
+      })
       .sort((a, b) => {
         const rank = f => (f === fid ? 0 : (f === subFid ? 1 : 2));
         return rank(a.faction) - rank(b.faction) || a.cost - b.cost;
@@ -2313,7 +2790,16 @@
               <button type="button" data-db-subfaction="${f}" class="ui-btn ui-btn-sm ${subFid === f ? 'ui-btn-active' : ''}">${FACTIONS[f].name}</button>
             `).join('')}
           </div>
-          <span class="num font-medium ${validation.subCount > MAX_SUB_FACTION_CARDS ? 'ui-text-neg' : 'ui-text-secondary'}">副陣營已選 ${validation.subCount}/${MAX_SUB_FACTION_CARDS}</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-db-filter-type="ALL" class="ui-btn ui-btn-sm ${UI.dbFilterType === 'ALL' ? 'ui-btn-active' : ''}">全部</button>
+            <button type="button" data-db-filter-type="GENERAL" class="ui-btn ui-btn-sm ${UI.dbFilterType === 'GENERAL' ? 'ui-btn-active' : ''}">武將</button>
+            <button type="button" data-db-filter-type="TACTIC" class="ui-btn ui-btn-sm ${UI.dbFilterType === 'TACTIC' ? 'ui-btn-active' : ''}">謀略</button>
+            <span class="h-4 w-px bg-[var(--border-hairline)] mx-0.5" aria-hidden="true"></span>
+            ${['ALL', '1', '2', '3', '4', '5+'].map(cv => `
+              <button type="button" data-db-filter-cost="${cv}" class="ui-btn ui-btn-sm ${UI.dbFilterCost === cv ? 'ui-btn-active' : ''}">${cv === 'ALL' ? '全費' : `${cv}糧`}</button>
+            `).join('')}
+            <span class="num font-medium ml-2 ${validation.subCount > MAX_SUB_FACTION_CARDS ? 'ui-text-neg' : 'ui-text-secondary'}">副陣營 ${validation.subCount}/${MAX_SUB_FACTION_CARDS}</span>
+          </div>
         </div>
 
         <div class="flex flex-col lg:flex-row gap-4 items-start pb-6">
@@ -3396,7 +3882,7 @@
               </div>
               <div class="text-right text-xs ui-text-secondary space-y-0.5">
                 <div>主題：<span class="ui-text-primary font-medium">${escapeHtml(nextBoss.theme)}</span></div>
-                <div class="num">國力 ${nextBoss.hp + (run.eliteBoostNext ? 4 : 0) + (run.routeType === 'AMBUSH' ? 3 : 0)} ・ AI ${escapeHtml(nextBoss.aiDifficulty)}</div>
+                <div class="num">國力 ${nextBoss.hp + (run.eliteBoostNext ? 4 : 0) + (run.routeType === 'AMBUSH' ? 3 : 0)} ・ AI ${escapeHtml((AI_DIFFICULTIES[nextBoss.aiDifficulty] && AI_DIFFICULTIES[nextBoss.aiDifficulty].name) || nextBoss.aiDifficulty)}</div>
               </div>
             </div>
             <div class="ui-panel-soft p-3 text-xs ui-text-secondary">
@@ -3625,7 +4111,6 @@
           </div>
         </div>
 
-        ${hasGuard ? `<div class="absolute -top-2.5 left-2 seal-stamp kw-guard shadow-sm">護衛</div>` : ''}
         ${isBurning ? `<svg class="flame-overlay absolute bottom-0 left-0 w-full h-7 opacity-75" viewBox="0 0 120 32" preserveAspectRatio="none"><defs><linearGradient id="fg-${u.uid}" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#b83b2a" stop-opacity="0.72"/><stop offset="100%" stop-color="#d97736" stop-opacity="0"/></linearGradient></defs><path d="M0,32 Q12,10 24,26 Q38,4 52,24 Q68,2 82,25 Q96,8 108,24 Q115,14 120,32 Z" fill="url(#fg-${u.uid})"/></svg>` : ''}
         ${isPoisoned ? `<div class="poison-overlay absolute bottom-1 right-2 seal-stamp kw-rush">毒</div>` : ''}
       </div>
@@ -4608,7 +5093,24 @@
     const isPlayerVictory = G.winner === viewIdx;
     const isDraw = G.winner === 'DRAW';
     const title = isDraw ? '雙方平局' : `${escapeHtml(G.players[G.winner].name)} 獲勝`;
+    const chopLabel = isDraw ? '和局' : isPlayerVictory ? '凱旋' : '惜敗';
+    const chopCls = isDraw ? 'is-draw' : isPlayerVictory ? 'is-win' : 'is-loss';
+
+    if (!G._gameOverSfxPlayed) {
+      G._gameOverSfxPlayed = true;
+      if (VFX && typeof VFX.clear === 'function') VFX.clear();
+      if (Sound) {
+        if (isPlayerVictory || isDraw) {
+          if (typeof Sound.playVictory === 'function') Sound.playVictory();
+        } else {
+          if (typeof Sound.playDefeat === 'function') Sound.playDefeat();
+        }
+      }
+    }
+
     const hl = (Stats && typeof Stats.computeHighlights === 'function') ? Stats.computeHighlights(G) : null;
+    const totalRounds = hl ? Math.max(1, Math.ceil((hl.turns || 1) / 2)) : 1;
+    const maxTurnRound = (hl && hl.maxTurnDamage && hl.maxTurnDamage.turn) ? Math.max(1, Math.ceil(hl.maxTurnDamage.turn / 2)) : 0;
     const highlightHtml = hl ? `
       <div class="recap-grid">
         <div class="recap-card">
@@ -4619,24 +5121,26 @@
         <div class="recap-card">
           <div class="recap-label">最高單回合傷害</div>
           <div class="recap-value ui-text-primary num">${hl.maxTurnDamage.value} 傷</div>
-          <div class="recap-sub">${hl.maxTurnDamage.turn ? `第 ${hl.maxTurnDamage.turn} 回合爆發` : '尚無爆發紀錄'}</div>
+          <div class="recap-sub">${maxTurnRound ? `第 ${maxTurnRound} 回合爆發` : '尚無爆發紀錄'}</div>
         </div>
         <div class="recap-card">
           <div class="recap-label">逆轉次數</div>
           <div class="recap-value ui-text-pos num">
             ${hl.comebacks.count} 次${hl.comebacks.isDefenseLineComeback ? '<span class="recap-seal">背水逆轉</span>' : ''}
           </div>
-          <div class="recap-sub num">最低國力 ${hl.comebacks.minHp}・共 ${hl.turns} 回合</div>
+          <div class="recap-sub num">最低國力 ${hl.comebacks.minHp}・共 ${totalRounds} 回合</div>
         </div>
       </div>
     ` : '';
 
     return `
       <div class="fixed inset-0 z-40 ui-modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
-        <div class="ui-modal-box war-corners p-6 sm:p-7 text-center max-w-2xl w-full space-y-4">
-          <div class="mx-auto w-12 h-12 rounded-lg flex items-center justify-center border ${isPlayerVictory ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] ui-text-accent' : isDraw ? 'bg-[var(--bg-raised)] border-[var(--border-strong)] ui-text-secondary' : 'bg-[var(--sem-neg-soft)] border-[var(--sem-neg-border)] ui-text-neg'}">${uiIcon(isPlayerVictory ? 'trophy' : isDraw ? 'shield' : 'flag')}</div>
-          <h2 class="font-serif-tc text-2xl sm:text-3xl font-bold ui-text-primary">${title}</h2>
-          <p class="text-sm ui-text-secondary leading-relaxed">${escapeHtml(G.winReason)}</p>
+        <div class="results-scroll war-corners p-6 sm:p-8 text-center max-w-2xl w-full space-y-4">
+          <div class="results-chop-emblem ${chopCls}" aria-hidden="true">${chopLabel}</div>
+          <div>
+            <h2 class="font-serif-tc text-2xl sm:text-3xl font-bold ui-text-primary">${title}</h2>
+            <p class="text-sm ui-text-secondary leading-relaxed mt-1">${escapeHtml(G.winReason)}</p>
+          </div>
           ${highlightHtml}
           ${(G._earnedCoins && G._earnedCoins > 0) ? `
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] text-xs font-medium ui-text-accent num">
@@ -4663,10 +5167,11 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <button type="button" data-action="rematch" class="ui-btn ui-btn-lg ui-btn-primary">${uiIcon('swords')}<span>再戰一局</span></button>
+            ${G.mode === 'CAMPAIGN'
+              ? `<button type="button" data-action="campaign-resolve-gameover" class="ui-btn ui-btn-lg ui-btn-primary">${uiIcon('flag')}<span>結算本關戰功並繼續遠征</span></button>`
+              : `<button type="button" data-action="rematch" class="ui-btn ui-btn-lg ui-btn-primary">${uiIcon('swords')}<span>再戰一局</span></button>`}
             ${hl ? `<button type="button" data-action="copy-highlight" class="ui-btn ui-btn-lg">${uiIcon('copy', 'ui-ico ui-ico-sm')}<span>複製戰報高光</span></button>` : ''}
-            ${G.mode === 'CAMPAIGN' ? `<button type="button" data-action="campaign-resolve-gameover" class="ui-btn ui-btn-lg ui-btn-primary">${uiIcon('flag')}<span>結算本關戰功並繼續北伐</span></button>` : ''}
-            <button type="button" data-action="back-lobby" class="ui-btn ui-btn-lg">返回主選單</button>
+            <button type="button" data-action="back-lobby" class="ui-btn ui-btn-lg">返回主畫面</button>
           </div>
         </div>
       </div>
@@ -4799,7 +5304,7 @@
       <div class="flex-1 flex flex-col w-full">
         <header class="ui-header px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
           <div class="flex items-center gap-2 sm:gap-3">
-            <span class="font-serif-tc font-semibold text-base ui-text-primary">三國・謀定天下</span>
+            <span class="font-serif-tc font-bold text-base ui-text-primary">紙上兵鋒</span>
             <span class="seal-stamp num">第 ${roundNum} 回合</span>
             ${G.mode === 'AI' ? `<span class="seal-stamp">${diffCfg.name}</span>` : ''}
             ${G.mode === 'ONLINE' ? `<span class="seal-stamp seal-pos num">房號 ${escapeHtml(UI.onlineRoomCode)}・${UI.onlineRole === 'HOST' ? '房主' : '客軍'}</span>${UI.onlineReconnecting ? `<span class="seal-stamp seal-accent">自動重連中</span>` : ''}` : ''}
@@ -4808,10 +5313,7 @@
             <button type="button" data-action="toggle-played-col" class="ui-btn ui-btn-sm ${UI.showPlayedCol ? 'ui-btn-active' : ''}">${uiIcon('history', 'ui-ico ui-ico-sm')}<span>出牌</span></button>
             <button type="button" data-action="toggle-log" class="ui-btn ui-btn-sm ${UI.showLogDrawer ? 'ui-btn-active' : ''}">${uiIcon('scroll', 'ui-ico ui-ico-sm')}<span>戰報 <span class="num">${G.log.length}</span></span></button>
             <button type="button" data-action="open-compendium" class="ui-btn ui-btn-sm">${uiIcon('book', 'ui-ico ui-ico-sm')}<span>圖鑑</span></button>
-            <button type="button" data-action="open-guide" class="ui-btn ui-btn-sm">${uiIcon('help', 'ui-ico ui-ico-sm')}<span>規則</span></button>
-            <button type="button" data-action="toggle-theme" class="ui-btn ui-btn-sm">${uiIcon(UI.theme === 'dark' ? 'moon' : 'sun', 'ui-ico ui-ico-sm')}<span>${UI.theme === 'dark' ? '深墨' : '宣紙'}</span></button>
-            <button type="button" data-action="toggle-mute" class="ui-btn ui-btn-sm" aria-label="${Sound.muted ? '開啟音效' : '靜音'}">${uiIcon(Sound.muted ? 'mute' : 'volume', 'ui-ico ui-ico-sm')}</button>
-            <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm ui-btn-danger">${uiIcon('logout', 'ui-ico ui-ico-sm')}<span>退出</span></button>
+            <button type="button" data-action="open-pause" class="ui-btn ui-btn-sm ${UI.isPaused ? 'ui-btn-active' : ''}">${uiIcon('pause', 'ui-ico ui-ico-sm')}<span>暫停</span><span class="kbd-hint">ESC</span></button>
           </div>
         </header>
 
@@ -4855,7 +5357,7 @@
                   title="發送表情或三國短語">${uiIcon('message', 'ui-ico ui-ico-sm')}<span>互動</span></button>
                 <button type="button" data-action="end-turn"
                   class="ui-btn ${isMyTurn ? 'ui-btn-primary' : ''}"
-                  ${isMyTurn ? '' : 'disabled'}><span>結束回合</span>${uiIcon('skip', 'ui-ico ui-ico-sm')}</button>
+                  ${isMyTurn ? '' : 'disabled'}><span>結束回合</span><span class="kbd-hint">Space</span>${uiIcon('skip', 'ui-ico ui-ico-sm')}</button>
               </div>
             </div>
 
@@ -4887,6 +5389,7 @@
       ${UI.hotseatPrivacyFor === null && G.phase === 'MULLIGAN' ? renderMulliganOverlay() : ''}
       ${G.pendingPrompt ? renderPendingPromptOverlay() : ''}
       ${G.phase === 'GAMEOVER' ? renderGameOverOverlay() : ''}
+      ${UI.isPaused && G.phase !== 'GAMEOVER' ? renderPauseOverlay() : ''}
       ${UI.comms && UI.comms.panelOpen ? renderCommsPopover() : ''}
     `;
   }
@@ -5070,6 +5573,8 @@
   // ==========================================================================
   const SCREEN_RENDERERS = {
     LOBBY: renderLobby,
+    MODE_AI: renderModeAiPrep,
+    MODE_ONLINE: renderModeOnlinePrep,
     DECKBUILDER: renderDeckBuilder,
     PROFILE: renderProfileGallery,
     CAMPAIGN: renderCampaignScreen
@@ -5077,12 +5582,9 @@
 
   function render() {
     ensureFxStyles();
-    if (document.documentElement) {
-      document.documentElement.dataset.theme = UI.theme === 'light' ? 'light' : 'dark';
-    }
+    applySettingsToDOM();
+    syncAudioScene();
     if (document.body) {
-      document.body.classList.toggle('theme-dark', UI.theme !== 'light');
-      document.body.classList.toggle('theme-light', UI.theme === 'light');
       const isOvertimeNight = Boolean(
         (UI.screen === 'CAMPAIGN' && UI.campaignRun && UI.campaignRun.overtimeThemeActive) ||
         (UI.screen === 'GAME' && UI.G && UI.G.campaign && UI.G.campaign.isOvertime)
@@ -5111,7 +5613,7 @@
       if (UI.G.animEvents && UI.G.animEvents.length > 0) UI.G.animEvents = [];
 
       // Safety wakeup if AI owns current decision and no timer is scheduled
-      if (!UI.aiTimer && !(UI.devAiPaused && UI.G.mode !== 'ONLINE')) {
+      if (!UI.aiTimer && !(UI.isPaused && UI.G.mode !== 'ONLINE') && !(UI.devAiPaused && UI.G.mode !== 'ONLINE')) {
         const g = UI.G;
         const aiNeedsMulligan = g.phase === 'MULLIGAN' && g.players[g.mulliganActor] && g.players[g.mulliganActor].isAI;
         const aiNeedsMain = g.phase === 'MAIN' && g.players[g.activePlayer] && g.players[g.activePlayer].isAI && !(g.pendingPrompt && !g.players[g.pendingPrompt.owner].isAI);
@@ -5143,6 +5645,95 @@
   }
 
   const ACTION_HANDLERS = {
+    'open-mode-ai': () => {
+      if (Sound && typeof Sound.playStamp === 'function') Sound.playStamp();
+      if (UI.lobbyMode === 'ONLINE') UI.lobbyMode = 'AI';
+      UI.screen = 'MODE_AI';
+      render();
+    },
+    'open-mode-online': () => {
+      if (Sound && typeof Sound.playStamp === 'function') Sound.playStamp();
+      UI.lobbyMode = 'ONLINE';
+      UI.screen = 'MODE_ONLINE';
+      render();
+    },
+    'open-settings': () => {
+      if (Sound && typeof Sound.playClick === 'function') Sound.playClick();
+      openSettingsModal();
+    },
+    'reset-settings': () => {
+      UI.settings = {
+        animSpeed: 'normal',
+        screenShake: true,
+        highContrast: false,
+        fontScale: '100',
+        colorblindMode: false,
+        showShortcuts: true
+      };
+      UI.theme = 'dark';
+      safeStorageSet(THEME_STORAGE_KEY, UI.theme);
+      saveStoredSettings(UI.settings);
+      if (Sound && typeof Sound.setAudioSettings === 'function') {
+        Sound.setAudioSettings({ masterVolume: 0.78, bgmVolume: 0.55, sfxVolume: 0.85, muted: false });
+      }
+      applySettingsToDOM();
+      openSettingsModal();
+      render();
+      showToast('已恢復預設音訊與無障礙設定', 'gold');
+    },
+    'open-pause': () => {
+      if (!UI.G || UI.G.phase === 'GAMEOVER') return;
+      UI.isPaused = !UI.isPaused;
+      UI.pauseConfirmAction = null;
+      if (UI.isPaused) {
+        if (UI.G.mode !== 'ONLINE') clearAiTimer();
+        if (Sound && typeof Sound.playPause === 'function') Sound.playPause();
+      } else {
+        if (Sound && typeof Sound.playClick === 'function') Sound.playClick();
+        scheduleAITurnIfNeeded();
+      }
+      render();
+    },
+    'resume-game': () => {
+      UI.isPaused = false;
+      UI.pauseConfirmAction = null;
+      if (Sound && typeof Sound.playClick === 'function') Sound.playClick();
+      render();
+      scheduleAITurnIfNeeded();
+    },
+    'pause-ask-restart': () => {
+      UI.pauseConfirmAction = 'RESTART';
+      render();
+    },
+    'pause-ask-exit': () => {
+      UI.pauseConfirmAction = 'EXIT';
+      render();
+    },
+    'pause-cancel-confirm': () => {
+      UI.pauseConfirmAction = null;
+      render();
+    },
+    'pause-confirm-restart': () => {
+      UI.isPaused = false;
+      UI.pauseConfirmAction = null;
+      startNewMatch();
+    },
+    'pause-confirm-exit': () => {
+      UI.isPaused = false;
+      UI.pauseConfirmAction = null;
+      clearAiTimer();
+      resetBattleComms(true);
+      if (UI.G && UI.G.mode === 'CAMPAIGN') {
+        UI.G = null;
+        UI.screen = 'CAMPAIGN';
+        render();
+        return;
+      }
+      if (UI.G && UI.G.mode === 'ONLINE') cleanupOnlineSession(true);
+      UI.G = null;
+      UI.screen = 'LOBBY';
+      render();
+    },
     'start-tutorial': () => startInteractiveTutorial(),
     'dismiss-tutorial-welcome': () => {
       if (Tutorial) Tutorial.markCompleted();
@@ -5247,11 +5838,13 @@
     },
     'toggle-mute': () => {
       Sound.muted = !Sound.muted;
+      if (document.getElementById('settings-modal-box')) openSettingsModal();
       render();
     },
     'toggle-theme': () => {
       UI.theme = UI.theme === 'dark' ? 'light' : 'dark';
       safeStorageSet(THEME_STORAGE_KEY, UI.theme);
+      if (document.getElementById('settings-modal-box')) openSettingsModal();
       render();
     },
     'toggle-played-col': () => {
@@ -5430,6 +6023,8 @@
       if (!cfg) return;
       clearAiTimer();
       closeModal();
+      UI.isPaused = false;
+      UI.pauseConfirmAction = null;
       resetMatchSelections(null);
       UI.G = createGameState(cfg);
       UI.screen = 'GAME';
@@ -5521,8 +6116,12 @@
     },
     'back-lobby': () => {
       clearAiTimer();
+      closeModal();
+      UI.isPaused = false;
+      UI.pauseConfirmAction = null;
       resetBattleComms(true);
-      if (UI.G && UI.G.mode === 'ONLINE') cleanupOnlineSession(true);
+      if (Sound && typeof Sound.playBack === 'function') Sound.playBack();
+      if (UI.onlineClient || UI.onlineStatus !== 'IDLE') cleanupOnlineSession(true);
       UI.screen = 'LOBBY';
       UI.G = null;
       render();
@@ -5617,6 +6216,47 @@
 
   // Ordered data-attribute delegation table (checked before [data-action] & board click)
   const DATA_ATTR_HANDLERS = [
+    ['data-settings-tab', (_el, val) => {
+      openSettingsModal(val || 'AUDIO_VISUAL');
+    }],
+    ['data-set-theme', (_el, val) => {
+      UI.theme = val === 'light' ? 'light' : 'dark';
+      safeStorageSet(THEME_STORAGE_KEY, UI.theme);
+      applySettingsToDOM();
+      openSettingsModal();
+      render();
+    }],
+    ['data-set-anim-speed', (_el, val) => {
+      UI.settings.animSpeed = ['normal', 'fast', 'reduced'].includes(val) ? val : 'normal';
+      saveStoredSettings(UI.settings);
+      applySettingsToDOM();
+      openSettingsModal();
+      render();
+    }],
+    ['data-set-font-scale', (_el, val) => {
+      UI.settings.fontScale = ['100', '115', '130'].includes(val) ? val : '100';
+      saveStoredSettings(UI.settings);
+      applySettingsToDOM();
+      openSettingsModal();
+      render();
+    }],
+    ['data-toggle-setting', (_el, key) => {
+      if (key in UI.settings) {
+        UI.settings[key] = !UI.settings[key];
+        saveStoredSettings(UI.settings);
+        applySettingsToDOM();
+        openSettingsModal();
+        render();
+      }
+    }],
+    ['data-db-filter-type', (_el, val) => {
+      UI.dbFilterType = val || 'ALL';
+      render();
+    }],
+    ['data-db-filter-cost', (_el, val) => {
+      UI.dbFilterCost = val || 'ALL';
+      render();
+    }],
     ['data-account-tab', (_el, val) => {
       UI.accountError = '';
       openAccountModal(val, true);
@@ -5995,7 +6635,12 @@
       const effCost = getEffectiveCardCostUI(G, viewIdx, card);
       const availFood = getTotalFood(G.players[viewIdx], card.type);
       if (availFood < effCost) {
-        showToast(`糧草不足（需要 ${effCost}，目前 ${availFood}）`, 'error');
+        const resFood = G.players[viewIdx].reserveFood || 0;
+        if (card.type === 'GENERAL' && resFood > 0 && (availFood + resFood) >= effCost) {
+          showToast(`普通糧草不足（需 ${effCost}，目前 ${availFood}；糧倉 ${resFood} 僅供謀略與主動技使用）`, 'error');
+        } else {
+          showToast(`糧草不足（需要 ${effCost}，目前 ${availFood}）`, 'error');
+        }
       } else if (card.type === 'GENERAL') {
         showToast('己方 5 個上陣位已滿，無法部署新武將', 'error');
       } else {
@@ -6014,11 +6659,14 @@
 
     UI.selectedAttackerSlot = null;
     UI.selectedHandUid = UI.selectedHandUid === uid ? null : uid;
+    if (UI.selectedHandUid !== null && Sound && typeof Sound.playCardSelect === 'function') {
+      Sound.playCardSelect();
+    }
     render();
   }
 
   function handleMainPhaseBoardClick(e) {
-    if (!UI.G || UI.G.phase !== 'MAIN' || isVfxBusy()) return;
+    if (!UI.G || UI.G.phase !== 'MAIN' || UI.isPaused || isVfxBusy()) return;
     const G = UI.G;
     const viewIdx = getViewingPlayerIdx();
     if (!isLocalPlayersMainTurn(G, viewIdx)) return;
@@ -6154,6 +6802,14 @@
     }
   }
 
+  // 輕微觸覺與紙墨音效（滑鼠懸停與一般按鈕）
+  document.addEventListener('pointerover', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('.title-menu-btn, .corner-seal-btn') : null;
+    if (btn && Sound && typeof Sound.playHover === 'function') {
+      Sound.playHover();
+    }
+  }, { passive: true });
+
   document.addEventListener('click', (e) => {
     if (UI.comms && UI.comms.panelOpen) {
       const inPopover = e.target.closest('#battle-comms-popover');
@@ -6195,6 +6851,9 @@
       const action = actBtn.getAttribute('data-action');
       const handler = ACTION_HANDLERS[action];
       if (handler) {
+        if (Sound && typeof Sound.playClick === 'function' && !['open-mode-ai', 'open-mode-online', 'open-pause', 'back-lobby'].includes(action)) {
+          Sound.playClick();
+        }
         handler(actBtn, e);
         return;
       }
@@ -6203,8 +6862,19 @@
     handleMainPhaseBoardClick(e);
   });
 
-  // Preserve controlled text inputs across background re-renders
+  // Preserve controlled text inputs & audio sliders across background re-renders
   document.addEventListener('input', (e) => {
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-audio-slider')) {
+      const key = e.target.getAttribute('data-audio-slider');
+      const pct = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+      if (Sound && typeof Sound.setAudioSettings === 'function') {
+        Sound.setAudioSettings({ [key]: pct / 100 });
+      }
+      const spanMap = { masterVolume: 'val-master', bgmVolume: 'val-bgm', sfxVolume: 'val-sfx' };
+      const lbl = document.getElementById(spanMap[key]);
+      if (lbl) lbl.textContent = `${pct}%`;
+      return;
+    }
     if (e.target.id === 'online-room-input') {
       UI.onlineInputCode = e.target.value.replace(/[^0-9]/g, '').slice(0, 6);
     } else if (e.target.id === 'db-deck-name-input') {
@@ -6269,8 +6939,15 @@
   });
 
   document.addEventListener('keydown', (e) => {
+    const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+    const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
     if (e.key === 'Escape') {
-      closeModal();
+      const modalRoot = document.getElementById('modal-root');
+      if (modalRoot && modalRoot.innerHTML.trim() !== '') {
+        closeModal();
+        return;
+      }
       if (UI.comms && UI.comms.panelOpen) {
         UI.comms.panelOpen = false;
         render();
@@ -6280,15 +6957,56 @@
         UI.selectedHandUid = null;
         UI.selectedAttackerSlot = null;
         render();
+        return;
+      }
+      if (UI.screen === 'GAME' && UI.G && UI.G.phase !== 'GAMEOVER') {
+        ACTION_HANDLERS['open-pause']();
+        return;
+      }
+      if (UI.screen === 'MODE_AI' || UI.screen === 'MODE_ONLINE' || UI.screen === 'DECKBUILDER' || UI.screen === 'PROFILE') {
+        ACTION_HANDLERS['back-lobby']();
       }
       return;
     }
+
+    if (inInput) return;
+
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.hasAttribute && e.target.hasAttribute('data-hand-card')) {
-      if (!UI.G || UI.G.phase !== 'MAIN') return;
+      if (!UI.G || UI.G.phase !== 'MAIN' || UI.isPaused) return;
       const viewIdx = getViewingPlayerIdx();
       if (!isLocalPlayersMainTurn(UI.G, viewIdx)) return;
       e.preventDefault();
       handleHandCardInteract(UI.G, viewIdx, Number(e.target.getAttribute('data-hand-card')));
+      return;
+    }
+
+    if (UI.screen === 'GAME' && UI.G && UI.G.phase === 'MAIN' && !UI.isPaused) {
+      const modalRoot = document.getElementById('modal-root');
+      if (modalRoot && modalRoot.innerHTML.trim() !== '') return;
+      if (UI.G.pendingPrompt || UI.hotseatPrivacyFor !== null) return;
+      const viewIdx = getViewingPlayerIdx();
+      if (!isLocalPlayersMainTurn(UI.G, viewIdx)) return;
+
+      if (e.key >= '1' && e.key <= '8') {
+        const idx = Number(e.key) - 1;
+        const card = UI.G.players[viewIdx].hand[idx];
+        if (card) {
+          e.preventDefault();
+          handleHandCardInteract(UI.G, viewIdx, card.uid);
+        }
+        return;
+      }
+      if (e.code === 'Space' && (!e.target || e.target.tagName !== 'BUTTON')) {
+        e.preventDefault();
+        const selCard = UI.selectedHandUid !== null
+          ? UI.G.players[viewIdx].hand.find(c => c.uid === UI.selectedHandUid)
+          : null;
+        if (selCard && selCard.type === 'TACTIC' && selCard.target === 'none') {
+          ACTION_HANDLERS['cast-selected-tactic']();
+        } else {
+          ACTION_HANDLERS['end-turn']();
+        }
+      }
     }
   });
 
@@ -6300,6 +7018,7 @@
     const room = params.get('room');
     if (room) {
       UI.lobbyMode = 'ONLINE';
+      UI.screen = 'MODE_ONLINE';
       UI.onlineInputCode = room.replace(/[^0-9]/g, '').slice(0, 6);
       const b = (params.get('b') || '').toUpperCase();
       if (['E', 'C', 'H'].includes(b)) UI.onlinePreferredBroker = b;
@@ -6386,8 +7105,5 @@
       if (Profile) Profile.applyCosmeticsToDOM();
       render();
     }).catch(() => {});
-  }
-  if (Tutorial && Tutorial.shouldAutoSpawn()) {
-    openTutorialWelcomeModal();
   }
 })(window);
