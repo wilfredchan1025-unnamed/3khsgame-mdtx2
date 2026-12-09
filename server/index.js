@@ -398,6 +398,13 @@ function createApp(options = {}) {
       return sendJson(res, 200, r);
     }
 
+    if (method === 'POST' && pathname === '/api/achievements/unlock-hidden') {
+      const body = await readJsonBody(req);
+      const r = await economy.unlockHiddenAchievements(db, user.id, body && body.achievementIds);
+      if (!r.ok) return sendJson(res, r.status || 400, { ok: false, error: r.error || '成就同步失敗' });
+      return sendJson(res, 200, r);
+    }
+
     return sendJson(res, 404, { ok: false, error: '找不到對應的 API 路徑' });
   }
 

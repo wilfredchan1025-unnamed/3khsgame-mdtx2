@@ -910,3 +910,105 @@ test('v4.4：本機進度簽章匯入（訪客／註冊皆保留銅錢與成就�
     await app.close();
   }
 });
+
+test('v4.5：北伐第 8～10 關終章結算（雙倍銅錢、武侯再世／克復中原稱號、三印全亮解鎖起始印璽）與《武侯印譜》隱藏成就', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const client = new CookieClient(baseUrl);
+    await client.post('/api/auth/register', { username: '諸葛孔明', password: 'password123' });
+
+    // 1. 首次通關洛陽線第 10 關
+    const c1 = await client.post('/api/campaign/start', { mode: 'EXPEDITION', faction: 'SHU' });
+    assert.equal(c1.status, 200);
+    const f1 = await client.post('/api/campaign/finish', {
+      runId: c1.data.runId,
+      victory: true,
+      clearedStages: 10,
+      leftoverGold: 200,
+      relicCount: 4,
+      overtimeVictory: true,
+      overtimeRouteId: 'luoyang_234',
+      overtimeStampId: 'luoyang',
+      clearedMain7: true
+    });
+    assert.equal(f1.status, 200);
+    // 10關曲線 = 5+8+12+18+25+35+50+65+80+100 = 398; +160+20 = 578; *2 = 1156
+    assert.equal(f1.data.overtimeVictory, true);
+    assert.equal(f1.data.multiplier, 2);
+    assert.equal(f1.data.settlementCoins, 1156);
+    // 解鎖成就：campaign_hard, expedition_title_restore, expedition_clear_10, campaign_4_relics -> 4 * 100 = 400
+    assert.equal(f1.data.achCoins, 400);
+    assert.equal(f1.data.earnedCoins, 1556);
+    const prof1 = f1.data.profile;
+    assert.ok(prof1.achievements.expedition_title_restore, '應解鎖【克復中原】稱號成就');
+    assert.ok(prof1.achievements.expedition_clear_10, '應解鎖【武侯再世】稱號成就');
+    assert.ok(prof1.cosmetics.unlockedTitles.includes('克復中原'));
+    assert.ok(prof1.cosmetics.unlockedTitles.includes('武侯再世'));
+    assert.deepEqual(prof1.expeditionUnlocks.unlockedOvertimeStamps, ['luoyang']);
+    assert.equal(prof1.expeditionUnlocks.canSelectOvertimeRoute, false, '僅 1 印尚未解鎖自選終章');
+    assert.equal(prof1.expeditionUnlocks.legendaryStarterSeal, false, '僅 1 印不得提前解鎖傳說起始印璽');
+
+    // 2. 通關東吳線與七星線集齊三印 -> 解鎖 canSelectOvertimeRoute 與 legendaryStarterSeal
+    const c2 = await client.post('/api/campaign/start', { mode: 'EXPEDITION', faction: 'WEI' });
+    const f2 = await client.post('/api/campaign/finish', {
+      runId: c2.data.runId, victory: true, clearedStages: 10, leftoverGold: 0,
+      overtimeVictory: true, overtimeRouteId: 'wu_betrayal', clearedMain7: true
+    });
+    assert.equal(f2.status, 200);
+    assert.equal(f2.data.profile.expeditionUnlocks.legendaryStarterSeal, false);
+
+    const c3 = await client.post('/api/campaign/start', { mode: 'EXPEDITION', faction: 'WU' });
+    const f3 = await client.post('/api/campaign/finish', {
+      runId: c3.data.runId, victory: true, clearedStages: 10, leftoverGold: 0,
+      overtimeVictory: true, overtimeRouteId: 'seven_stars', clearedMain7: true
+    });
+    assert.equal(f3.status, 200);
+    const prof3 = f3.data.profile;
+    assert.deepEqual(prof3.expeditionUnlocks.unlockedOvertimeStamps, ['luoyang', 'wu', 'seven_stars']);
+    assert.equal(prof3.expeditionUnlocks.canSelectOvertimeRoute, true, '三印全亮應解鎖自選終章');
+    assert.equal(prof3.expeditionUnlocks.legendaryStarterSeal, true, '三印全亮應同時解鎖傳說起始印璽');
+
+    // 3. 隱藏成就解鎖：純榮譽 0 銅錢（拒絕公開／無效 ID）
+    const coinsBeforeHidden = prof3.wallet.coins;
+    const badHidden = await client.post('/api/achievements/unlock-hidden', { achievementIds: ['campaign_normal', 'fake_id'] });
+    assert.equal(badHidden.status, 400);
+
+    const hiddenRes = await client.post('/api/achievements/unlock-hidden', {
+      achievementIds: ['ach_empty_fort', 'ach_white_robe_broken']
+    });
+    assert.equal(hiddenRes.status, 200);
+    assert.equal(hiddenRes.data.profile.wallet.coins, coinsBeforeHidden, '隱藏成就不得發放任何銅錢');
+    assert.ok(hiddenRes.data.profile.achievements.ach_empty_fort);
+    assert.ok(hiddenRes.data.profile.achievements.ach_white_robe_broken);
+    assert.ok(hiddenRes.data.profile.cosmetics.unlockedTitles.includes('空城計師'));
+    assert.ok(hiddenRes.data.profile.cosmetics.unlockedStamps.includes('天水伏龍'));
+
+    // 裝備隱藏稱號
+    const eqHidden = await client.post('/api/profile/equip', { category: 'TITLE', cosmeticId: '空城計師' });
+    assert.equal(eqHidden.status, 200);
+    assert.equal(eqHidden.data.profile.cosmetics.equippedTitle, '空城計師');
+
+    // 4. 管理員稽核（含第 10 關雙倍銅錢與隱藏成就）應為 0 異常
+    const audit = await admin.auditUsers(app.db);
+    assert.equal(audit.suspiciousCount, 0, JSON.stringify(audit));
+
+    // 5. 管理員補發終章印章指令（冪等性與稽核通過）
+    const retroClient = new CookieClient(baseUrl);
+    await retroClient.post('/api/auth/register', { username: '補登將軍', password: 'password123' });
+    const g1 = await admin.grantOvertimeStamp(app.db, '補登將軍', 'wu');
+    assert.equal(g1.ok, true);
+    assert.equal(g1.addedStamp, true);
+    assert.deepEqual(g1.overtimeStamps, ['wu']);
+    const g2 = await admin.grantOvertimeStamp(app.db, '補登將軍', 'wu');
+    assert.equal(g2.ok, true);
+    assert.equal(g2.addedStamp, false, '重複補發應保持冪等');
+    const retroProf = await retroClient.get('/api/profile');
+    assert.ok(retroProf.data.profile.cosmetics.unlockedTitles.includes('武侯再世'));
+    assert.ok(retroProf.data.profile.cosmetics.unlockedTitles.includes('克復中原'));
+    assert.deepEqual(retroProf.data.profile.expeditionUnlocks.unlockedOvertimeStamps, ['wu']);
+    const auditAfter = await admin.auditUsers(app.db);
+    assert.equal(auditAfter.suspiciousCount, 0);
+  } finally {
+    await app.close();
+  }
+});

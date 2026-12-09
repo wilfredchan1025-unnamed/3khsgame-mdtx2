@@ -904,6 +904,9 @@
             if (hasAdj) burnTargets.push(s);
           }
           if (burnTargets.length > 0) {
+            if (G.combatMetrics) {
+              G.combatMetrics.burnTriggeredCount = (G.combatMetrics.burnTriggeredCount || 0) + 1;
+            }
             for (const s of burnTargets) {
               if (hooks.dealDamageToUnit) {
                 hooks.dealDamageToUnit(G, 0, s, 2, '【陸遜·火燒連營】', { ignoreArmor: true, isDot: true });

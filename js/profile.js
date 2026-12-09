@@ -161,7 +161,7 @@
     { id: 'campaign_normal', category: '北伐制霸', name: '初戰告捷', desc: '首次通關「討伐模式（5 關）」（v4.0 開放）', target: 1, rewardType: 'cardBack', rewardId: 'campaign_dragon', rewardLabel: '卡背【北伐・金箔龍印】', getVal: p => Math.min(1, p.campaignClears.normal || 0) },
     { id: 'campaign_hard', category: '北伐制霸', name: '克復中原', desc: '首次通關「北伐模式（7 關）」（v4.0 開放）', target: 1, rewardType: 'frame', rewardId: 'dark_iron', rewardLabel: '邊框【玄鐵霸業框】', getVal: p => Math.min(1, p.campaignClears.hard || 0) },
     { id: 'expedition_title_restore', category: '北伐制霸', name: '興復漢室・北伐', desc: '通關「北伐模式（7 關主線）」或「第 10 關終章」', target: 1, rewardType: 'title', rewardId: '克復中原', rewardLabel: '稱號【克復中原】', getVal: p => Math.min(1, p.campaignClears.hard || 0) },
-    { id: 'expedition_clear_10', category: '北伐制霸', name: '星落不滅・逆天改命', desc: '通關「北伐模式第 8～10 關加時終章」', target: 1, rewardType: 'title', rewardId: '武侯再世', rewardLabel: '稱號【武侯再世】＋傳說起始印璽', getVal: p => Math.min(1, p.campaignClears.overtime10 || 0) },
+    { id: 'expedition_clear_10', category: '北伐制霸', name: '星落不滅・逆天改命', desc: '通關「北伐模式第 8～10 關加時終章」', target: 1, rewardType: 'title', rewardId: '武侯再世', rewardLabel: '稱號【武侯再世】＋對應終章印章（三印全亮解鎖傳說起始印璽）', getVal: p => Math.min(1, p.campaignClears.overtime10 || 0) },
     { id: 'campaign_all_4', category: '北伐制霸', name: '四路北伐', desc: '以四大勢力各通關至少 1 次討伐或北伐（v4.0 開放）', target: 4, rewardType: 'cardBack', rewardId: 'mountain_river', rewardLabel: '卡背【山河墨韻】', getVal: p => (p.campaignClears.factionsCleared || []).length },
     { id: 'campaign_4_relics', category: '北伐制霸', name: '運籌帷幄', desc: '單次爬塔持有 4 個軍師秘策並通關（v4.0 開放）', target: 1, rewardType: 'title', rewardId: '臥龍鳳雛', rewardLabel: '稱號【臥龍鳳雛】', getVal: p => p.achievements.campaign_4_relics ? 1 : 0 },
 
@@ -211,6 +211,7 @@
         unlockedFrames: ['default'],
         unlockedBoardSkins: ['default'],
         unlockedTitles: [],
+        unlockedStamps: [],
         equippedCardBack: 'default',
         equippedFrame: 'default',
         equippedBoardSkin: 'default',
@@ -274,13 +275,13 @@
     const campNormal = toSafeNonNegInt(p.campaignClears && p.campaignClears.normal, 10000);
     const campHard = toSafeNonNegInt(p.campaignClears && p.campaignClears.hard, 10000);
     const campOver10 = toSafeNonNegInt(p.campaignClears && p.campaignClears.overtime10, 10000);
-    const achCount = Math.min(ACHIEVEMENTS.length, Object.keys(p.achievements || {}).length);
+    const achCount = ACHIEVEMENTS.filter(a => Boolean(p.achievements && p.achievements[a.id])).length;
     const bonusClaims = toSafeNonNegInt(p.wallet && p.wallet.dailyBonusClaims, 3650);
     const oneTimeBonus = (p.wallet && p.wallet.oneTimeBonusClaimed) ? ONE_TIME_BONUS_COINS : 0;
     if (matches === 0 && campNormal === 0 && campHard === 0 && campOver10 === 0 && achCount === 0 && bonusClaims === 0 && oneTimeBonus === 0) {
       return 0;
     }
-    return matches * 125 + campNormal * 170 + campHard * 270 + campOver10 * 950 + achCount * 100 + bonusClaims * DAILY_BONUS_COINS + oneTimeBonus + 300;
+    return matches * 125 + campNormal * 170 + campHard * 270 + campOver10 * 1200 + achCount * 100 + bonusClaims * DAILY_BONUS_COINS + oneTimeBonus + 300;
   }
 
   function getLegitimateCosmeticSets(p) {
@@ -294,6 +295,12 @@
       if (ach.rewardType === 'cardBack') cardBacks.add(ach.rewardId);
       else if (ach.rewardType === 'frame') frames.add(ach.rewardId);
       else if (ach.rewardType === 'title') titles.add(ach.rewardId);
+    }
+    const hiddenList = Array.isArray(Sanguo.HIDDEN_ACHIEVEMENTS) ? Sanguo.HIDDEN_ACHIEVEMENTS : [];
+    for (const h of hiddenList) {
+      if (unlockedAch[h.id] && h.reward && h.reward.type === 'title' && h.reward.value) {
+        titles.add(h.reward.value);
+      }
     }
     return { cardBacks, frames, boardSkins, titles };
   }
@@ -383,6 +390,7 @@
     }
     if (!p.cosmetics.equippedBoardSkin) p.cosmetics.equippedBoardSkin = 'default';
     if (!Array.isArray(p.cosmetics.unlockedTitles)) p.cosmetics.unlockedTitles = [];
+    if (!Array.isArray(p.cosmetics.unlockedStamps)) p.cosmetics.unlockedStamps = [];
     p.wallet = Object.assign({}, def.wallet, raw.wallet || {});
     p.shop = Object.assign({}, def.shop, raw.shop || {});
     if (!Array.isArray(p.shop.purchasedLog)) p.shop.purchasedLog = [];
@@ -487,7 +495,47 @@
         p.cosmetics.unlockedTitles.push(ach.rewardId);
         if (!p.cosmetics.equippedTitle) p.cosmetics.equippedTitle = ach.rewardId;
       }
+    } else if (ach.rewardType === 'stamp' && ach.rewardId) {
+      if (!Array.isArray(p.cosmetics.unlockedStamps)) p.cosmetics.unlockedStamps = [];
+      if (!p.cosmetics.unlockedStamps.includes(ach.rewardId)) {
+        p.cosmetics.unlockedStamps.push(ach.rewardId);
+      }
     }
+  }
+
+  function isAchievementUnlocked(achId) {
+    const p = getActiveInternal();
+    return Boolean(p && p.achievements && p.achievements[achId]);
+  }
+
+  function unlockHiddenAchievements(achDefs = []) {
+    if (!Array.isArray(achDefs) || achDefs.length === 0) return [];
+    const target = serverProfile || loadInternal();
+    const unlockedNow = [];
+    const syncIds = [];
+    const isoNow = new Date().toISOString();
+
+    for (const def of achDefs) {
+      if (!def || !def.id || target.achievements[def.id]) continue;
+      target.achievements[def.id] = { unlockedAt: isoNow };
+      const rewardObj = def.reward && def.reward.type === 'title'
+        ? { rewardType: 'title', rewardId: def.reward.value }
+        : (def.reward && def.reward.type === 'stamp' ? { rewardType: 'stamp', rewardId: def.reward.value } : null);
+      if (rewardObj) grantReward(target, rewardObj);
+      unlockedNow.push(def);
+      syncIds.push(def.id);
+    }
+
+    if (unlockedNow.length === 0) return [];
+
+    if (serverProfile && Sanguo.Api && typeof Sanguo.Api.isAuthenticated === 'function' && Sanguo.Api.isAuthenticated()) {
+      if (typeof Sanguo.Api.unlockHiddenAchievements === 'function') {
+        Sanguo.Api.unlockHiddenAchievements(syncIds).catch(() => {});
+      }
+    } else {
+      persistProfile(target);
+    }
+    return unlockedNow;
   }
 
   function unlockAchievement(p, achId, newlyUnlocked) {
@@ -760,7 +808,12 @@
           victory: Boolean(settlement && settlement.victory),
           clearedStages: run.clearedStages || 0,
           leftoverGold: run.gold || 0,
-          relicCount: Array.isArray(run.relics) ? run.relics.length : 0
+          relicCount: Array.isArray(run.relics) ? run.relics.length : 0,
+          overtimeVictory: Boolean(settlement && settlement.overtimeVictory),
+          overtimeDefeatProtection: Boolean(settlement && settlement.overtimeDefeatProtection),
+          overtimeRouteId: (settlement && settlement.overtimeRouteId) || run.overtimeRouteId || null,
+          overtimeStampId: (settlement && settlement.overtimeStampId) || null,
+          clearedMain7: Boolean(settlement && settlement.clearedMain7)
         }).catch(() => {});
       }
       return { newlyUnlocked: [], coinsNow: serverProfile.wallet.coins, pendingCloud: true };
@@ -896,7 +949,7 @@
 
   function getUnlockedCount() {
     const p = getActiveInternal();
-    return Object.keys(p.achievements || {}).length;
+    return ACHIEVEMENTS.filter(a => Boolean(p.achievements && p.achievements[a.id])).length;
   }
 
   function getTamperStatus() {
@@ -1069,6 +1122,8 @@
     exportSaveCode,
     importSaveCode,
     getUnlockedCount,
+    isAchievementUnlocked,
+    unlockHiddenAchievements,
     getTamperStatus,
     getClawbackStatus,
     devGrantCoins,

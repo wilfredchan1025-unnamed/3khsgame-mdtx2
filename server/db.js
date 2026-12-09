@@ -48,7 +48,11 @@ const SCHEMA_STATEMENTS = [
     win_qun INTEGER NOT NULL DEFAULT 0,
     campaign_normal INTEGER NOT NULL DEFAULT 0,
     campaign_hard INTEGER NOT NULL DEFAULT 0,
+    campaign_overtime10 INTEGER NOT NULL DEFAULT 0,
     campaign_factions_json TEXT NOT NULL DEFAULT '[]',
+    overtime_stamps_json TEXT NOT NULL DEFAULT '[]',
+    last_overtime_route_id TEXT NOT NULL DEFAULT '',
+    unlocked_stamps_json TEXT NOT NULL DEFAULT '[]',
     equipped_card_back TEXT NOT NULL DEFAULT 'default',
     equipped_frame TEXT NOT NULL DEFAULT 'default',
     equipped_board_skin TEXT NOT NULL DEFAULT 'default',
@@ -410,6 +414,10 @@ async function initDatabase(db) {
   await ensureColumn(db, 'wallets', 'daily_bonus_date', "daily_bonus_date TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, 'wallets', 'daily_bonus_claims', 'daily_bonus_claims INTEGER NOT NULL DEFAULT 0');
   await ensureColumn(db, 'wallets', 'one_time_bonus_claimed', 'one_time_bonus_claimed INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn(db, 'user_stats', 'campaign_overtime10', 'campaign_overtime10 INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn(db, 'user_stats', 'overtime_stamps_json', "overtime_stamps_json TEXT NOT NULL DEFAULT '[]'");
+  await ensureColumn(db, 'user_stats', 'last_overtime_route_id', "last_overtime_route_id TEXT NOT NULL DEFAULT ''");
+  await ensureColumn(db, 'user_stats', 'unlocked_stamps_json', "unlocked_stamps_json TEXT NOT NULL DEFAULT '[]'");
   return db;
 }
 

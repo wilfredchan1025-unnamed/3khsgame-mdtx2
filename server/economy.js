@@ -6,6 +6,9 @@ const {
   VALID_FACTIONS,
   VALID_MATCH_MODES,
   VALID_CAMPAIGN_MODES,
+  VALID_OVERTIME_ROUTES,
+  VALID_OVERTIME_STAMPS,
+  OVERTIME_ROUTE_TO_STAMP,
   STAGE_COIN_CURVE,
   DAILY_BONUS_COINS,
   ONE_TIME_BONUS_COINS,
@@ -143,8 +146,29 @@ async function getFullProfile(dbOrTx, userId) {
     if (Array.isArray(parsed)) factionsCleared = parsed;
   } catch (_) {}
 
+  let unlockedOvertimeStamps = [];
+  try {
+    const parsed = JSON.parse(stats.overtime_stamps_json || '[]');
+    if (Array.isArray(parsed)) {
+      unlockedOvertimeStamps = Array.from(new Set(parsed.filter(id => VALID_OVERTIME_STAMPS.includes(id))));
+    }
+  } catch (_) {}
+  const canSelectOvertimeRoute = VALID_OVERTIME_STAMPS.every(id => unlockedOvertimeStamps.includes(id));
+
+  let unlockedStamps = [];
+  try {
+    const parsed = JSON.parse(stats.unlocked_stamps_json || '[]');
+    if (Array.isArray(parsed)) unlockedStamps = Array.from(new Set(parsed.filter(s => typeof s === 'string' && s)));
+  } catch (_) {}
+  for (const r of achRows) {
+    const ach = ACHIEVEMENT_MAP[r.achievement_id];
+    if (ach && ach.rewardType === 'stamp' && !unlockedStamps.includes(ach.rewardId)) {
+      unlockedStamps.push(ach.rewardId);
+    }
+  }
+
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     factionWins: {
       SHU: stats.win_shu,
       WEI: stats.win_wei,
@@ -154,8 +178,17 @@ async function getFullProfile(dbOrTx, userId) {
     campaignClears: {
       normal: stats.campaign_normal,
       hard: stats.campaign_hard,
+      overtime10: stats.campaign_overtime10 || 0,
       factionsCleared,
       rewardedRunIds: []
+    },
+    expeditionUnlocks: {
+      clearedMain7: (stats.campaign_hard || 0) > 0,
+      clearedOvertime10: (stats.campaign_overtime10 || 0) > 0,
+      legendaryStarterSeal: canSelectOvertimeRoute,
+      unlockedOvertimeStamps,
+      canSelectOvertimeRoute,
+      lastOvertimeRouteId: stats.last_overtime_route_id || null
     },
     lifetime: {
       totalMatches: stats.total_matches,
@@ -190,6 +223,7 @@ async function getFullProfile(dbOrTx, userId) {
       unlockedFrames: Array.from(frames),
       unlockedBoardSkins: Array.from(boardSkins),
       unlockedTitles: Array.from(titles),
+      unlockedStamps,
       equippedCardBack: stats.equipped_card_back || 'default',
       equippedFrame: stats.equipped_frame || 'default',
       equippedBoardSkin: stats.equipped_board_skin || 'default',
@@ -340,6 +374,17 @@ async function unlockAchievementTx(tx, userId, achId, newlyUnlocked, nowMs) {
         ach.rewardId,
         userId
       );
+    }
+  } else if (ach.rewardType === 'stamp' && ach.rewardId) {
+    const stRow = await tx.get('SELECT unlocked_stamps_json FROM user_stats WHERE user_id = ?', userId);
+    let stamps = [];
+    try {
+      const parsed = JSON.parse((stRow && stRow.unlocked_stamps_json) || '[]');
+      if (Array.isArray(parsed)) stamps = parsed;
+    } catch (_) {}
+    if (!stamps.includes(ach.rewardId)) {
+      stamps.push(ach.rewardId);
+      await tx.run('UPDATE user_stats SET unlocked_stamps_json = ? WHERE user_id = ?', JSON.stringify(stamps), userId);
     }
   }
 
@@ -590,9 +635,17 @@ async function finishCampaignSession(db, userId, payload = {}) {
     }
 
     const now = Date.now();
-    const maxStages = session.mode === 'CRUSADE' ? 5 : 7;
+    const maxStages = session.mode === 'CRUSADE' ? 5 : 10;
     const cleared = clampInt(payload.clearedStages, 0, maxStages, 0);
-    const victory = Boolean(payload.victory) && cleared >= maxStages;
+    const overtimeDefeatProtection = Boolean(payload.overtimeDefeatProtection);
+    const clearedMain7 = session.mode !== 'CRUSADE' && (Boolean(payload.clearedMain7) || cleared >= 7);
+    const overtimeVictory = session.mode !== 'CRUSADE'
+      && Boolean(payload.overtimeVictory || (payload.victory && cleared >= 10))
+      && cleared >= 10
+      && !overtimeDefeatProtection;
+    const victory = session.mode === 'CRUSADE'
+      ? (Boolean(payload.victory) && cleared >= 5)
+      : ((Boolean(payload.victory) || clearedMain7) && cleared >= 7);
     const leftoverGold = clampInt(payload.leftoverGold, 0, 9999, 0);
     const relicCount = clampInt(payload.relicCount, 0, 10, 0);
 
@@ -613,20 +666,31 @@ async function finishCampaignSession(db, userId, payload = {}) {
     for (let i = 0; i < cleared && i < STAGE_COIN_CURVE.length; i++) {
       stageCoins += STAGE_COIN_CURVE[i];
     }
-    const clearBonus = victory ? (session.mode === 'CRUSADE' ? 40 : 80) : 0;
+    const clearBonus = victory ? (session.mode === 'CRUSADE' ? 40 : (overtimeVictory ? 160 : 80)) : 0;
     const leftoverBonus = Math.min(30, Math.floor(leftoverGold * 0.1));
-    const settlementCoins = stageCoins + clearBonus + leftoverBonus;
+    const multiplier = overtimeVictory ? 2 : 1;
+    const settlementCoins = (stageCoins + clearBonus + leftoverBonus) * multiplier;
 
     const newlyUnlocked = [];
-    if (victory) {
-      const stats = await tx.get('SELECT campaign_normal, campaign_hard, campaign_factions_json FROM user_stats WHERE user_id = ?', userId);
+    if (victory || clearedMain7) {
+      const stats = await tx.get(
+        'SELECT campaign_normal, campaign_hard, campaign_overtime10, campaign_factions_json, overtime_stamps_json, last_overtime_route_id FROM user_stats WHERE user_id = ?',
+        userId
+      );
       let campNormal = stats.campaign_normal;
       let campHard = stats.campaign_hard;
+      let campOver10 = stats.campaign_overtime10 || 0;
       let factionsCleared = [];
       try {
         const parsed = JSON.parse(stats.campaign_factions_json || '[]');
         if (Array.isArray(parsed)) factionsCleared = parsed;
       } catch (_) {}
+      let overtimeStamps = [];
+      try {
+        const parsed = JSON.parse(stats.overtime_stamps_json || '[]');
+        if (Array.isArray(parsed)) overtimeStamps = parsed.filter(id => VALID_OVERTIME_STAMPS.includes(id));
+      } catch (_) {}
+      let lastRouteId = stats.last_overtime_route_id || '';
 
       if (session.mode === 'CRUSADE') {
         campNormal += 1;
@@ -634,6 +698,23 @@ async function finishCampaignSession(db, userId, payload = {}) {
       } else {
         campHard += 1;
         await unlockAchievementTx(tx, userId, 'campaign_hard', newlyUnlocked, now);
+        await unlockAchievementTx(tx, userId, 'expedition_title_restore', newlyUnlocked, now);
+
+        const reqRouteId = typeof payload.overtimeRouteId === 'string' && VALID_OVERTIME_ROUTES.includes(payload.overtimeRouteId)
+          ? payload.overtimeRouteId
+          : '';
+        if (reqRouteId) {
+          lastRouteId = reqRouteId;
+        }
+        if (overtimeVictory) {
+          campOver10 += 1;
+          const resolvedStamp = (reqRouteId && OVERTIME_ROUTE_TO_STAMP[reqRouteId])
+            || (typeof payload.overtimeStampId === 'string' && VALID_OVERTIME_STAMPS.includes(payload.overtimeStampId) ? payload.overtimeStampId : '');
+          if (resolvedStamp && !overtimeStamps.includes(resolvedStamp)) {
+            overtimeStamps.push(resolvedStamp);
+          }
+          await unlockAchievementTx(tx, userId, 'expedition_clear_10', newlyUnlocked, now);
+        }
       }
 
       if (VALID_FACTIONS.includes(session.faction) && !factionsCleared.includes(session.faction)) {
@@ -647,15 +728,21 @@ async function finishCampaignSession(db, userId, payload = {}) {
       }
 
       await tx.run(
-        'UPDATE user_stats SET campaign_normal = ?, campaign_hard = ?, campaign_factions_json = ? WHERE user_id = ?',
+        `UPDATE user_stats SET
+          campaign_normal = ?, campaign_hard = ?, campaign_overtime10 = ?,
+          campaign_factions_json = ?, overtime_stamps_json = ?, last_overtime_route_id = ?
+         WHERE user_id = ?`,
         campNormal,
         campHard,
+        campOver10,
         JSON.stringify(factionsCleared),
+        JSON.stringify(Array.from(new Set(overtimeStamps))),
+        lastRouteId,
         userId
       );
     }
 
-    const achCoins = newlyUnlocked.length * 100;
+    const achCoins = newlyUnlocked.filter(a => !a.honorOnly).length * 100;
     const totalEarnedCoins = settlementCoins + achCoins;
 
     if (totalEarnedCoins > 0) {
@@ -683,9 +770,36 @@ async function finishCampaignSession(db, userId, payload = {}) {
 
     return {
       ok: true,
+      overtimeVictory,
+      multiplier,
       earnedCoins: totalEarnedCoins,
       settlementCoins,
       achCoins,
+      newlyUnlocked,
+      profile: await getFullProfile(tx, userId)
+    };
+  });
+}
+
+async function unlockHiddenAchievements(db, userId, achievementIds = []) {
+  if (!Array.isArray(achievementIds) || achievementIds.length === 0) {
+    return { ok: false, status: 400, error: '缺少隱藏成就編號' };
+  }
+  const uniqueValid = Array.from(new Set(
+    achievementIds.filter(id => typeof id === 'string' && ACHIEVEMENT_MAP[id] && ACHIEVEMENT_MAP[id].honorOnly)
+  ));
+  if (uniqueValid.length === 0) {
+    return { ok: false, status: 400, error: '無效的隱藏成就編號' };
+  }
+
+  return withTransaction(db, async (tx) => {
+    const now = Date.now();
+    const newlyUnlocked = [];
+    for (const achId of uniqueValid) {
+      await unlockAchievementTx(tx, userId, achId, newlyUnlocked, now);
+    }
+    return {
+      ok: true,
       newlyUnlocked,
       profile: await getFullProfile(tx, userId)
     };
@@ -836,11 +950,19 @@ async function importLocalProfile(db, userId, localEnvelope) {
     const rawFactions = Array.isArray(cc.factionsCleared) ? cc.factionsCleared : [];
     const factionsCleared = Array.from(new Set(rawFactions.filter(f => VALID_FACTIONS.includes(f))));
 
+    const eu = data.expeditionUnlocks || {};
+    const rawStamps = Array.isArray(eu.unlockedOvertimeStamps) ? eu.unlockedOvertimeStamps : [];
+    const overtimeStamps = Array.from(new Set(rawStamps.filter(id => VALID_OVERTIME_STAMPS.includes(id))));
+    const lastOvertimeRouteId = (typeof eu.lastOvertimeRouteId === 'string' && VALID_OVERTIME_ROUTES.includes(eu.lastOvertimeRouteId))
+      ? eu.lastOvertimeRouteId
+      : '';
+
     const validAchIds = Object.keys(data.achievements || {}).filter(id => Boolean(ACHIEVEMENT_MAP[id]));
+    const coinAchCount = validAchIds.filter(id => !ACHIEVEMENT_MAP[id].honorOnly).length;
     const oneTimeBonusClaimed = Boolean(w.oneTimeBonusClaimed);
     const dailyBonusClaims = clampInt(w.dailyBonusClaims, 0, 3650, 0);
 
-    const hasAnyProgress = totalMatches > 0 || campNormal > 0 || campHard > 0 || validAchIds.length > 0 || oneTimeBonusClaimed || dailyBonusClaims > 0;
+    const hasAnyProgress = totalMatches > 0 || campNormal > 0 || campHard > 0 || campOver10 > 0 || validAchIds.length > 0 || oneTimeBonusClaimed || dailyBonusClaims > 0;
     const rawCoins = clampInt(w.coins, 0, 15000, 0);
     if (!hasAnyProgress && rawCoins === 0) {
       return { ok: true, imported: false, reason: 'empty_local_profile' };
@@ -851,8 +973,8 @@ async function importLocalProfile(db, userId, localEnvelope) {
       totalMatches * 125 +
         campNormal * 170 +
         campHard * 270 +
-        campOver10 * 950 +
-        validAchIds.length * 100 +
+        campOver10 * 1200 +
+        coinAchCount * 100 +
         Math.min(30, dailyBonusClaims) * DAILY_BONUS_COINS +
         (oneTimeBonusClaimed ? ONE_TIME_BONUS_COINS : 0) +
         300
@@ -876,7 +998,8 @@ async function importLocalProfile(db, userId, localEnvelope) {
         total_matches = ?, total_wins = ?, max_turn_damage_ever = ?,
         total_comebacks = ?, total_burn_kills = ?,
         win_shu = ?, win_wei = ?, win_wu = ?, win_qun = ?,
-        campaign_normal = ?, campaign_hard = ?, campaign_factions_json = ?
+        campaign_normal = ?, campaign_hard = ?, campaign_overtime10 = ?,
+        campaign_factions_json = ?, overtime_stamps_json = ?, last_overtime_route_id = ?
        WHERE user_id = ?`,
       totalMatches,
       totalWins,
@@ -889,7 +1012,10 @@ async function importLocalProfile(db, userId, localEnvelope) {
       winQun,
       campNormal,
       campHard,
+      campOver10,
       JSON.stringify(factionsCleared),
+      JSON.stringify(overtimeStamps),
+      lastOvertimeRouteId,
       userId
     );
 
@@ -983,6 +1109,7 @@ module.exports = {
   claimDailyBonus,
   claimOneTimeBonus,
   importLocalProfile,
+  unlockHiddenAchievements,
   startMatchSession,
   finishMatchSession,
   startCampaignSession,

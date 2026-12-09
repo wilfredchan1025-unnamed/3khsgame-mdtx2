@@ -899,6 +899,14 @@
       effectQueue: [],
       enemyIntent: null,
       baizhanDelta: {},
+      combatMetrics: {
+        lastCardType: null,
+        maxSimultaneousAllies: 0,
+        plagueAutoExhaustedCount: 0,
+        burnTriggeredCount: 0,
+        slotSwappedOccurred: false
+      },
+      _achEventEmitted: false,
       silent: false,
       firstPlayer,
       secondPlayer,
@@ -1193,6 +1201,9 @@
       } else if (hook === 'camp_plague') {
         const midSlots = [1, 2, 3].filter(s => Boolean(p.board[s]));
         if (midSlots.length === 0) {
+          if (pIdx === 0 && G.combatMetrics) {
+            G.combatMetrics.plagueAutoExhaustedCount = (G.combatMetrics.plagueAutoExhaustedCount || 0) + 1;
+          }
           pushVfx(G, `hero-${pIdx}`, '☣️疫病消散', 'text-emerald-300');
           addLog(G, `☣️ 詛咒【營中疫病】檢查己方中路三格皆空，自動安全消散並消耗！`);
         } else {
@@ -1389,6 +1400,7 @@
       G.turnTimer.pausedAt = null;
     }
 
+    if (pIdx === 0) recordAllyBoardPeak(G);
     if (G.mode === 'CAMPAIGN' && pIdx === 1 && p.enemyHandMode === 'intent_only') {
       // intent_only 關閉敵方手牌與抽牌經濟
     } else if (pIdx === G.firstPlayer && p.turnsTaken === 1) {
@@ -3065,6 +3077,7 @@
 
   function activateUnitSkill(G, pIdx, slotIdx) {
     if (!canUseActiveSkill(G, pIdx, slotIdx)) return false;
+    if (pIdx === 0 && G.combatMetrics) G.combatMetrics.lastCardType = 'skill';
     const p = G.players[pIdx];
     const enemyIdx = 1 - pIdx;
     const enemy = G.players[enemyIdx];
@@ -3607,6 +3620,7 @@
     if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
       global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
     }
+    if (pIdx === 0) recordAllyBoardPeak(G);
     return true;
   }
 
@@ -4466,6 +4480,10 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     p.hand.splice(handIdx, 1);
     const unit = createUnitFromCard(card, pIdx, slotIdx, G.turnNumber);
     p.board[slotIdx] = unit;
+    if (pIdx === 0 && G.combatMetrics) {
+      G.combatMetrics.lastCardType = 'general';
+      recordAllyBoardPeak(G);
+    }
     G.actedThisTurn = true;
     playSound(G, 'playDeploy');
 
@@ -4533,6 +4551,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
       global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
     }
+    if (pIdx === 0) recordAllyBoardPeak(G);
     return true;
   }
 
@@ -4663,6 +4682,10 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       }
     }
 
+    if (pIdx === 0 && G.combatMetrics) {
+      G.combatMetrics.lastCardType = card.isTreasure ? 'treasure' : (card.isCurse ? 'curse' : 'tactic');
+      recordAllyBoardPeak(G);
+    }
     G._resolvingTactic = true;
     try {
     switch (card.id) {
@@ -5287,6 +5310,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     if (G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages) {
       global.Sanguo.ExpeditionStages.computeEnemyIntent(G);
     }
+    if (pIdx === 0) recordAllyBoardPeak(G);
     return true;
   }
 
@@ -5299,6 +5323,9 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     if (!canUnitAttack(attacker, G)) return false;
 
     const valid = getValidAttackTargets(G, pIdx, attackerSlot);
+    if (pIdx === 0 && G.combatMetrics && ((targetType === 'HERO' && valid.canHitHero) || (targetType === 'UNIT' && targetSlot !== null && valid.slots.includes(targetSlot)))) {
+      G.combatMetrics.lastCardType = 'attack';
+    }
     if (targetType === 'HERO') {
       if (!valid.canHitHero) return false;
       // v3.3 劉備【激將】：相鄰友軍發動攻擊時，本回合攻擊力 +1
@@ -6000,6 +6027,61 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     return false;
   }
 
+  function recordAllyBoardPeak(G) {
+    if (!G || !G.combatMetrics || !G.players || !G.players[0] || !Array.isArray(G.players[0].board)) return;
+    const count = G.players[0].board.filter(Boolean).length;
+    if (count > (G.combatMetrics.maxSimultaneousAllies || 0)) {
+      G.combatMetrics.maxSimultaneousAllies = count;
+    }
+  }
+
+  function emitCombatEndAchievementEvent(G) {
+    if (!G || G.silent || G.isTutorial || G._achEventEmitted) return;
+    if (G.winner !== 0 && G.winner !== 1) return;
+    if (!global.Sanguo || !global.Sanguo.AchievementManager || typeof global.Sanguo.AchievementManager.emit !== 'function') return;
+    G._achEventEmitted = true;
+    const p0 = G.players && G.players[0];
+    if (!p0) return;
+    const isCurseCard = c => Boolean(c && (c.isCurse || (c.id && String(c.id).startsWith('exp_curse_')) || (c.cardId && String(c.cardId).startsWith('exp_curse_'))));
+    const zoneCurseCount = [p0.deck, p0.hand, p0.graveyard]
+      .reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.filter(isCurseCard).length : 0), 0);
+    const metaCurseCount = (G.campaign && Array.isArray(G.campaign.deckInstances))
+      ? G.campaign.deckInstances.filter(isCurseCard).length
+      : 0;
+    const stageNo = (G.campaign && typeof G.campaign.stageNo === 'number') ? G.campaign.stageNo : 0;
+    const isBossStage = Boolean(
+      G.mode === 'CAMPAIGN' && G.campaign && (
+        G.campaign.isOvertime ||
+        [3, 5, 7, 8, 9, 10].includes(stageNo) ||
+        (G.campaign.mode === 'CRUSADE' && stageNo === 5) ||
+        (G.campaign.stageDef && (G.campaign.stageDef.isElite || G.campaign.stageDef.isDualPhase))
+      )
+    );
+    const ctx = {
+      stage: stageNo,
+      isOvertime: Boolean(G.campaign && G.campaign.isOvertime),
+      overtimeRouteId: G.overtimeRouteId || (G.campaign && G.campaign.overtimeRouteId) || null,
+      isBossStage,
+      allyUnitCountOnBoard: p0.board.filter(Boolean).length,
+      remainingDeckCount: p0.deck.length,
+      totalCurseCountInDeck: Math.max(zoneCurseCount, metaCurseCount),
+      metrics: Object.assign({}, G.combatMetrics || {}, {
+        turnCount: Math.max(1, Math.ceil((G.turnNumber || 1) / 2))
+      })
+    };
+    global.Sanguo.AchievementManager.emit(G.winner === 0 ? 'COMBAT_WIN' : 'COMBAT_DEFEAT', ctx);
+  }
+
+  function finalizeGameOverOutcome(G) {
+    addLog(G, `🏆 ${G.winReason}`);
+    if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
+      const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
+      global.Sanguo.Profile.recordMatchResult(G, humanIdx);
+    }
+    emitCombatEndAchievementEvent(G);
+    playSound(G, 'playVictory');
+  }
+
   function checkVictory(G) {
     if (G.phase === 'GAMEOVER') return true;
     const p0 = G.players[0];
@@ -6009,36 +6091,21 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       G.phase = 'GAMEOVER';
       G.winner = 'DRAW';
       G.winReason = '雙方國力同時歸零，平局！';
-      addLog(G, `🏆 ${G.winReason}`);
-      if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
-        const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
-        global.Sanguo.Profile.recordMatchResult(G, humanIdx);
-      }
-      playSound(G, 'playVictory');
+      finalizeGameOverOutcome(G);
       return true;
     }
     if (p1.hp <= 0) {
       G.phase = 'GAMEOVER';
       G.winner = 0;
       G.winReason = `${p1.name} 國力降至 ${p1.hp}，${p0.name} 獲得勝利！`;
-      addLog(G, `🏆 ${G.winReason}`);
-      if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
-        const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
-        global.Sanguo.Profile.recordMatchResult(G, humanIdx);
-      }
-      playSound(G, 'playVictory');
+      finalizeGameOverOutcome(G);
       return true;
     }
     if (p0.hp <= 0) {
       G.phase = 'GAMEOVER';
       G.winner = 1;
       G.winReason = `${p0.name} 國力降至 ${p0.hp}，${p1.name} 獲得勝利！`;
-      addLog(G, `🏆 ${G.winReason}`);
-      if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
-        const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
-        global.Sanguo.Profile.recordMatchResult(G, humanIdx);
-      }
-      playSound(G, 'playVictory');
+      finalizeGameOverOutcome(G);
       return true;
     }
 
@@ -6054,24 +6121,14 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       G.phase = 'GAMEOVER';
       G.winner = 1;
       G.winReason = `${p0.name} 牌庫耗盡且無任何武將可用，${p1.name} 憑藉存續兵力直接獲勝！`;
-      addLog(G, `🏆 ${G.winReason}`);
-      if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
-        const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
-        global.Sanguo.Profile.recordMatchResult(G, humanIdx);
-      }
-      playSound(G, 'playVictory');
+      finalizeGameOverOutcome(G);
       return true;
     }
     if (p1.deck.length === 0 && !p1HasGen && p0HasGen) {
       G.phase = 'GAMEOVER';
       G.winner = 0;
       G.winReason = `${p1.name} 牌庫耗盡且無任何武將可用，${p0.name} 憑藉存續兵力直接獲勝！`;
-      addLog(G, `🏆 ${G.winReason}`);
-      if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
-        const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
-        global.Sanguo.Profile.recordMatchResult(G, humanIdx);
-      }
-      playSound(G, 'playVictory');
+      finalizeGameOverOutcome(G);
       return true;
     }
 
@@ -6090,12 +6147,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
           G.winner = 'DRAW';
           G.winReason = `雙方皆無武將與可用謀略，國力相同（${p0.hp} vs ${p1.hp}），平局！`;
         }
-        addLog(G, `🏆 ${G.winReason}`);
-        if (global.Sanguo && global.Sanguo.Profile && !G.silent) {
-          const humanIdx = (G.mode === 'ONLINE' && typeof G.localPlayerIdx === 'number') ? G.localPlayerIdx : 0;
-          global.Sanguo.Profile.recordMatchResult(G, humanIdx);
-        }
-        playSound(G, 'playVictory');
+        finalizeGameOverOutcome(G);
         return true;
       }
     }
@@ -6316,6 +6368,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
         }
         addLog(G, `🐆【大魏國運】清除雜兵並於敵方 1～5 號位召滿【禁軍虎豹騎】（4/4/2 先攻）！`);
       } else if (evt.kind === 'SWAP_SLOT_BUFFS') {
+        if (G.combatMetrics) G.combatMetrics.slotSwappedOccurred = true;
         const p0 = G.players[0];
         const p1 = G.players[1];
         const tmp = (p0.slotBuffs || Array(BOARD_SIZE).fill(null)).map(sb => (sb ? Object.assign({}, sb) : null));

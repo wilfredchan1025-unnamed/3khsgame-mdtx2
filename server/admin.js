@@ -6,7 +6,9 @@ const {
   TURSO_DATABASE_URL,
   TURSO_AUTH_TOKEN,
   ACHIEVEMENTS,
-  SHOP_CATALOG
+  SHOP_CATALOG,
+  VALID_OVERTIME_STAMPS,
+  OVERTIME_ROUTE_TO_STAMP
 } = require('./config');
 const { createDatabase, initDatabase, withTransaction } = require('./db');
 
@@ -68,7 +70,7 @@ async function auditUsers(db, { minCoins = 0 } = {}) {
   const rows = await db.all(
     `SELECT u.id, u.username, u.is_guest,
             w.coins, w.total_earned, w.total_spent,
-            s.total_matches, s.total_wins, s.campaign_normal, s.campaign_hard
+            s.total_matches, s.total_wins, s.campaign_normal, s.campaign_hard, s.campaign_overtime10
      FROM users u
      JOIN wallets w ON w.user_id = u.id
      JOIN user_stats s ON s.user_id = u.id
@@ -86,7 +88,11 @@ async function auditUsers(db, { minCoins = 0 } = {}) {
       reasons.push(`流水帳總和(${ledgerSum})與錢包餘額(${r.coins})不符`);
     }
 
-    const achRow = await db.get('SELECT COUNT(*) AS cnt FROM user_achievements WHERE user_id = ?', r.id);
+    const achRow = await db.get(
+      'SELECT COUNT(*) AS cnt FROM user_achievements WHERE user_id = ? AND achievement_id NOT LIKE ?',
+      r.id,
+      'ach_%'
+    );
     const achCount = achRow ? Number(achRow.cnt) : 0;
     const bonusRow = await db.get(
       "SELECT COALESCE(SUM(delta), 0) AS sum_bonus FROM coin_ledger WHERE user_id = ? AND reason IN ('DAILY_BONUS', 'ONE_TIME_BONUS', 'ADMIN_BONUS', 'ADMIN_ADJUST') AND delta > 0",
@@ -94,9 +100,10 @@ async function auditUsers(db, { minCoins = 0 } = {}) {
     );
     const bonusLedgerSum = bonusRow ? Number(bonusRow.sum_bonus) : 0;
 
-    const hasActivity = (r.total_matches > 0) || (r.campaign_normal > 0) || (r.campaign_hard > 0) || (achCount > 0) || (bonusLedgerSum > 0);
+    const over10 = r.campaign_overtime10 || 0;
+    const hasActivity = (r.total_matches > 0) || (r.campaign_normal > 0) || (r.campaign_hard > 0) || (over10 > 0) || (achCount > 0) || (bonusLedgerSum > 0);
     const theoreticalMax = hasActivity
-      ? (r.total_matches * 125 + r.campaign_normal * 170 + r.campaign_hard * 270 + achCount * 100 + bonusLedgerSum + 300)
+      ? (r.total_matches * 125 + r.campaign_normal * 170 + r.campaign_hard * 270 + over10 * 1200 + achCount * 100 + bonusLedgerSum + 300)
       : 0;
 
     if (r.total_earned > theoreticalMax || r.coins > theoreticalMax) {
@@ -458,6 +465,97 @@ async function transferAchievements(db, fromUsername, toUsername, { withCoins = 
   });
 }
 
+async function grantOvertimeStamp(db, username, stampOrRouteId) {
+  if (typeof username !== 'string' || !username.trim()) {
+    return { ok: false, error: '請提供帳號名稱' };
+  }
+  const rawKey = String(stampOrRouteId || '').trim();
+  const stampId = OVERTIME_ROUTE_TO_STAMP[rawKey] || rawKey;
+  if (!VALID_OVERTIME_STAMPS.includes(stampId)) {
+    return { ok: false, error: `無效的終章印章代號：${rawKey}（可用：luoyang、wu、seven_stars）` };
+  }
+  const routeId = Object.keys(OVERTIME_ROUTE_TO_STAMP).find(r => OVERTIME_ROUTE_TO_STAMP[r] === stampId) || 'seven_stars';
+
+  return withTransaction(db, async (tx) => {
+    const user = await tx.get('SELECT id, username FROM users WHERE username = ?', username.trim());
+    if (!user) {
+      return { ok: false, error: `找不到帳號：${username}` };
+    }
+    const stats = await tx.get(
+      'SELECT campaign_hard, campaign_overtime10, overtime_stamps_json FROM user_stats WHERE user_id = ?',
+      user.id
+    );
+    if (!stats) {
+      return { ok: false, error: '找不到帳號戰績資料' };
+    }
+
+    let overtimeStamps = [];
+    try {
+      const parsed = JSON.parse(stats.overtime_stamps_json || '[]');
+      if (Array.isArray(parsed)) overtimeStamps = parsed.filter(id => VALID_OVERTIME_STAMPS.includes(id));
+    } catch (_) {}
+
+    const addedStamp = !overtimeStamps.includes(stampId);
+    if (addedStamp) {
+      overtimeStamps.push(stampId);
+    }
+    const campHard = Math.max(1, stats.campaign_hard || 0);
+    const campOver10 = addedStamp
+      ? Math.max(1, (stats.campaign_overtime10 || 0) + 1)
+      : Math.max(1, stats.campaign_overtime10 || 0);
+
+    await tx.run(
+      'UPDATE user_stats SET campaign_hard = ?, campaign_overtime10 = ?, overtime_stamps_json = ?, last_overtime_route_id = ? WHERE user_id = ?',
+      campHard,
+      campOver10,
+      JSON.stringify(Array.from(new Set(overtimeStamps))),
+      routeId,
+      user.id
+    );
+
+    const now = Date.now();
+    const isoNow = new Date(now).toISOString();
+    const newlyUnlocked = [];
+    const achToGrant = ['campaign_hard', 'expedition_title_restore', 'expedition_clear_10'];
+    for (const achId of achToGrant) {
+      const ach = ACH_MAP[achId];
+      if (!ach) continue;
+      const ins = await tx.run(
+        'INSERT OR IGNORE INTO user_achievements (user_id, achievement_id, unlocked_at) VALUES (?, ?, ?)',
+        user.id,
+        achId,
+        isoNow
+      );
+      if (ins.changes > 0) newlyUnlocked.push(achId);
+      const category = ach.rewardType === 'frame' ? 'UNIT_FRAME' : (ach.rewardType === 'title' ? 'TITLE' : null);
+      if (category) {
+        await tx.run(
+          'INSERT OR IGNORE INTO user_cosmetics (user_id, category, cosmetic_id, unlocked_at) VALUES (?, ?, ?, ?)',
+          user.id,
+          category,
+          ach.rewardId,
+          now
+        );
+      }
+    }
+
+    await tx.run(
+      "UPDATE user_stats SET equipped_title = ? WHERE user_id = ? AND (equipped_title IS NULL OR equipped_title = '')",
+      '武侯再世',
+      user.id
+    );
+
+    return {
+      ok: true,
+      username: user.username,
+      stampId,
+      addedStamp,
+      overtimeStamps: Array.from(new Set(overtimeStamps)),
+      newlyUnlocked
+    };
+  });
+}
+
 function printUsage() {
   console.log(`《三國·謀定天下》後端管理員稽核與回滾工具（支援本機 SQLite 與 Turso 雲端資料庫）
 用法：
@@ -472,7 +570,9 @@ function printUsage() {
   node server/admin.js clawback <帳號> [--keep-cosmetics] [--coins=N]
       沒收異常銅錢、撤銷商店外觀（保留預設與成就獎勵）並強制踢下線
   node server/admin.js transfer-achievements <來源帳號> <目標帳號> [--with-coins]
-      將來源帳號的合法成就與對應獎勵外觀（卡背/邊框/稱號）轉移至目標帳號（加 --with-coins 可補發對應銅錢）`);
+      將來源帳號的合法成就與對應獎勵外觀（卡背/邊框/稱號）轉移至目標帳號（加 --with-coins 可補發對應銅錢）
+  node server/admin.js grant-overtime-stamp <帳號> <luoyang|wu|seven_stars>
+      補登指定帳號的北伐第 10 關終章印章（luoyang／wu／seven_stars）與稱號【武侯再世】／【克復中原】`);
 }
 
 async function runCli(argv) {
@@ -600,6 +700,26 @@ async function runCli(argv) {
       return 0;
     }
 
+    if (cmd === 'grant-overtime-stamp') {
+      const username = argv[1];
+      const stampArg = argv[2];
+      if (!username || !stampArg || username.startsWith('--')) {
+        console.error('錯誤：請提供帳號名稱與印章代號（luoyang／wu／seven_stars）。');
+        printUsage();
+        return 1;
+      }
+      const res = await grantOvertimeStamp(db, username, stampArg);
+      if (!res.ok) {
+        console.error(`失敗：${res.error}`);
+        return 1;
+      }
+      console.log(
+        `已為【${res.username}】補登終章印章【${res.stampId}】（${res.addedStamp ? '新增' : '原本已持有'}），` +
+        `目前已集齊印章：[${res.overtimeStamps.join(', ')}]，新解鎖成就：${res.newlyUnlocked.length} 項。`
+      );
+      return 0;
+    }
+
     console.error(`未知指令：${cmd}`);
     printUsage();
     return 1;
@@ -623,5 +743,6 @@ module.exports = {
   grantAllUsers,
   resetWallet,
   clawbackUser,
-  transferAchievements
+  transferAchievements,
+  grantOvertimeStamp
 };

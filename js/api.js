@@ -346,6 +346,20 @@
     return res;
   }
 
+  async function unlockHiddenAchievements(achievementIds) {
+    if (!currentUser) return { ok: false, error: '尚未登入' };
+    if (!Array.isArray(achievementIds) || achievementIds.length === 0) return { ok: true };
+    const res = await requestJson('/api/achievements/unlock-hidden', {
+      method: 'POST',
+      body: { achievementIds }
+    });
+    if (res.ok && res.profile) {
+      applyProfileSnapshot(res.profile);
+      notifyUpdate();
+    }
+    return res;
+  }
+
   function isBackendAvailable() {
     return backendAvailable;
   }
@@ -385,6 +399,7 @@
     finishMatch,
     startCampaign,
     finishCampaign,
+    unlockHiddenAchievements,
     _bindProfileBridge
   });
 })(typeof window !== 'undefined' ? window : globalThis);

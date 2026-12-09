@@ -24,7 +24,14 @@ const MIN_MATCH_DURATION_MS = process.env.MIN_MATCH_DURATION_MS !== undefined
 const VALID_FACTIONS = Object.freeze(['SHU', 'WEI', 'WU', 'QUN']);
 const VALID_MATCH_MODES = Object.freeze(['AI', 'HOTSEAT', 'ONLINE']);
 const VALID_CAMPAIGN_MODES = Object.freeze(['CRUSADE', 'EXPEDITION']);
-const STAGE_COIN_CURVE = Object.freeze([5, 8, 12, 18, 25, 35, 50]);
+const VALID_OVERTIME_ROUTES = Object.freeze(['luoyang_234', 'wu_betrayal', 'seven_stars']);
+const VALID_OVERTIME_STAMPS = Object.freeze(['luoyang', 'wu', 'seven_stars']);
+const OVERTIME_ROUTE_TO_STAMP = Object.freeze({
+  luoyang_234: 'luoyang',
+  wu_betrayal: 'wu',
+  seven_stars: 'seven_stars'
+});
+const STAGE_COIN_CURVE = Object.freeze([5, 8, 12, 18, 25, 35, 50, 65, 80, 100]);
 const DAILY_BONUS_COINS = 50;
 const ONE_TIME_BONUS_COINS = 500;
 const ONE_TIME_BONUS_ID = 'one_time_bonus_500';
@@ -65,9 +72,20 @@ const ACHIEVEMENTS = Object.freeze([
   Object.freeze({ id: 'taoyuan_trio', name: '桃園結義', rewardType: 'title', rewardId: '桃園同心', rewardLabel: '稱號【桃園同心】' }),
   Object.freeze({ id: 'campaign_normal', name: '初戰告捷', rewardType: 'cardBack', rewardId: 'campaign_dragon', rewardLabel: '卡背【北伐・金箔龍印】' }),
   Object.freeze({ id: 'campaign_hard', name: '克復中原', rewardType: 'frame', rewardId: 'dark_iron', rewardLabel: '邊框【玄鐵霸業框】' }),
+  Object.freeze({ id: 'expedition_title_restore', name: '興復漢室・北伐', rewardType: 'title', rewardId: '克復中原', rewardLabel: '稱號【克復中原】' }),
+  Object.freeze({ id: 'expedition_clear_10', name: '星落不滅・逆天改命', rewardType: 'title', rewardId: '武侯再世', rewardLabel: '稱號【武侯再世】＋對應終章印章（三印全亮解鎖傳說起始印璽）' }),
   Object.freeze({ id: 'campaign_all_4', name: '四路北伐', rewardType: 'cardBack', rewardId: 'mountain_river', rewardLabel: '卡背【山河墨韻】' }),
   Object.freeze({ id: 'campaign_4_relics', name: '運籌帷幄', rewardType: 'title', rewardId: '臥龍鳳雛', rewardLabel: '稱號【臥龍鳳雛】' }),
-  Object.freeze({ id: 'matches_30', name: '百戰將軍', rewardType: 'title', rewardId: '百戰將軍', rewardLabel: '稱號【百戰將軍】' })
+  Object.freeze({ id: 'matches_30', name: '百戰將軍', rewardType: 'title', rewardId: '百戰將軍', rewardLabel: '稱號【百戰將軍】' }),
+  // 《武侯印譜》隱藏／密卷成就（純榮譽獎勵，0 銅錢／無數值加成）
+  Object.freeze({ id: 'ach_empty_fort', name: '空城奇謀', rewardType: 'title', rewardId: '空城計師', rewardLabel: '稱號【空城計師】', honorOnly: true }),
+  Object.freeze({ id: 'ach_white_robe_broken', name: '白袍折戟', rewardType: 'stamp', rewardId: '天水伏龍', rewardLabel: '印章【天水伏龍】', honorOnly: true }),
+  Object.freeze({ id: 'ach_zero_deck_kill', name: '彈盡絕殺', rewardType: 'stamp', rewardId: '絕處逢生', rewardLabel: '印章【絕處逢生】', honorOnly: true }),
+  Object.freeze({ id: 'ach_heal_without_medicine', name: '不藥而癒', rewardType: 'stamp', rewardId: '妙手避疫', rewardLabel: '印章【妙手避疫】', honorOnly: true }),
+  Object.freeze({ id: 'ach_lone_rider', name: '單騎救主', rewardType: 'title', rewardId: '常山孤膽', rewardLabel: '稱號【常山孤膽】', honorOnly: true }),
+  Object.freeze({ id: 'ach_watch_fire', name: '隔岸觀火', rewardType: 'stamp', rewardId: '隔岸觀火', rewardLabel: '印章【隔岸觀火】', honorOnly: true }),
+  Object.freeze({ id: 'ach_self_duel', name: '吾與吾戰', rewardType: 'stamp', rewardId: '破境見己', rewardLabel: '印章【破境見己】', honorOnly: true }),
+  Object.freeze({ id: 'ach_unfinished_campaign', name: '出師未捷', rewardType: 'title', rewardId: '長使英雄淚滿襟', rewardLabel: '稱號【長使英雄淚滿襟】', honorOnly: true })
 ]);
 
 module.exports = {
@@ -85,6 +103,9 @@ module.exports = {
   VALID_FACTIONS,
   VALID_MATCH_MODES,
   VALID_CAMPAIGN_MODES,
+  VALID_OVERTIME_ROUTES,
+  VALID_OVERTIME_STAMPS,
+  OVERTIME_ROUTE_TO_STAMP,
   STAGE_COIN_CURVE,
   DAILY_BONUS_COINS,
   ONE_TIME_BONUS_COINS,

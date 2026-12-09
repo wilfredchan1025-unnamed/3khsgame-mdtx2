@@ -12,7 +12,7 @@
     CARD_DB, getCardsForMode, buildBasicDeckForFaction, STARTER_DECKS, RECOMMENDED_DECKS,
     buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots,
     saveDeckToSlot, deleteDeckSlot, validateDeck, getDeckForFaction,
-    Sound, Stats, VFX, Profile, Tutorial, Campaign, PostStage, ExpeditionStages, ExpeditionCards, OvertimeRegistry, Shop, Api,
+    Sound, Stats, VFX, Profile, AchievementManager, Tutorial, Campaign, PostStage, ExpeditionStages, ExpeditionCards, OvertimeRegistry, Shop, Api,
     isUnitSilenced, getUnitAtk, getUnitMaxAttacks, unitHasGuard, unitHasSnipe,
     isProtectedByAdjacentGuard, canUnitAttack, canUseActiveSkill, createGameState, getEffectiveCardCost,
     getTotalFood, performMulligan, getValidAttackTargets, getValidTacticTargets,
@@ -57,6 +57,16 @@
   };
 
   const PATCH_NOTES = [
+    {
+      version: 'v4.5',
+      date: '2026-12-09',
+      title: '北伐終章雲端結算・《武侯印譜》隱藏成就系統',
+      highlights: [
+        '補齊北伐第 8～10 關加時終章伺服器端結算：雙倍銅錢、稱號【武侯再世】與【克復中原】、洛陽／江東／七星三印與傳說起始印璽全面雲端同步',
+        '新增《武侯印譜》三層可見度成就系統（公開／密卷提示／真・隱藏 8 大成就），支援防劇透圖鑑與非阻塞水墨蓋章彈窗',
+        '外觀藏館新增「稱號印記」裝備與「硃砂印章」陳列頁籤，可自由配戴所有解鎖稱號'
+      ]
+    },
     {
       version: 'v4.4',
       date: '2026-12-09',
@@ -3115,6 +3125,45 @@
       `;
     }).join('');
 
+    const wuhouGallery = (AchievementManager && typeof AchievementManager.getGalleryData === 'function')
+      ? AchievementManager.getGalleryData(prof)
+      : null;
+    const wuhouSectionHtml = wuhouGallery ? `
+      <div class="space-y-3 pt-2">
+        <div class="flex items-center justify-between flex-wrap gap-2 border-b ui-divider pb-1.5">
+          <h3 class="font-serif-tc text-base font-semibold ui-text-accent">武侯印譜・密卷與隱世（${wuhouGallery.unlockedCount}/${wuhouGallery.totalCount}）</h3>
+          <span class="text-xs ui-text-muted">純榮譽收藏・硃砂印章與稱號</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${wuhouGallery.items.map(item => `
+            <div class="ui-panel p-3.5 ${item.unlocked ? 'border-[rgba(200,75,60,0.55)]' : ''}">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 font-medium text-sm ${item.unlocked ? 'ui-text-accent' : 'ui-text-primary'}">
+                    ${uiIcon(item.unlocked ? 'trophy' : 'scroll', 'ui-ico ui-ico-sm')}
+                    <span>${escapeHtml(item.name)}</span>
+                  </div>
+                  <div class="text-xs ui-text-secondary mt-1">
+                    ${item.unlocked ? escapeHtml(item.description) : `詩偈提示：${escapeHtml(item.hintText)}`}
+                  </div>
+                </div>
+                <span class="seal-stamp shrink-0 ${item.unlocked ? 'seal-danger' : ''}">${item.unlocked ? (item.visibility === 'secret' ? '隱世已破' : '密卷已解') : '密卷'}</span>
+              </div>
+              <div class="mt-2 text-xs ${item.unlocked ? 'ui-text-accent' : 'ui-text-muted'}">榮譽獎勵：${escapeHtml(item.rewardLabel)}</div>
+            </div>
+          `).join('')}
+        </div>
+        ${wuhouGallery.lockedSecretCount > 0 ? `
+          <div class="ui-panel-soft px-4 py-2.5 text-xs ui-text-muted flex items-center justify-between">
+            <span>尚有 <strong class="ui-text-accent num">${wuhouGallery.lockedSecretCount}</strong> 枚隱世印章待發掘（條件不預先揭示，於對局奇景觸發時自動點亮）</span>
+            <span class="seal-stamp">隱世未現</span>
+          </div>
+        ` : `
+          <div class="ui-panel-soft px-4 py-2.5 text-xs ui-text-pos">全數隱世印章已悉數收入《武侯印譜》！</div>
+        `}
+      </div>
+    ` : '';
+
     const renderCosmeticCard = ({ item, unlocked, equipped, equipAttr, previewHtml, lockText }) => `
       <div class="ui-panel p-3.5 flex gap-3 items-center ${equipped ? 'border-[var(--accent)]' : ''}">
         ${previewHtml}
@@ -3175,6 +3224,31 @@
             })).join('')}
           </div>
         </div>
+
+        <div class="space-y-3 lg:col-span-2">
+          <h3 class="font-serif-tc text-base font-semibold ui-text-primary border-b ui-divider pb-1.5">稱號印記與硃砂印章</h3>
+          <div class="ui-panel p-4 space-y-3">
+            <div class="text-xs ui-text-secondary">已解鎖稱號（點擊即可配戴於個人名錄與檔案頭銜）</div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-equip-title="" class="ui-btn ui-btn-sm ${!prof.cosmetics.equippedTitle ? 'ui-btn-primary' : ''}">不配戴稱號</button>
+              ${(prof.cosmetics.unlockedTitles || []).length > 0
+                ? (prof.cosmetics.unlockedTitles || []).map(t => `
+                    <button type="button" data-equip-title="${escapeHtml(t)}" class="ui-btn ui-btn-sm ${prof.cosmetics.equippedTitle === t ? 'ui-btn-primary' : ''}">
+                      【${escapeHtml(t)}】
+                    </button>
+                  `).join('')
+                : '<span class="text-xs ui-text-muted self-center">尚未獲得任何稱號</span>'}
+            </div>
+            <div class="pt-2 border-t ui-divider space-y-2">
+              <div class="text-xs ui-text-secondary">《武侯印譜》硃砂印章收藏</div>
+              <div class="flex flex-wrap gap-2">
+                ${(prof.cosmetics.unlockedStamps || []).length > 0
+                  ? (prof.cosmetics.unlockedStamps || []).map(st => `<span class="stamp-seal-pill">🏮 ${escapeHtml(st)}</span>`).join('')
+                  : '<span class="text-xs ui-text-muted">尚未點亮任何硃砂印章</span>'}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     `;
 
@@ -3222,7 +3296,7 @@
               <button type="button" data-profile-tab="COSMETICS" class="ui-btn ui-btn-sm ${UI.profileTab === 'COSMETICS' ? 'ui-btn-primary' : ''}">外觀藏館</button>
             </div>
 
-            ${UI.profileTab === 'COSMETICS' ? cosmeticsTabHtml : achTabHtml}
+            ${UI.profileTab === 'COSMETICS' ? cosmeticsTabHtml : `${achTabHtml}${wuhouSectionHtml}`}
           </div>
         </div>
       </div>
@@ -3343,7 +3417,7 @@
             ${UI.campaignSetupMode === 'EXPEDITION' && hasStarterSeal ? `
               <div>
                 <div class="flex items-center gap-2 mb-2">
-                  <span class="text-xs font-medium ui-text-accent">四、傳說級起始天命印璽（第 10 關解鎖）</span>
+                  <span class="text-xs font-medium ui-text-accent">四、傳說級起始天命印璽（三印全亮解鎖）</span>
                   <span class="seal-stamp seal-accent">武侯再世特權</span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -6801,6 +6875,12 @@
     }],
     ['data-equip-frame', (_el, val) => {
       if (Profile && Profile.equipFrame(val)) { showToast('已更換武將邊框', 'success'); render(); }
+    }],
+    ['data-equip-title', (_el, val) => {
+      if (Profile && typeof Profile.equipTitle === 'function' && Profile.equipTitle(val)) {
+        showToast(val ? `已配戴稱號【${val}】` : '已卸下稱號', 'success');
+        render();
+      }
     }],
     ['data-guide-tab', (_el, val) => openGuideFaqModal(val)],
     ['data-graveyard-filter', (_el, val) => {
