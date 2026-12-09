@@ -379,11 +379,6 @@
       }
       if (G.mode === 'CAMPAIGN' && G.campaignCache) {
         const passId = G.campaignCache.bossPassiveId;
-        if (passId === 'expedition_cao_zhen' && unit.owner === 1) {
-          const adjLeft = unit.slot > 0 && ownerP.board[unit.slot - 1] ? 1 : 0;
-          const adjRight = unit.slot < BOARD_SIZE - 1 && ownerP.board[unit.slot + 1] ? 1 : 0;
-          total += (adjLeft + adjRight);
-        }
         if (passId === 'overtime_caorui' && G.bossPhase === 1 && G.activeDecreeBanner && G.activeDecreeBanner.id === 'edict_odd_weak' && unit.owner === 0) {
           if (unit.slot === 0 || unit.slot === 2 || unit.slot === 4) {
             total -= 2;

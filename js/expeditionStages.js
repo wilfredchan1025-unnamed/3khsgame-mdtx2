@@ -108,7 +108,7 @@
       isOvertime: false,
       passiveId: 'expedition_cao_zhen',
       passiveName: '虎豹連營',
-      passiveDesc: '敵軍左右相鄰存在其他敵軍則獲得 +1/+1（雙側皆有則共 +2/+2），考驗點殺切斷陣型。',
+      passiveDesc: '敵軍登場時，若左右相鄰格位存在其他敵軍，每有 1 名相鄰同伴即永久獲得 +1/+1（雙鄰共 +2/+2）；考驗及時清場阻斷連營。',
       ambushDesc: '敵方 3 號位自帶【帥帳】，駐守敵軍每回合回復 2 點血量',
       rewardGold: 90,
       signatureCards: ['exp_fodder_wei_shield', 'exp_fodder_qishan_spear', 'exp_fodder_hubao_vanguard', 'exp_tactic_lianying']
@@ -231,23 +231,6 @@
     }
     p1.board[slotIdx] = unit;
     return unit;
-  }
-
-  function syncCaoZhenAura(G) {
-    if (!G || !G.campaignCache || G.campaignCache.bossPassiveId !== 'expedition_cao_zhen') return;
-    const p1 = G.players[1];
-    for (let s = 0; s < BOARD_SIZE; s++) {
-      const u = p1.board[s];
-      if (!u) continue;
-      const desired = ((s > 0 && p1.board[s - 1]) ? 1 : 0) + ((s < BOARD_SIZE - 1 && p1.board[s + 1]) ? 1 : 0);
-      const prev = u._caozhenHpBonus || 0;
-      if (desired !== prev) {
-        const diff = desired - prev;
-        u.maxHp = Math.max(1, u.maxHp + diff);
-        u.hp = Math.max(1, u.hp + diff);
-        u._caozhenHpBonus = desired;
-      }
-    }
   }
 
   function syncHaozhaoFortress(G) {
@@ -403,8 +386,8 @@
           id: 'caozhen_aura',
           title: '虎豹連營',
           icon: '🛡️',
-          summary: p1.enemyCommandTentSlot === 2 ? '相鄰 +1/+1・3號位帥帳回2' : '相鄰敵軍 +1/+1（雙鄰+2/+2）',
-          detail: '敵軍左右相鄰有同伴時獲得 +1/+1（雙側共 +2/+2），請點殺切斷其陣型。',
+          summary: p1.enemyCommandTentSlot === 2 ? '登場鄰伴永久 +1/+1・3號位帥帳回2' : '登場有相鄰同伴永久 +1/+1（雙鄰+2/+2）',
+          detail: '敵軍登場時，若左右相鄰格位存在其他敵軍，每有 1 名相鄰同伴即永久獲得 +1/+1（雙鄰共 +2/+2），請及時清場阻斷連營。',
           targetSlots: p1.enemyCommandTentSlot === 2 ? [2] : [],
           dangerLevel: 'normal'
         };
@@ -695,7 +678,18 @@
           if (hooks.pushVfx) hooks.pushVfx(G, `unit-${pIdx}-${slotIdx}`, `🛡️先鋒寨+${val}甲`, 'text-sky-300');
         }
       }
-      syncCaoZhenAura(G);
+      if (passId === 'expedition_cao_zhen' && pIdx === 1 && unit) {
+        const leftAlive = slotIdx > 0 && p1.board[slotIdx - 1] && p1.board[slotIdx - 1].hp > 0 ? 1 : 0;
+        const rightAlive = slotIdx < BOARD_SIZE - 1 && p1.board[slotIdx + 1] && p1.board[slotIdx + 1].hp > 0 ? 1 : 0;
+        const adjCount = leftAlive + rightAlive;
+        if (adjCount > 0) {
+          unit.atk += adjCount;
+          unit.maxHp += adjCount;
+          unit.hp += adjCount;
+          if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${slotIdx}`, `⛺連營+${adjCount}/+${adjCount}`, 'text-amber-300');
+          if (hooks.addLog) hooks.addLog(G, `⛺【曹真・虎豹連營】【${unit.name}】登場時鄰接 ${adjCount} 名同伴，永久獲得 +${adjCount}/+${adjCount}！`);
+        }
+      }
       syncHaozhaoFortress(G);
       if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.runOvertimeHook === 'function') {
         Sanguo.OvertimeRegistry.runOvertimeHook(G, 'onUnitDeploy', ctx);
@@ -733,7 +727,6 @@
       if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.runOvertimeHook === 'function') {
         Sanguo.OvertimeRegistry.runOvertimeHook(G, 'onUnitDeath', ctx);
       }
-      syncCaoZhenAura(G);
       syncHaozhaoFortress(G);
       computeEnemyIntent(G);
       return;
@@ -784,7 +777,6 @@
       if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.runOvertimeHook === 'function') {
         Sanguo.OvertimeRegistry.runOvertimeHook(G, 'onTurnStart', ctx);
       }
-      syncCaoZhenAura(G);
       syncHaozhaoFortress(G);
       computeEnemyIntent(G);
       return;
@@ -947,7 +939,6 @@
         Sanguo.OvertimeRegistry.runOvertimeHook(G, 'onTurnEnd', ctx);
       }
       checkBossPhaseTransition(G);
-      syncCaoZhenAura(G);
       syncHaozhaoFortress(G);
       computeEnemyIntent(G);
     }

@@ -3238,7 +3238,7 @@
                 </button>
                 <button type="button" data-campaign-mode="EXPEDITION" class="ui-pick-card ${UI.campaignSetupMode === 'EXPEDITION' ? 'is-selected' : ''}">
                   <div class="font-medium text-sm ui-text-primary">北伐模式（7 關主線＋3 關逆天加時）</div>
-                  <div class="text-xs ui-text-muted mt-1">四階稀有度・陣地營造・雙詞綴拓印・意圖預告・加時挑戰司馬昭雙倍積分</div>
+                  <div class="text-xs ui-text-muted mt-1">四階稀有度・陣地營造・雙詞綴拓印・意圖預告・加時挑戰三線終章雙倍積分</div>
                 </button>
               </div>
             </div>
@@ -3755,13 +3755,14 @@
             `).join('')}
           </div>
           <div>
-            <div class="text-xs font-medium ui-text-secondary mb-2">選接軍令狀懸賞（可不接或任選 1 項高難度懸賞）：</div>
+            <div class="text-xs font-medium ui-text-secondary mb-2">選接軍令狀懸賞（可不接或任選 1 項；<span class="ui-text-neg font-semibold">失敗將扣除 30 軍資，不足歸零</span>）：</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               ${(pr.decrees || []).map(d => `
                 <button type="button" data-exp-decree-pick="${d.id}" class="ui-pick-card p-3 text-left ${UI.campaignDecreePick === d.id ? 'is-selected' : ''}">
                   <div class="font-medium text-sm ui-text-primary">${escapeHtml(d.name)}</div>
                   <div class="text-xs ui-text-secondary mt-1">${escapeHtml(d.desc)}</div>
                   <div class="text-[11px] ui-text-accent mt-1">報酬：${escapeHtml(d.rewardText)}</div>
+                  <div class="text-[11px] ui-text-neg mt-0.5">失敗懲罰：扣除 30 軍資（不足歸零）</div>
                 </button>
               `).join('')}
             </div>
@@ -3981,21 +3982,23 @@
       `;
     }
 
+    const visibleRoute = (run.mode === 'EXPEDITION' && !run.isOvertime) ? route.slice(0, 7) : route;
+
     return `
       <div class="space-y-4">
         ${run.lastNotice ? `<div class="ui-panel-soft px-3 py-2 text-xs ui-text-primary">${escapeHtml(run.lastNotice)}</div>` : ''}
-        ${run.activeDecree ? `<div class="ui-panel-soft px-3 py-2 text-xs ui-text-accent">已接軍令狀：<strong>${escapeHtml(run.activeDecree.name)}</strong>（${escapeHtml(run.activeDecree.desc)}｜報酬：${escapeHtml(run.activeDecree.rewardText)}）</div>` : ''}
+        ${run.activeDecree ? `<div class="ui-panel-soft px-3 py-2 text-xs ui-text-accent">已接軍令狀：<strong>${escapeHtml(run.activeDecree.name)}</strong>（${escapeHtml(run.activeDecree.desc)}｜報酬：${escapeHtml(run.activeDecree.rewardText)}｜失敗：-30 軍資）</div>` : ''}
         ${nextBoss ? `
           <div class="ui-panel p-4 border-[var(--accent-border)] space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 flex-wrap">
                 <h3 class="font-serif-tc text-xl font-bold ui-text-primary">${escapeHtml(nextBoss.name)}</h3>
-                <span class="seal-stamp seal-accent">第 ${run.stageIdx + 1}/${route.length} 關軍情</span>
+                <span class="seal-stamp seal-accent">第 ${run.stageIdx + 1}/${visibleRoute.length} 關軍情</span>
                 ${run.routeType === 'AMBUSH' ? '<span class="seal-stamp seal-danger">奇襲險道</span>' : ''}
               </div>
               <div class="text-right text-xs ui-text-secondary space-y-0.5">
                 <div>主題：<span class="ui-text-primary font-medium">${escapeHtml(nextBoss.theme)}</span></div>
-                <div class="num">國力 ${nextBoss.hp + (run.eliteBoostNext ? 4 : 0) + (run.routeType === 'AMBUSH' ? 3 : 0)} ・ AI ${escapeHtml((AI_DIFFICULTIES[nextBoss.aiDifficulty] && AI_DIFFICULTIES[nextBoss.aiDifficulty].name) || nextBoss.aiDifficulty)}</div>
+                <div class="num">國力 ${nextBoss.hp + (run.eliteBoostNext ? 4 : 0)} ・ AI ${escapeHtml((AI_DIFFICULTIES[nextBoss.aiDifficulty] && AI_DIFFICULTIES[nextBoss.aiDifficulty].name) || nextBoss.aiDifficulty)}</div>
               </div>
             </div>
             <div class="ui-panel-soft p-3 text-xs ui-text-secondary">
@@ -4008,17 +4011,19 @@
         ` : ''}
 
         <div class="campaign-trail no-scrollbar">
-          ${route.map((st, idx) => {
+          ${visibleRoute.map((st, idx) => {
             const isCleared = idx < run.stageIdx;
             const isCurrent = idx === run.stageIdx;
+            const isRevealed = idx <= run.stageIdx;
             const status = isCleared ? '已破' : isCurrent ? '當前' : (st.isOvertime ? '加時' : '待戰');
             const cls = isCleared ? 'is-cleared' : isCurrent ? 'is-current' : 'opacity-75';
+            const displayEnemy = isRevealed ? st.name.split('・').pop() : '未知敵軍';
             return `
               <div class="campaign-node ${cls}">
                 <div class="text-[11px] ${isCurrent ? 'ui-text-accent font-semibold' : isCleared ? 'ui-text-pos' : 'ui-text-muted'} num flex items-center justify-center gap-1">
                   ${isCleared ? uiIcon('check', 'w-3 h-3') : ''}<span>第 ${idx + 1} 關・${status}</span>
                 </div>
-                <div class="text-xs font-medium ui-text-primary truncate mt-1">${escapeHtml(st.name.split('・').pop())}</div>
+                <div class="text-xs font-medium ${isRevealed ? 'ui-text-primary' : 'ui-text-muted'} truncate mt-1">${escapeHtml(displayEnemy)}</div>
               </div>
             `;
           }).join('')}
@@ -4037,6 +4042,7 @@
     const omenRoute = (run.mode === 'EXPEDITION' && run.overtimeOmenRevealed && OvertimeRegistry && typeof OvertimeRegistry.getRoute === 'function')
       ? OvertimeRegistry.getRoute(run.overtimeRouteId)
       : null;
+    const revealOmenTitle = Boolean(run.clearedMain7 || run.isOvertime);
     const relicHtml = run.relics.length
       ? run.relics.map(rid => {
           const r = Campaign.RELICS.find(x => x.id === rid);
@@ -4069,7 +4075,9 @@
               </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              ${omenRoute ? `<span class="seal-stamp seal-danger" title="${escapeHtml(omenRoute.omenWarning)}">🔮 天象卦象：${escapeHtml(omenRoute.omenTitle)}（${escapeHtml(omenRoute.title)}）</span>` : ''}
+              ${omenRoute ? (revealOmenTitle
+                ? `<span class="seal-stamp seal-danger" title="${escapeHtml(omenRoute.omenWarning)}">🔮 天象卦象：${escapeHtml(omenRoute.omenTitle)}（${escapeHtml(omenRoute.title)}）</span>`
+                : `<span class="seal-stamp seal-danger" title="${escapeHtml(omenRoute.omenWarning)}（克復第 7 關後揭曉終章路線）">🔮 天象提示：${escapeHtml(omenRoute.omenTitle)}</span>`) : ''}
               <button type="button" data-action="campaign-abandon" class="ui-btn ui-btn-sm ui-btn-danger">撤軍重置</button>
               <button type="button" data-action="back-lobby" class="ui-btn ui-btn-sm">暫存回大廳</button>
             </div>

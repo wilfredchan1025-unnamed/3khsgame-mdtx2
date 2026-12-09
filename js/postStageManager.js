@@ -6,6 +6,7 @@
   const MAX_FORGE_MODS = Sanguo.MAX_FORGE_MODS || 2;
   const PURIFY_COST = 45;
   const IMPRINT_COST = 85;
+  const DECREE_FAIL_GOLD_PENALTY = 30;
 
   const SLOT_BUFF_DEFS = {
     vanguard_camp: {
@@ -365,12 +366,23 @@
     const def = DECREE_DEFS.find(d => d.id === decree.id);
     if (!def) return null;
     const success = Boolean(def.check(battleState));
+    let penaltyGold = 0;
+    let rewardSummary = def.rewardText;
+    if (!success) {
+      const beforeGold = Math.max(0, Number(run.gold) || 0);
+      penaltyGold = Math.min(beforeGold, DECREE_FAIL_GOLD_PENALTY);
+      run.gold = Math.max(0, beforeGold - DECREE_FAIL_GOLD_PENALTY);
+      rewardSummary = penaltyGold > 0
+        ? `未達成軍令狀條件：扣除 ${penaltyGold} 軍資（違令懲罰）`
+        : '未達成軍令狀條件：扣除 30 軍資（軍資不足已歸零）';
+    }
     const result = {
       id: def.id,
       name: def.name,
       desc: def.desc,
       success,
-      rewardSummary: success ? def.rewardText : '未達成軍令狀懸賞條件'
+      penaltyGold,
+      rewardSummary
     };
     if (success) {
       if (def.rewardType === 'FREE_FORTIFY') {
@@ -931,6 +943,7 @@
     MAX_FORGE_MODS,
     PURIFY_COST,
     IMPRINT_COST,
+    DECREE_FAIL_GOLD_PENALTY,
     SLOT_BUFF_DEFS,
     DECREE_DEFS,
     EVENT_DEFS,

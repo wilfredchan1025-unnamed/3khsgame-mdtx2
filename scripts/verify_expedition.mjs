@@ -410,8 +410,11 @@ S.endTurn(g3); // R2 enemy turn end -> 兩翼合圍（1 & 5 皆空各打主將 3
 assert.equal(g3.players[0].hp, p0HpBeforeZheR2 - 6, '張郃 R2 兩翼合圍空位應對主將各打 3 傷');
 const res3 = Campaign.resolveBattleResult(run3, true, g3);
 assert.equal(res3.run.overtimeOmenRevealed, true, '通關第 3 關應揭曉中盤天象卦象');
+const omen3Route = OvertimeRegistry.getRoute(res3.run.overtimeRouteId);
+assert.ok(res3.run.lastNotice.includes(omen3Route.omenTitle), '通關第 3 關提示應包含卦象名');
+assert.equal(res3.run.lastNotice.includes(omen3Route.title), false, '通關第 3 關（進入第 4 關前）不得提前揭曉終章路線全名');
 
-// 第 4 關曹真：38 血、curated_deck 12 張、虎豹連營 +1/+1（雙鄰 +2/+2）、險道 3 號位帥帳回 2 血
+// 第 4 關曹真：38 血、curated_deck 12 張、虎豹連營登場時鄰接同伴永久 +1/+1（雙鄰 +2/+2）、險道 3 號位帥帳回 2 血
 const run4 = Campaign.startNewRun({ mode: 'EXPEDITION', faction: 'SHU', seed: 404 });
 run4.stageIdx = 3;
 run4.routeType = 'AMBUSH';
@@ -420,12 +423,35 @@ S.performMulligan(g4, 0, []);
 S.performMulligan(g4, 1, []);
 assert.equal(g4.players[1].maxHp, 38);
 assert.equal(g4.players[1].enemyCommandTentSlot, 2);
+// 先於 1 號位孤立登場 -> 無加成 (2/3)
 g4.players[1].board[1] = S.createUnitFromCard(S.createCardInstance('exp_fodder_wei_shield'), 1, 1, 1);
-g4.players[1].board[2] = S.createUnitFromCard(S.createCardInstance('exp_fodder_wei_shield'), 1, 2, 1);
+ExpeditionStages.runStageHook(g4, 'onUnitDeploy', { pIdx: 1, slotIdx: 1, unit: g4.players[1].board[1] });
+assert.equal(S.getUnitAtk(g4.players[1].board[1], g4), 2, '孤立登場不應獲連營加成');
+assert.equal(g4.players[1].board[1].maxHp, 3);
+// 於 3 號位孤立登場 -> 無加成 (2/3)
 g4.players[1].board[3] = S.createUnitFromCard(S.createCardInstance('exp_fodder_wei_shield'), 1, 3, 1);
 ExpeditionStages.runStageHook(g4, 'onUnitDeploy', { pIdx: 1, slotIdx: 3, unit: g4.players[1].board[3] });
-assert.equal(S.getUnitAtk(g4.players[1].board[2], g4), 4, '第 4 關曹真雙鄰敵軍應獲 +2 攻 (2+2=4)');
-assert.equal(g4.players[1].board[2].maxHp, 5, '第 4 關曹真雙鄰敵軍應獲 +2 血 (3+2=5)');
+assert.equal(S.getUnitAtk(g4.players[1].board[3], g4), 2);
+// 再於 2 號位（夾於 1 與 3 號位之間）登場 -> 雙鄰永久獲 +2/+2 (4/5)
+g4.players[1].board[2] = S.createUnitFromCard(S.createCardInstance('exp_fodder_wei_shield'), 1, 2, 1);
+ExpeditionStages.runStageHook(g4, 'onUnitDeploy', { pIdx: 1, slotIdx: 2, unit: g4.players[1].board[2] });
+assert.equal(S.getUnitAtk(g4.players[1].board[2], g4), 4, '雙鄰登場應永久獲 +2 攻 (2+2=4)');
+assert.equal(g4.players[1].board[2].maxHp, 5, '雙鄰登場應永久獲 +2 血 (3+2=5)');
+// 若 1 號位鄰兵陣亡，2 號位已獲得之 +2/+2 永久保留；而於 0 號位單鄰登場獲 +1/+1 (3/4)
+g4.players[1].board[1] = null;
+ExpeditionStages.runStageHook(g4, 'onUnitDeath', { owner: 1, slot: 1, unit: null });
+assert.equal(S.getUnitAtk(g4.players[1].board[2], g4), 4, '鄰兵陣亡後已獲之虎豹連營永久增益不得消失');
+assert.equal(g4.players[1].board[2].maxHp, 5);
+g4.players[1].board[0] = S.createUnitFromCard(S.createCardInstance('exp_fodder_wei_shield'), 1, 0, 1);
+ExpeditionStages.runStageHook(g4, 'onUnitDeploy', { pIdx: 1, slotIdx: 0, unit: g4.players[1].board[0] });
+assert.equal(S.getUnitAtk(g4.players[1].board[0], g4), 2, '0 號位孤立登場應無加成');
+g4.players[1].board[1] = S.createUnitFromCard(S.createCardInstance('exp_fodder_wei_shield'), 1, 1, 1);
+ExpeditionStages.runStageHook(g4, 'onUnitDeploy', { pIdx: 1, slotIdx: 1, unit: g4.players[1].board[1] });
+assert.equal(S.getUnitAtk(g4.players[1].board[1], g4), 4, '夾於 0 與 2 之間登場應再獲 +2/+2');
+g4.players[1].board[4] = S.createUnitFromCard(S.createCardInstance('exp_fodder_wei_shield'), 1, 4, 1);
+ExpeditionStages.runStageHook(g4, 'onUnitDeploy', { pIdx: 1, slotIdx: 4, unit: g4.players[1].board[4] });
+assert.equal(S.getUnitAtk(g4.players[1].board[4], g4), 3, '僅左側 3 號位有同伴登場應永久獲 +1/+1 (2+1=3)');
+assert.equal(g4.players[1].board[4].maxHp, 4);
 g4.players[1].board[2].hp = 2;
 ExpeditionStages.runStageHook(g4, 'onTurnEnd', { pIdx: 1 });
 assert.equal(g4.players[1].board[2].hp, 4);
@@ -798,5 +824,23 @@ for (const rId of OvertimeRegistry.ACTIVE_ROUTE_IDS) {
   const stages = OvertimeRegistry.getOvertimeStages(rId);
   assert.equal(stages.length, 3, `路線 ${rId} 應有 3 關加時 Boss`);
 }
+
+// 6.8 軍令狀失敗懲罰驗證（扣除 30 軍資，不足歸零）
+const runDecreeFail = Campaign.startNewRun({ mode: 'EXPEDITION', faction: 'SHU', seed: 7777 });
+runDecreeFail.gold = 50;
+PostStage.confirmRouteAndDecree(runDecreeFail, 'STEADY', 'decree_blitz');
+const gDecreeFail = { turnNumber: 20, players: [{ nonCurseTacticsPlayed: 0, unitsKilledTotal: 0, flankOccupiedTurns: 0, graveyard: [], hp: 30, maxHp: 30 }] };
+const failRes = PostStage.beginPostBattle(runDecreeFail, gDecreeFail, ExpeditionStages.STAGE_DEFS[0], 0);
+assert.equal(failRes.run.lastDecreeResult.success, false);
+assert.equal(failRes.run.lastDecreeResult.penaltyGold, 30);
+assert.equal(failRes.run.gold, 20, '軍令狀未達成應扣除 30 軍資 (50->20)');
+
+const runDecreeFloor = Campaign.startNewRun({ mode: 'EXPEDITION', faction: 'SHU', seed: 7778 });
+runDecreeFloor.gold = 10;
+PostStage.confirmRouteAndDecree(runDecreeFloor, 'STEADY', 'decree_blitz');
+const floorRes = PostStage.beginPostBattle(runDecreeFloor, gDecreeFail, ExpeditionStages.STAGE_DEFS[0], 0);
+assert.equal(floorRes.run.lastDecreeResult.success, false);
+assert.equal(floorRes.run.lastDecreeResult.penaltyGold, 10);
+assert.equal(floorRes.run.gold, 0, '軍資不足 30 時失敗懲罰應扣至歸零而非負數');
 
 console.log('ALL_EXPEDITION_VERIFICATIONS_PASSED');

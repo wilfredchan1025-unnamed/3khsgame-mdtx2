@@ -1022,14 +1022,14 @@
     run.clearedStages += 1;
     run.eliteBoostNext = false;
 
-    // 第 3 關張郃通關：開啟「天象卦象」中盤預告徽章
+    // 第 3 關張郃通關：開啟「天象卦象」中盤提示（僅顯示模糊卦象，不提前揭曉路線名）
     if (run.mode === 'EXPEDITION' && stage && stage.stageNo === 3 && !run.overtimeOmenRevealed) {
       run.overtimeOmenRevealed = true;
       const omenRoute = (global.Sanguo && global.Sanguo.OvertimeRegistry)
         ? global.Sanguo.OvertimeRegistry.getRoute(run.overtimeRouteId)
         : null;
       if (omenRoute) {
-        run.lastNotice = `🔮 天象卦象浮現【${omenRoute.omenTitle}】：若進入加時終章，將面對《${omenRoute.title}》！`;
+        run.lastNotice = `🔮 天象卦象浮現【${omenRoute.omenTitle}】：${omenRoute.omenWarning}（終章詳情將於克復第 7 關後揭曉）`;
       }
     }
 
