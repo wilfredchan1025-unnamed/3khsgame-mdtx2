@@ -129,7 +129,7 @@
       isElite: true,
       passiveId: 'expedition_hao_zhao',
       passiveName: '堅城難下（獨立擊退）',
-      passiveDesc: '郝昭坐鎮 3 號位（2/10 甲 3，Boss免疫・擊退休整 2 回合）；在場時 2/3/4 號位常駐護甲 +2，三格皆存時敵全體受傷 -1。意圖循環：R1 築壘補滿中路《重裝守軍》並全體護甲 +2 → R2 火油塞《營中疫病》並傷我方中路各 2 血 → R3 中路護甲轉本回合攻擊力。',
+      passiveDesc: '郝昭坐鎮 3 號位（2/10 甲 2，Boss免疫・擊退休整 2 回合）；在場時 2/3/4 號位常駐護甲 +2，三格皆存時敵全體受傷 -1。意圖循環：R1 築壘補滿中路 1/4 甲 2《重裝守軍》並全體護甲 +2（1 大回合）→ R2 塞《營中疫病》入手牌 → R3 休息（無特殊行動）。',
       rewardGold: 105,
       signatureCards: ['exp_token_garrison']
     },
@@ -414,30 +414,30 @@
             id: 'haozhao_reinforce',
             title: 'R1 築壘修城',
             icon: '🏰',
-            summary: `補滿中路《重裝守軍》＋全軍 +2甲${midFull ? '（受傷-1）' : ''}`,
-            detail: '下回合將補滿 2、3、4 號位空位為 1/4 甲 3【重裝守軍】，並使敵全體獲 +2 護甲；中路三格皆存時全軍受傷 -1。',
+            summary: `補滿中路《重裝守軍》＋全軍 +2甲（1大回合）${midFull ? '（受傷-1）' : ''}`,
+            detail: '下回合將補滿 2、3、4 號位空位為 1/4 甲 2【重裝守軍】，並使敵全體獲 +2 臨時護甲（1 大回合）；中路三格皆存時全軍受傷 -1。',
             targetSlots: [1, 2, 3],
             dangerLevel: 'warn'
           };
         } else if (mod === 2) {
           bossAction = {
             id: 'haozhao_fire_oil',
-            title: 'R2 火油守城',
+            title: 'R2 火油擾營',
             icon: '☣️',
-            summary: '塞《營中疫病》入手牌＋中路 2/3/4 格各 2 傷',
-            detail: '下回合將塞入 1 張《營中疫病》入我方手牌，並對我方 2、3、4 號位各造成 2 點傷害！',
+            summary: '塞入 1 張《營中疫病》至手牌',
+            detail: '下回合將塞入 1 張《營中疫病》入我方手牌！',
             targetSlots: [1, 2, 3],
-            dangerLevel: 'lethal'
+            dangerLevel: 'warn'
           };
         } else {
           bossAction = {
-            id: 'haozhao_shield_bash',
-            title: 'R3 重盾反衝',
+            id: 'haozhao_rest',
+            title: 'R3 固守休息',
             icon: '🛡️',
-            summary: '中路敵軍護甲轉化為本回合攻擊力',
-            detail: '下回合初我軍中路（2、3、4 號位）敵軍將把現有護甲等量轉化為本回合額外攻擊力！',
-            targetSlots: [1, 2, 3],
-            dangerLevel: 'lethal'
+            summary: '本回合休整，無額外技能',
+            detail: '下回合郝昭守軍進行休整，不發動額外技能。',
+            targetSlots: [],
+            dangerLevel: 'normal'
           };
         }
         break;
@@ -655,7 +655,7 @@
       } else if (passId === 'expedition_hao_zhao') {
         spawnEnemyToken(G, 2, 'exp_boss_haozhao', { bossRole: 'haozhao' });
         syncHaozhaoFortress(G);
-        if (hooks.addLog) hooks.addLog(G, `🏰【鐵壁陳倉】郝昭（2/10 甲 3，獨立擊退）坐鎮敵方 3 號位！`);
+        if (hooks.addLog) hooks.addLog(G, `🏰【鐵壁陳倉】郝昭（2/10 甲 2，獨立擊退）坐鎮敵方 3 號位！`);
       } else if (passId === 'expedition_sima_yi') {
         spawnEnemyToken(G, 2, 'exp_boss_simayi', { immuneMove: true, bossRole: 'simayi' });
         if (hooks.addLog) hooks.addLog(G, `🐺【堅壁清野】司馬懿（3/14 甲 2，獨立擊退・免疫位移）坐鎮敵方 3 號位！`);
@@ -760,21 +760,6 @@
         }
         p0.arrowRainSlots = picked;
         if (hooks.addLog) hooks.addLog(G, `🎯【渭水截擊・郭淮】第 ${roundNum} 大回合鎖定我方 ${picked.map(s => SLOT_NAMES[s]).join('、')} 掛上【箭雨預警】！`);
-      }
-
-      // 第 5 關郝昭 R3【重盾反衝】：敵方 R3 回合初將中路存活單位護甲等量轉化為本回合攻擊力
-      if (pIdx === 1 && passId === 'expedition_hao_zhao' && (p1.turnsTaken % 3 === 0)) {
-        const haozhaoAlive = p1.board.some(u => u && u.bossRole === 'haozhao' && u.hp > 0);
-        if (haozhaoAlive && hooks.applyEffect) {
-          for (const s of [1, 2, 3]) {
-            const u = p1.board[s];
-            if (u && u.armor > 0) {
-              hooks.applyEffect(G, 1, s, { type: 'atk_buff', val: u.armor, halfTurns: 1, label: `重盾+${u.armor}攻` });
-              if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${s}`, `🛡️重盾+${u.armor}攻`, 'text-amber-300');
-            }
-          }
-          if (hooks.addLog) hooks.addLog(G, `🛡️【郝昭・重盾反衝】中路守軍將護甲等量轉化為本回合攻擊力！`);
-        }
       }
 
       if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.runOvertimeHook === 'function') {
@@ -895,7 +880,7 @@
         if (passId === 'expedition_cao_zhen' && p1.enemyCommandTentSlot === 2 && p1.board[2] && hooks.healUnit) {
           hooks.healUnit(G, 1, 2, 2, '【帥帳】');
         }
-        // 第 5 關郝昭 3 大回合循環（郝昭在場時執行）：R1 補滿中路+2甲 -> R2 火油塞疫病+打中路2傷 -> R3 重盾反衝(於回合初已生效)
+        // 第 5 關郝昭 3 大回合循環（郝昭在場時執行）：R1 補滿中路+2甲（1大回合） -> R2 塞《營中疫病》入手牌 -> R3 休息
         if (passId === 'expedition_hao_zhao') {
           const haozhaoAlive = p1.board.some(u => u && u.bossRole === 'haozhao' && u.hp > 0);
           if (haozhaoAlive) {
@@ -912,22 +897,17 @@
                   hooks.applyEffect(G, 1, s, { type: 'armor_buff', val: 2, halfTurns: 2, label: '築壘+2甲' });
                 }
               }
-              if (hooks.addLog) hooks.addLog(G, `🏰【郝昭・築壘修城】補滿中路《重裝守軍》並使敵全體護甲 +2！`);
+              if (hooks.addLog) hooks.addLog(G, `🏰【郝昭・築壘修城】補滿中路《重裝守軍》並使敵全體獲 +2 臨時護甲（1 大回合）！`);
             } else if (mod === 2) {
               if (typeof Sanguo.createCardInstance === 'function' && hooks.addCardToHand) {
                 const plague = Sanguo.createCardInstance('exp_curse_plague');
                 if (plague) {
-                  plague._skipEndTurnThisTurn = true;
                   hooks.addCardToHand(G, 0, plague);
                 }
               }
-              for (const s of [1, 2, 3]) {
-                if (p0.board[s] && hooks.dealDamageToUnit) {
-                  hooks.dealDamageToUnit(G, 0, s, 2, '【郝昭·火油守城】', { isNormalAttack: false });
-                }
-              }
-              if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
-              if (hooks.addLog) hooks.addLog(G, `🔥【郝昭・火油守城】塞入《營中疫病》至手牌，並對我方 2、3、4 號位各打 2 傷！`);
+              if (hooks.addLog) hooks.addLog(G, `☣️【郝昭・火油擾營】塞入 1 張《營中疫病》至玩家手牌！`);
+            } else {
+              if (hooks.addLog) hooks.addLog(G, `🛡️【郝昭・固守休息】本回合休整，未發動額外技能。`);
             }
           }
         }

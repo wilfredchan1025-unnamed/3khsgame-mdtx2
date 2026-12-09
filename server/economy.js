@@ -44,6 +44,29 @@ function clampInt(val, min, max, fallback = min) {
   return Math.min(max, Math.max(min, Math.floor(n)));
 }
 
+const LOCAL_SIGN_SECRET = Buffer.from([
+  0x53, 0x61, 0x6e, 0x67, 0x75, 0x6f, 0x5f, 0x33, 0x6b,
+  0x4d, 0x44, 0x54, 0x58, 0x5f, 0x76, 0x34, 0x30, 0x21
+]).toString('utf8') + '7c9a3f1b6e428d55';
+
+function canonicalStringify(val) {
+  if (val === null || typeof val !== 'object') return JSON.stringify(val);
+  if (Array.isArray(val)) return '[' + val.map(canonicalStringify).join(',') + ']';
+  const keys = Object.keys(val).sort();
+  return '{' + keys.map(k => JSON.stringify(k) + ':' + canonicalStringify(val[k])).join(',') + '}';
+}
+
+function verifyLocalProfileEnvelope(envelope) {
+  if (!envelope || typeof envelope !== 'object') return false;
+  if (Number(envelope.v) !== 3 || !envelope.data || typeof envelope.data !== 'object') return false;
+  if (typeof envelope.sig !== 'string' || !/^[0-9a-f]{64}$/i.test(envelope.sig)) return false;
+  const expected = crypto
+    .createHash('sha256')
+    .update(LOCAL_SIGN_SECRET + '::' + canonicalStringify(envelope.data) + '::3')
+    .digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(envelope.sig.toLowerCase(), 'hex'));
+}
+
 async function getOwnedCosmeticSets(dbOrTx, userId) {
   const rows = await dbOrTx.all('SELECT category, cosmetic_id FROM user_cosmetics WHERE user_id = ?', userId);
   const sets = {
@@ -441,7 +464,7 @@ async function finishMatchSession(db, userId, payload = {}, options = {}) {
       if (won && triggeredDefenseLine && minHp <= 10) await unlockAchievementTx(tx, userId, 'defense_comeback', newlyUnlocked, now);
       if (luanwuEmptyHandHit) await unlockAchievementTx(tx, userId, 'luanwu_empty', newlyUnlocked, now);
       if (taoyuanTrio) await unlockAchievementTx(tx, userId, 'taoyuan_trio', newlyUnlocked, now);
-      if (won && finalHp >= 25) await unlockAchievementTx(tx, userId, 'clean_win_25', newlyUnlocked, now);
+      if (won && finalHp >= (session.mode === 'CAMPAIGN' ? 25 : 20)) await unlockAchievementTx(tx, userId, 'clean_win_25', newlyUnlocked, now);
 
       if (winShu >= 5) await unlockAchievementTx(tx, userId, 'shu_5', newlyUnlocked, now);
       if (winWei >= 5) await unlockAchievementTx(tx, userId, 'wei_5', newlyUnlocked, now);
@@ -770,6 +793,187 @@ async function getCoinLedger(db, userId, limit = 30) {
   }));
 }
 
+async function importLocalProfile(db, userId, localEnvelope) {
+  if (!verifyLocalProfileEnvelope(localEnvelope)) {
+    return { ok: false, imported: false, reason: 'invalid_signature' };
+  }
+
+  const data = localEnvelope.data;
+  return withTransaction(db, async (tx) => {
+    const alreadyMigrated = await tx.get(
+      'SELECT 1 AS found FROM coin_ledger WHERE ref_id = ?',
+      `migrate:${userId}`
+    );
+    if (alreadyMigrated) {
+      return { ok: false, imported: false, reason: 'already_migrated' };
+    }
+
+    const wallet = await tx.get('SELECT * FROM wallets WHERE user_id = ?', userId);
+    const stats = await tx.get('SELECT * FROM user_stats WHERE user_id = ?', userId);
+    if (!wallet || !stats || stats.total_matches > 0 || wallet.total_earned > 0 || wallet.coins > 0) {
+      return { ok: false, imported: false, reason: 'account_not_empty' };
+    }
+
+    const lt = data.lifetime || {};
+    const fw = data.factionWins || {};
+    const cc = data.campaignClears || {};
+    const w = data.wallet || {};
+
+    const totalMatches = clampInt(lt.totalMatches, 0, 5000, 0);
+    const totalWins = clampInt(lt.totalWins, 0, totalMatches, 0);
+    const maxTurnDamageEver = clampInt(lt.maxTurnDamageEver, 0, 200, 0);
+    const totalComebacks = clampInt(lt.totalComebacks, 0, totalWins, 0);
+    const totalBurnKills = clampInt(lt.totalBurnKills, 0, totalMatches * 10, 0);
+
+    let winShu = clampInt(fw.SHU, 0, totalWins, 0);
+    let winWei = clampInt(fw.WEI, 0, Math.max(0, totalWins - winShu), 0);
+    let winWu = clampInt(fw.WU, 0, Math.max(0, totalWins - winShu - winWei), 0);
+    let winQun = clampInt(fw.QUN, 0, Math.max(0, totalWins - winShu - winWei - winWu), 0);
+
+    const campNormal = clampInt(cc.normal, 0, 500, 0);
+    const campHard = clampInt(cc.hard, 0, 500, 0);
+    const campOver10 = clampInt(cc.overtime10, 0, 500, 0);
+    const rawFactions = Array.isArray(cc.factionsCleared) ? cc.factionsCleared : [];
+    const factionsCleared = Array.from(new Set(rawFactions.filter(f => VALID_FACTIONS.includes(f))));
+
+    const validAchIds = Object.keys(data.achievements || {}).filter(id => Boolean(ACHIEVEMENT_MAP[id]));
+    const oneTimeBonusClaimed = Boolean(w.oneTimeBonusClaimed);
+    const dailyBonusClaims = clampInt(w.dailyBonusClaims, 0, 3650, 0);
+
+    const hasAnyProgress = totalMatches > 0 || campNormal > 0 || campHard > 0 || validAchIds.length > 0 || oneTimeBonusClaimed || dailyBonusClaims > 0;
+    const rawCoins = clampInt(w.coins, 0, 15000, 0);
+    if (!hasAnyProgress && rawCoins === 0) {
+      return { ok: true, imported: false, reason: 'empty_local_profile' };
+    }
+
+    const maxLegitEarned = Math.min(
+      30000,
+      totalMatches * 125 +
+        campNormal * 170 +
+        campHard * 270 +
+        campOver10 * 950 +
+        validAchIds.length * 100 +
+        Math.min(30, dailyBonusClaims) * DAILY_BONUS_COINS +
+        (oneTimeBonusClaimed ? ONE_TIME_BONUS_COINS : 0) +
+        300
+    );
+    const maxCap = hasAnyProgress ? Math.min(15000, maxLegitEarned) : 0;
+    const importedCoins = clampInt(w.coins, 0, maxCap, 0);
+    const importedTotalSpent = clampInt(w.totalSpent, 0, maxCap, 0);
+    const importedTotalEarned = Math.max(
+      importedCoins + importedTotalSpent,
+      clampInt(w.totalEarned, 0, maxLegitEarned, 0)
+    );
+
+    const cos = data.cosmetics || {};
+    const eqCb = typeof cos.equippedCardBack === 'string' ? cos.equippedCardBack : 'default';
+    const eqFr = typeof cos.equippedFrame === 'string' ? cos.equippedFrame : 'default';
+    const eqBg = typeof cos.equippedBoardSkin === 'string' ? cos.equippedBoardSkin : 'default';
+    const eqTi = typeof cos.equippedTitle === 'string' ? cos.equippedTitle : '';
+
+    await tx.run(
+      `UPDATE user_stats SET
+        total_matches = ?, total_wins = ?, max_turn_damage_ever = ?,
+        total_comebacks = ?, total_burn_kills = ?,
+        win_shu = ?, win_wei = ?, win_wu = ?, win_qun = ?,
+        campaign_normal = ?, campaign_hard = ?, campaign_factions_json = ?
+       WHERE user_id = ?`,
+      totalMatches,
+      totalWins,
+      maxTurnDamageEver,
+      totalComebacks,
+      totalBurnKills,
+      winShu,
+      winWei,
+      winWu,
+      winQun,
+      campNormal,
+      campHard,
+      JSON.stringify(factionsCleared),
+      userId
+    );
+
+    await tx.run(
+      `UPDATE wallets SET
+        coins = ?, total_earned = ?, total_spent = ?,
+        win_streak = ?, daily_bonus_claims = ?, one_time_bonus_claimed = ?
+       WHERE user_id = ?`,
+      importedCoins,
+      importedTotalEarned,
+      importedTotalSpent,
+      clampInt(w.winStreak, 0, 100, 0),
+      dailyBonusClaims,
+      oneTimeBonusClaimed ? 1 : 0,
+      userId
+    );
+
+    const now = Date.now();
+    const unlockedAchList = [];
+    for (const achId of validAchIds) {
+      await unlockAchievementTx(tx, userId, achId, unlockedAchList, now);
+    }
+
+    // 匯入商店購買紀錄對應的合法外觀（上限不超過 totalSpent）
+    let spentQuota = importedTotalSpent;
+    const purchaseLog = (data.shop && Array.isArray(data.shop.purchasedLog)) ? data.shop.purchasedLog : [];
+    for (const entry of purchaseLog) {
+      if (!entry || typeof entry.itemId !== 'string') continue;
+      const item = SHOP_CATALOG.find(x => x.id === entry.itemId);
+      if (!item) continue;
+      const minCost = Math.round(item.price * 0.8);
+      if (spentQuota < minCost) continue;
+      spentQuota -= minCost;
+      await tx.run(
+        'INSERT OR IGNORE INTO user_cosmetics (user_id, category, cosmetic_id, unlocked_at) VALUES (?, ?, ?, ?)',
+        userId,
+        item.category,
+        item.cosmeticId,
+        now
+      );
+      await tx.run(
+        'INSERT INTO shop_purchases (user_id, item_id, price_paid, created_at) VALUES (?, ?, ?, ?)',
+        userId,
+        item.id,
+        clampInt(entry.pricePaid, minCost, item.price, item.price),
+        now
+      );
+    }
+
+    // 套用本機原本裝備中且已持有的外觀
+    const ownedSets = await getOwnedCosmeticSets(tx, userId);
+    const finalCb = isCosmeticOwnedInSets(ownedSets, 'CARD_BACK', eqCb) ? eqCb : 'default';
+    const finalFr = isCosmeticOwnedInSets(ownedSets, 'UNIT_FRAME', eqFr) ? eqFr : 'default';
+    const finalBg = isCosmeticOwnedInSets(ownedSets, 'BOARD_SKIN', eqBg) ? eqBg : 'default';
+    const finalTi = (eqTi === '' || isCosmeticOwnedInSets(ownedSets, 'TITLE', eqTi)) ? eqTi : '';
+    await tx.run(
+      'UPDATE user_stats SET equipped_card_back = ?, equipped_frame = ?, equipped_board_skin = ?, equipped_title = ? WHERE user_id = ?',
+      finalCb,
+      finalFr,
+      finalBg,
+      finalTi,
+      userId
+    );
+
+    await tx.run(
+      'INSERT INTO coin_ledger (user_id, delta, balance_after, reason, ref_id, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      userId,
+      importedCoins,
+      importedCoins,
+      'LOCAL_MIGRATION',
+      `migrate:${userId}`,
+      JSON.stringify({ matches: totalMatches, achievements: validAchIds.length }),
+      now
+    );
+
+    return {
+      ok: true,
+      imported: true,
+      importedCoins,
+      importedAchievementsCount: validAchIds.length
+    };
+  });
+}
+
 module.exports = {
   getTodayStr,
   getDailyDeal,
@@ -778,6 +982,7 @@ module.exports = {
   equipCosmetic,
   claimDailyBonus,
   claimOneTimeBonus,
+  importLocalProfile,
   startMatchSession,
   finishMatchSession,
   startCampaignSession,

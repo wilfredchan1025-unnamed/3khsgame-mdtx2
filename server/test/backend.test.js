@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const http = require('node:http');
 const { DatabaseSync } = require('node:sqlite');
 const { createApp } = require('../index');
@@ -826,5 +827,86 @@ test('Turso HTTP v2 Pipeline 雲端資料庫適配器端對端驗證', async () 
   } finally {
     if (app) await app.close();
     await mockTurso.close();
+  }
+});
+
+function signLocalEnvelopeForTest(data) {
+  const secret = Buffer.from([
+    0x53, 0x61, 0x6e, 0x67, 0x75, 0x6f, 0x5f, 0x33, 0x6b,
+    0x4d, 0x44, 0x54, 0x58, 0x5f, 0x76, 0x34, 0x30, 0x21
+  ]).toString('utf8') + '7c9a3f1b6e428d55';
+  const canon = (val) => {
+    if (val === null || typeof val !== 'object') return JSON.stringify(val);
+    if (Array.isArray(val)) return '[' + val.map(canon).join(',') + ']';
+    const keys = Object.keys(val).sort();
+    return '{' + keys.map(k => JSON.stringify(k) + ':' + canon(val[k])).join(',') + '}';
+  };
+  const sig = crypto.createHash('sha256').update(secret + '::' + canon(data) + '::3').digest('hex');
+  return { v: 3, data: JSON.parse(JSON.stringify(data)), sig };
+}
+
+test('v4.4：本機進度簽章匯入（訪客／註冊皆保留銅錢與成就、竄改拒絕）與 1v1 20 國力兵不血刃', async () => {
+  const { app, baseUrl } = await startTestApp();
+  try {
+    const sampleData = {
+      wallet: { coins: 180, totalEarned: 180, totalSpent: 0 },
+      lifetime: { totalMatches: 3, wins: 2, bestWinStreak: 2, campaignVictories: 1 },
+      achievements: { shu_5: 1700000000000, campaign_normal: 1700000000100 },
+      cosmetics: {
+        ownedCardBacks: ['default'],
+        ownedUnitFrames: ['default'],
+        ownedBoardSkins: ['default'],
+        ownedTitles: []
+      },
+      equipped: { cardBack: 'default', unitFrame: 'default', boardSkin: 'default', title: null },
+      campaignClears: { normal: 1, hard: 0 }
+    };
+
+    // 1. 竄改簽章應被忽略（不得入帳本機銅錢）
+    const tampered = signLocalEnvelopeForTest(sampleData);
+    tampered.data.wallet.coins = 9999;
+    const gTamper = new CookieClient(baseUrl);
+    const rTamper = await gTamper.post('/api/auth/guest', { localEnvelope: tampered });
+    assert.equal(rTamper.status, 201);
+    assert.equal(rTamper.data.profile.wallet.coins, 0, '遭竄改之本機簽章不得匯入任何銅錢');
+
+    // 2. 合法簽章於訪客建立時匯入（並可升級為正式帳號保留）
+    const validEnv1 = signLocalEnvelopeForTest(sampleData);
+    const guestClient = new CookieClient(baseUrl);
+    const gOk = await guestClient.post('/api/auth/guest', { localEnvelope: validEnv1 });
+    assert.equal(gOk.status, 201);
+    assert.equal(gOk.data.profile.wallet.coins, 180);
+    assert.ok(gOk.data.profile.achievements.campaign_normal);
+    assert.ok(gOk.data.profile.achievements.shu_5);
+    assert.equal(gOk.data.profile.campaignClears.normal, 1);
+
+    const up = await guestClient.post('/api/auth/upgrade', { username: '雲端遷徙將軍', password: 'password123' });
+    assert.equal(up.status, 200);
+    assert.equal(up.data.profile.wallet.coins, 180);
+
+    // 3. 合法簽章於註冊新帳號時匯入 + 1v1 finalHp=20 觸發 clean_win_25
+    const validEnv2 = signLocalEnvelopeForTest(sampleData);
+    const regClient = new CookieClient(baseUrl);
+    const regRes = await regClient.post('/api/auth/register', {
+      username: '曹子文將軍',
+      password: 'password123',
+      localEnvelope: validEnv2
+    });
+    assert.equal(regRes.status, 201);
+    assert.equal(regRes.data.profile.wallet.coins, 180);
+    assert.ok(regRes.data.profile.achievements.campaign_normal);
+    assert.ok(regRes.data.profile.achievements.shu_5);
+
+    // 1v1 AI 對戰以 finalHp=20 勝出應解鎖 clean_win_25（25 血起始，門檻 20）
+    const ms = await regClient.post('/api/matches/start', { mode: 'AI', p0Faction: 'WEI', p1Faction: 'SHU' });
+    assert.equal(ms.status, 200);
+    const mf = await regClient.post('/api/matches/finish', { matchId: ms.data.matchId, won: true, turnNumber: 8, finalHp: 20 });
+    assert.equal(mf.status, 200);
+    assert.ok(mf.data.profile.achievements.clean_win_25, '1v1 國力 20 勝出應解鎖兵不血刃成就');
+
+    const audit = await admin.auditUsers(app.db);
+    assert.equal(audit.suspiciousCount, 0);
+  } finally {
+    await app.close();
   }
 });

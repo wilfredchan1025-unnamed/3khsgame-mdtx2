@@ -79,7 +79,7 @@ const { CARD_DB, validateDeck, ExpeditionCards, ExpeditionTokens, OvertimeRegist
 // 1. 80/20 卡池隔離、116 卡稀有度與動態實例覆寫不污染靜態資料
 // ==========================================
 const baseNonTokens = Object.values(CARD_DB).filter(c => !c.token && !c.modes?.includes('expedition') ? false : !c.token && (!c.modes || c.modes.includes('1v1')));
-assert.equal(baseNonTokens.length, 116, '基礎非 token 卡池應為 116 張');
+assert.equal(baseNonTokens.length, 124, '基礎非 token 卡池應為 124 張');
 for (const c of Object.values(CARD_DB)) {
   assert.ok(Array.isArray(c.modes) && c.modes.length >= 1, `${c.id} 必須有 modes`);
   assert.ok(Boolean(c.rarity), `${c.id} 必須有 rarity`);
@@ -466,7 +466,7 @@ S.performMulligan(g5, 0, []);
 S.performMulligan(g5, 1, []);
 assert.equal(g5.players[1].enemyHandMode, 'intent_only');
 assert.equal(g5.players[1].board[2]?.id, 'exp_boss_haozhao');
-assert.equal(g5.players[1].board[2].baseArmor, 5, '郝昭在場 2/3/4 號位應獲常駐護甲 +2 (3+2=5)');
+assert.equal(g5.players[1].board[2].baseArmor, 4, '郝昭在場 2/3/4 號位應獲常駐護甲 +2 (2+2=4)');
 assert.equal(S.getUnitAtk(g5.players[1].board[2], g5), 2, '第 5 關郝昭不應再全體降攻，維持 2 攻');
 g5.players[1].board[1] = S.createUnitFromCard(S.createCardInstance('exp_token_garrison'), 1, 1, 1);
 g5.players[1].board[3] = S.createUnitFromCard(S.createCardInstance('exp_token_garrison'), 1, 3, 1);
@@ -485,7 +485,7 @@ assert.equal(g5.players[1].board[2], null, '郝昭重傷退陣應空出 3 號位
 assert.ok(g5.players[1].retreatedBoss && g5.players[1].retreatedBoss.turnsRemaining === 2);
 assert.equal(g5.players[0].unitsKilledTotal, killsBeforeHz, 'fortifyRetreat 退陣不應觸發玩家擊殺計數或百戰詞綴');
 assert.equal(g5.baizhanDelta['ci_hz_kill'], undefined, 'fortifyRetreat 退陣不應觸發百戰+1攻');
-assert.equal(g5.players[1].board[1].baseArmor, 3, '郝昭退陣期間應暫停 2/3/4 號位常駐 +2 甲光環');
+assert.equal(g5.players[1].board[1].baseArmor, 2, '郝昭退陣期間應暫停 2/3/4 號位常駐 +2 甲光環 (回復 2)');
 assert.equal(S.getValidAttackTargets(g5, 0, 2).canHitHero, false, '有 2/4 號位敵軍時不可直接打主將；清掉即暢通');
 g5.players[1].board[1] = null;
 g5.players[1].board[3] = null;
@@ -503,12 +503,26 @@ assert.equal(g5.players[1].board[2]?.bossRole, 'haozhao', '2 回合後郝昭應�
 assert.equal(g5.players[1].board[2].hp, 5, '郝昭應以 50% 血量 (10*0.5=5) 重返戰場');
 assert.ok(g5.players[1].board.some((u, i) => i !== 2 && u && u.id === 'exp_token_garrison'), '原佔 3 號位的小兵應被擠移至最近空位');
 
-// 郝昭 R3 重盾反衝（回合初發動）
-g5.players[1].turnsTaken = 3; // mod 0 -> R3
+// 郝昭 R1（補滿中路 + 全體 +2 甲）、R2（塞《營中疫病》且不打臉）、R3（休息無重盾反衝）
+g5.players[1].turnsTaken = 1; // R1
 g5.activePlayer = 1;
-const atkBeforeBash = S.getUnitAtk(g5.players[1].board[2], g5);
+g5.players[1].board[1] = null;
+const hzArmorBeforeR1 = g5.players[1].board[2].armor;
+ExpeditionStages.runStageHook(g5, 'onTurnEnd', { pIdx: 1 });
+assert.equal(g5.players[1].board[1]?.id, 'exp_token_garrison', '郝昭 R1 應補滿中路重裝守軍 (1/4 甲 2)');
+assert.equal(g5.players[1].board[2].armor, hzArmorBeforeR1 + 2, '郝昭 R1 應賦予全體敵軍 +2 臨時護甲');
+
+g5.players[1].turnsTaken = 2; // R2
+const p0HpBeforeR2 = g5.players[0].hp;
+const p0HandBeforeR2 = g5.players[0].hand.length;
+ExpeditionStages.runStageHook(g5, 'onTurnEnd', { pIdx: 1 });
+assert.equal(g5.players[0].hp, p0HpBeforeR2, '郝昭 R2 僅塞《營中疫病》而不造成國力傷害');
+assert.equal(g5.players[0].hand.length, p0HandBeforeR2 + 1, '郝昭 R2 應將 1 張《營中疫病》放入玩家手牌');
+
+g5.players[1].turnsTaken = 3; // mod 0 -> R3 休息
+const atkBeforeRest = S.getUnitAtk(g5.players[1].board[2], g5);
 ExpeditionStages.runStageHook(g5, 'onTurnStart', { pIdx: 1 });
-assert.ok(S.getUnitAtk(g5.players[1].board[2], g5) > atkBeforeBash, '郝昭 R3 回合初應將中路護甲等量轉化為本回合攻擊力');
+assert.equal(S.getUnitAtk(g5.players[1].board[2], g5), atkBeforeRest, '郝昭 R3 應為休息回合，不再發動重盾反衝');
 
 // 第 6 關郭淮：46 血、curated_deck 14 張、每回合開始掛 2 格預警、回合末造成 2 點穿甲傷；險道預警格 +1 費
 const run6 = Campaign.startNewRun({ mode: 'EXPEDITION', faction: 'SHU', seed: 606 });

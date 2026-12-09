@@ -64,17 +64,17 @@
     shu_guanyu: {
       id: 'shu_guanyu', name: '關羽', type: 'GENERAL', faction: 'SHU', cost: 5, atk: 4, hp: 5, armor: 1,
       keywords: ['ARMOR', 'PIERCE', 'KILL'], icon: '🌙', skillName: '武聖',
-      text: '【武聖】破甲。登場：若敵方場上有武將，對敵方攻擊力最高的武將造成 2 點傷害；斬殺：抽 1 張牌，對敵方國力造成 2 點傷害，並回復關羽 1 點生命。'
+      text: '【武聖】破甲。登場：若敵方場上有武將，對敵方攻擊力最高的武將造成 2 點傷害；斬殺：抽 1 張牌，對敵方國力造成 1 點傷害，並回復關羽 1 點生命。'
     },
     shu_machao: {
       id: 'shu_machao', name: '馬超', type: 'GENERAL', faction: 'SHU', cost: 5, atk: 5, hp: 4, armor: 0,
       keywords: ['RUSH', 'PIERCE'], icon: '🐎', skillName: '鐵騎・神威',
-      text: '【鐵騎】突襲、破甲。攻擊敵方武將前，先使目標本回合陷入「臨時沉默」（封鎖其護衛、減傷、反傷與遺計效果再結算傷害）；若目標原為護衛，本次傷害 +1。【神威】馬超攻擊擊殺敵方武將時，將溢出傷害直接貫穿至敵方國力（單次上限 3 點）。'
+      text: '【鐵騎】突襲、破甲。攻擊敵方武將前，先使目標本回合陷入「臨時沉默」（封鎖其護衛、減傷、反傷與遺計效果再結算傷害）；若目標原為護衛，本次傷害 +1。【神威】馬超攻擊擊殺敵方武將時，將溢出傷害直接貫穿至敵方國力（單次上限 2 點）。'
     },
     shu_jiangwei: {
       id: 'shu_jiangwei', name: '姜維', type: 'GENERAL', faction: 'SHU', cost: 5, atk: 4, hp: 5, armor: 0,
       keywords: [], icon: '🌟', skillName: '繼志・九伐',
-      text: '【繼志】登場：若我方場上有諸葛亮，獲得 +2/+2 與護衛。【九伐】攻擊國力且敵方國力 ≤ 15 時，額外 +2 傷。'
+      text: '【繼志】登場：若我方場上有諸葛亮，獲得 +2/+2 與護衛。【九伐】攻擊國力且敵方國力 ≤ 13 時，額外 +2 傷。'
     },
     shu_zhugeliang: {
       id: 'shu_zhugeliang', name: '諸葛亮', type: 'GENERAL', faction: 'SHU', cost: 6, atk: 2, hp: 5, armor: 1,
@@ -458,7 +458,7 @@
     shu_menghuo: {
       id: 'shu_menghuo', name: '孟獲', type: 'GENERAL', faction: 'SHU', cost: 5, atk: 4, hp: 5, armor: 0,
       keywords: ['DEATHRATTLE'], icon: '🐘', skillName: '再起',
-      text: '【再起】遺計：若己方國力 ≥ 18，在原位重新召喚 1 名 2/3/0、無遺計的「孟獲」。'
+      text: '【再起】遺計：若己方國力 ≥ 17，在原位重新召喚 1 名 2/3/0、無遺計的「孟獲」。'
     },
     shu_masu: {
       id: 'shu_masu', name: '馬謖', type: 'GENERAL', faction: 'SHU', cost: 3, atk: 2, hp: 3, armor: 0,
@@ -654,6 +654,55 @@
       id: 'qun_liru', name: '李儒', type: 'GENERAL', faction: 'QUN', cost: 4, atk: 2, hp: 4, armor: 0,
       set: 'EXPANSION', keywords: [], icon: '☠️', skillName: '滅計・輔虐',
       text: '【滅計】登場：查看敵方隨機 2 張手牌，指定其中 1 張謀略牌使其費用 +2（2 大回合；若無謀略牌則使敵最高攻中毒 2 回合）。【輔虐】若場上有「董卓」，李儒獲得「帷幕」，且董卓發動【暴政】或【酒池】時國力消耗 -1。'
+    },
+
+    // ==========================================
+    // v4.4 擴展版新武將 (8張)
+    // ==========================================
+    wei_caozhang: {
+      id: 'wei_caozhang', name: '曹彰', type: 'GENERAL', faction: 'WEI', cost: 4, atk: 4, hp: 4, armor: 0,
+      set: 'EXPANSION', keywords: ['RUSH', 'DEATHRATTLE'], icon: '🦁', skillName: '將馳',
+      activeSkill: { name: '將馳', cost: 1, desc: '限攻擊前（每回限1次）：① 本回+1攻、回合末自損1血（無視護甲）；② 本回無法攻擊，+2臨時護甲並抽1牌' },
+      text: '【將馳】突襲。主動（1 糧，每回合限 1 次，限攻擊前）：① 本回合 +1 攻，回合末自損 1 血（無視護甲）；② 本回合無法攻擊，改獲 +2 臨時護甲（1 大回合）並抽 1 牌。遺計：放一張《虎豹騎》入手牌。'
+    },
+    wei_chengyu: {
+      id: 'wei_chengyu', name: '程昱', type: 'GENERAL', faction: 'WEI', cost: 5, atk: 2, hp: 5, armor: 1,
+      set: 'EXPANSION', keywords: ['ARMOR', 'SHROUD'], icon: '🦅', skillName: '設伏・賁育',
+      activeSkill: { name: '賁育', cost: 1, maxUses: 1, desc: '（限1次）對 1 名攻擊力 ≤ 2 敵將造 3 傷，並使敵下回合糧草收入 -1' },
+      text: '【設伏】帷幕。登場：敵方正面及相鄰敵將 -1 攻（2 大回合）並扣敵 1 糧倉（無糧倉則各造 1 傷）。【賁育】主動（1 糧，每場限 1 次）：對 1 名攻擊力 ≤ 2 的敵將造 3 傷並使敵下回合糧草收入 -1。'
+    },
+    shu_zhurong: {
+      id: 'shu_zhurong', name: '祝融', type: 'GENERAL', faction: 'SHU', cost: 4, atk: 3, hp: 4, armor: 0,
+      set: 'EXPANSION', keywords: ['SNIPE'], icon: '🔥', skillName: '烈刃・巨象',
+      text: '【烈刃】狙擊。每次主動攻擊敵將後施加「灼燒」（2 回合）；若目標原已灼燒，本次攻擊傷害 +2。【巨象】登場：對敵正面敵將造 1 傷並灼燒（2 回合）；場上有「孟獲」時永久 +1/+1 且本回合獲「突襲」。'
+    },
+    shu_mizhu: {
+      id: 'shu_mizhu', name: '糜竺', type: 'GENERAL', faction: 'SHU', cost: 2, atk: 1, hp: 4, armor: 0,
+      set: 'EXPANSION', keywords: [], icon: '💰', skillName: '資助・散財',
+      activeSkill: { name: '散財', cost: 1, maxUses: 2, desc: '（限2次）指定 1 名友將永久 +1/+1 並回國力 1 點（蜀將再獲 +1 臨時護甲 1 大回合）' },
+      text: '【資助】登場：本回合獲得 +1 臨時糧草並回己方國力 2 點；場上有「劉備」額外抽 1 牌。【散財】主動（1 糧，每場限 2 次）：指定 1 名友將永久 +1/+1 並回國力 1 點（蜀將再獲 +1 臨時護甲 1 大回合）。'
+    },
+    wu_zhugeke: {
+      id: 'wu_zhugeke', name: '諸葛恪', type: 'GENERAL', faction: 'WU', cost: 3, atk: 3, hp: 4, armor: 0,
+      set: 'EXPANSION', keywords: [], icon: '📜', skillName: '專權',
+      activeSkill: { name: '專權', cost: 1, maxUses: 2, desc: '（限2次）選棄 1～2 張手牌洗回牌庫，每棄 1 張對敵全體武將造 1 傷（未擊殺則己方國力 -1）' },
+      text: '【專權】主動（1 糧，每場限 2 次）：選棄 1～2 張手牌（洗回牌庫），每棄 1 張對敵方全體武將造成 1 點傷害；若本次未擊殺任何敵將，己方國力 -1。'
+    },
+    wu_sunjian: {
+      id: 'wu_sunjian', name: '孫堅', type: 'GENERAL', faction: 'WU', cost: 5, atk: 4, hp: 5, armor: 0,
+      set: 'EXPANSION', keywords: ['RUSH', 'PIERCE', 'DEATHRATTLE'], icon: '🐯', skillName: '破虜・英魂',
+      text: '【破虜】突襲、破甲。登場：若己方國力 ≤ 16 或低於敵方，自身永久 +1/+1 且相鄰友軍本回合 +1 攻。【英魂】遺計：抽 1 牌並使隨機友將永久 +1/+1（場上有孫策／孫權／孫尚香改為全友軍本回合 +1 攻並存 1 糧倉）。'
+    },
+    qun_kuailiang: {
+      id: 'qun_kuailiang', name: '蒯良', type: 'GENERAL', faction: 'QUN', cost: 3, atk: 2, hp: 4, armor: 0,
+      set: 'EXPANSION', keywords: [], icon: '🧭', skillName: '治荊・審時',
+      activeSkill: { name: '審時', cost: 1, maxUses: 2, desc: '（限2次）己方國力 ≤ 敵方：抽 2 牌且敵最高攻 -1 攻（2 大回合）；否則存 1 糧倉並使 1 友將 +0/+2' },
+      text: '【治荊】登場：回己方國力 2 點，使生命最低的友將獲 +2 臨時護甲（1 大回合）。【審時】主動（1 糧，每場限 2 次）：己方國力 ≤ 敵方時抽 2 牌並使敵最高攻 -1 攻（2 大回合）；否則存 1 糧倉並使 1 友將永久 +0/+2。'
+    },
+    qun_chendeng: {
+      id: 'qun_chendeng', name: '陳登', type: 'GENERAL', faction: 'QUN', cost: 2, atk: 2, hp: 3, armor: 0,
+      set: 'EXPANSION', keywords: [], icon: '🌊', skillName: '湖海・周旋',
+      text: '【湖海】位於邊翼（1／5 號位）時獲「帷幕」。【周旋】登場（二選一）：① 存 1 糧倉並使相鄰友軍本回合 +1 攻；② 指定 1 名敵將下回合無法攻擊，敵抽 1 牌（敵場 ≤ 2 將時不觸發敵抽牌）。'
     }
 
   };
@@ -672,7 +721,10 @@
     'wei_yujin', 'wei_lidian', 'wei_zhonghui', 'wei_simayi', 'wei_dengai',
     'wu_dingfeng', 'wu_guyong', 'wu_xiaoqiao', 'wu_zhangzhao', 'wu_xusheng', 'wu_luxun',
     'qun_jiling', 'qun_jushou', 'qun_jiaxu', 'qun_zhangjiao', 'qun_gaoshun', 'qun_yuanshu',
-    'qun_pofuchenzhou', 'neu_fudichouxin', 'neu_tuntian'
+    'qun_pofuchenzhou', 'neu_fudichouxin', 'neu_tuntian',
+    // v4.4 新武將
+    'wei_caozhang', 'wei_chengyu', 'shu_zhurong', 'shu_mizhu',
+    'wu_zhugeke', 'wu_sunjian', 'qun_kuailiang', 'qun_chendeng'
   ]);
 
   const SSR_CARD_IDS = new Set([
@@ -683,17 +735,17 @@
   ]);
 
   const SR_CARD_IDS = new Set([
-    'shu_zhaoyun', 'shu_zhangfei', 'shu_huangzhong', 'shu_jiangwei', 'shu_pangtong', 'shu_menghuo', 'shu_taoyuan', 'shu_kongcheng',
-    'wei_xuchu', 'wei_dianwei', 'wei_zhangliao', 'wei_guojia', 'wei_xunyou', 'wei_xietianzi',
-    'wu_sunshangxiang', 'wu_sunce', 'wu_zhoutai', 'wu_lusu', 'wu_huogong', 'wu_lianhuan',
+    'shu_zhaoyun', 'shu_zhangfei', 'shu_huangzhong', 'shu_jiangwei', 'shu_pangtong', 'shu_menghuo', 'shu_taoyuan', 'shu_kongcheng', 'shu_zhurong',
+    'wei_xuchu', 'wei_dianwei', 'wei_zhangliao', 'wei_guojia', 'wei_xunyou', 'wei_xietianzi', 'wei_caozhang', 'wei_chengyu',
+    'wu_sunshangxiang', 'wu_sunce', 'wu_sunjian', 'wu_zhoutai', 'wu_lusu', 'wu_huogong', 'wu_lianhuan',
     'qun_jiaxu', 'qun_diaochan', 'qun_zhangxiu', 'qun_yuanshu', 'qun_wushuang'
   ]);
 
   const R_CARD_IDS = new Set([
-    'shu_weiyan', 'shu_fazheng', 'shu_guanping', 'shu_wangping', 'shu_huangyueying', 'shu_liyan', 'shu_guagu', 'shu_muniuliuma', 'shu_jushui', 'shu_beifa',
+    'shu_weiyan', 'shu_fazheng', 'shu_guanping', 'shu_wangping', 'shu_huangyueying', 'shu_liyan', 'shu_mizhu', 'shu_guagu', 'shu_muniuliuma', 'shu_jushui', 'shu_beifa',
     'wei_xuhuang', 'wei_caoren', 'wei_xiahoudun', 'wei_dengai', 'wei_zhanghe', 'wei_zhenji', 'wei_xiahouyuan', 'wei_zhonghui', 'wei_duanliang', 'wei_jianbi', 'wei_quhu', 'wei_guandu',
-    'wu_ganning', 'wu_taishici', 'wu_lumeng', 'wu_huanggai', 'wu_xiaoqiao', 'wu_xusheng', 'wu_dongfeng', 'wu_jiangdong',
-    'qun_huaxiong', 'qun_yanliang', 'qun_wenchou', 'qun_liru', 'qun_gaoshun', 'qun_mateng', 'qun_meirenji', 'qun_huoshao',
+    'wu_ganning', 'wu_taishici', 'wu_lumeng', 'wu_huanggai', 'wu_xiaoqiao', 'wu_xusheng', 'wu_zhugeke', 'wu_dongfeng', 'wu_jiangdong',
+    'qun_huaxiong', 'qun_yanliang', 'qun_wenchou', 'qun_liru', 'qun_gaoshun', 'qun_mateng', 'qun_kuailiang', 'qun_chendeng', 'qun_meirenji', 'qun_huoshao',
     'neu_huatuo', 'neu_jianyu'
   ]);
 

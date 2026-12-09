@@ -2238,3 +2238,45 @@ body.hide-kbd-hints .kbd-hint {
     height: 34px;
   }
 }
+
+/* Turn clock pill (1v1 Hotseat / Online) */
+.turn-clock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.turn-clock-pill .turn-clock-label {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.turn-clock-pill .turn-clock-bank {
+  color: var(--text-muted);
+  font-size: 11px;
+  border-left: 1px solid var(--border-hairline);
+  padding-left: 6px;
+}
+.turn-clock-pill.is-extra {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.turn-clock-pill.is-extra .turn-clock-bank {
+  color: var(--accent);
+}
+.turn-clock-pill.is-danger {
+  border-color: var(--sem-neg-border);
+  background: var(--sem-neg-soft);
+  color: var(--sem-neg);
+  animation: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.turn-clock-pill.is-danger .turn-clock-bank {
+  color: var(--sem-neg);
+}

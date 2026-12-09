@@ -7,7 +7,8 @@
   const {
     FACTIONS, FACTION_LIST, BOARD_SIZE, SLOT_NAMES,
     MAX_FOOD_CAP, MAX_RESERVE_FOOD, MAX_SUB_FACTION_CARDS, SUB_FACTION_MAX_COST,
-    DECK_SIZE, MAX_COPIES, EXPEDITION_MIN_DECK_SIZE, RARITY_META, getHandLimit, DISCARD_CATEGORIES, BATTLE_COMMS,
+    DECK_SIZE, MAX_COPIES, EXPEDITION_MIN_DECK_SIZE, RARITY_META,
+    DEFENSE_LINE_1V1, DEFENSE_LINE_CAMPAIGN, getHandLimit, DISCARD_CATEGORIES, BATTLE_COMMS,
     CARD_DB, getCardsForMode, buildBasicDeckForFaction, STARTER_DECKS, RECOMMENDED_DECKS,
     buildRandomLegalDeck, customDecks, MAX_SAVED_DECK_SLOTS, savedDeckSlots,
     saveDeckToSlot, deleteDeckSlot, validateDeck, getDeckForFaction,
@@ -16,7 +17,7 @@
     isProtectedByAdjacentGuard, canUnitAttack, canUseActiveSkill, createGameState, getEffectiveCardCost,
     getTotalFood, performMulligan, getValidAttackTargets, getValidTacticTargets,
     canPlayCard, playGeneral, playTactic, activateUnitSkill,
-    resolvePendingPrompt, executeAttack, endTurn,
+    resolvePendingPrompt, executeAttack, endTurn, forceTimeoutTurnEnd,
     AI_DIFFICULTIES, setAIDifficulty, getAIDifficulty,
     aiChooseMulligan, runAIStep
   } = global.Sanguo;
@@ -56,6 +57,17 @@
   };
 
   const PATCH_NOTES = [
+    {
+      version: 'v4.4',
+      date: '2026-12-09',
+      title: '1v1 新節奏・回合倒數計時與 8 位新名將',
+      highlights: [
+        '無帳號進度保留：自動建立雲端訪客帳號，並支援於註冊／登入訪客時安全匯入離線本機銅錢、成就與戰績',
+        '同屏／連線計時制：1v1 雙人與好友連線對戰啟用「每回合 20 秒＋全場 1 分鐘備用時間」倒數鐘，超時自動結束回合',
+        '新手教學自動引導：首次造訪之新玩家進入大廳將自動彈出新手導覽；標準 1v1 改為 25 國力（防線補償 15，北伐維持 30 / 20）',
+        '武將平衡與擴充：微調關羽・馬超・孟獲・姜維；新增曹彰・程昱・祝融・糜竺・諸葛恪・孫堅・蒯良・陳登 8 位名將，並重製北伐第五關郝昭循環'
+      ]
+    },
     {
       version: 'v4.3',
       date: '2026-12-08',
@@ -330,6 +342,9 @@
     showLogDrawer: false,
     showPlayedCol: (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true),
     aiTimer: null,
+    turnClockTimer: null,
+    onlineClockOffsetMs: 0,
+    _tutorialAutoChecked: false,
     _nextAiDelay: 620,
     _aiTurnTracker: 0,
     _aiStepsThisTurn: 0,
@@ -473,6 +488,7 @@
 
   function unitHasShroudUI(u) {
     if (!u || isUnitSilenced(u)) return false;
+    if (u.id === 'qun_chendeng' && (u.slot === 0 || u.slot === BOARD_SIZE - 1)) return true;
     return (Array.isArray(u.keywords) && u.keywords.includes('SHROUD')) ||
       Boolean(u.liruBondedShroud) ||
       (Array.isArray(u.effects) && u.effects.some(e => e.type === 'shroud_buff'));
@@ -671,6 +687,8 @@
     onlineConnectSeq += 1;
     clearOnlineHandshakeTimer();
     clearOnlineReconnectTimer();
+    clearTurnClockTimer();
+    UI.onlineClockOffsetMs = 0;
     if (notifyPeer && UI.onlineClient && UI.onlineClient.connected && UI.onlineRoomCode) {
       try {
         if (UI.onlineRole === 'HOST') {
@@ -800,6 +818,7 @@
     clone.players[0].hand = clone.players[0].hand.map((_, i) => ({ uid: -1000 - i, hidden: true }));
     clone.players[0].deck = new Array(clone.players[0].deck.length).fill(null);
     clone.players[1].deck = new Array(clone.players[1].deck.length).fill(null);
+    clone.hostNow = Date.now();
     // Strip Host-only achievement banner payload so Guest computes its own
     delete clone._newAchievements;
     return clone;
@@ -977,7 +996,10 @@
       clearOnlineHandshakeTimer();
       const prevTurn = UI.G ? UI.G.turnNumber : 0;
       const prevPhase = UI.G ? UI.G.phase : null;
-      UI.G = msg.state;
+      const incoming = msg.state;
+      UI.onlineClockOffsetMs = incoming.hostNow ? (Date.now() - incoming.hostNow) : 0;
+      delete incoming.hostNow;
+      UI.G = incoming;
       UI.G.localPlayerIdx = 1;
       UI.screen = 'GAME';
       UI.onlineStatus = 'CONNECTED';
@@ -1418,7 +1440,7 @@
     const tutorialHtml = `
       <div class="space-y-4">
         <div class="ui-panel-soft p-3.5 text-xs ui-text-primary leading-relaxed border-[var(--accent-border)]">
-          <strong class="ui-text-accent font-medium">遊戲目標</strong>：把對手的「國力」（初始 30 點）降至 0 以下即獲勝。每回合運用糧草部署武將、施放謀略並安排五格站位。
+          <strong class="ui-text-accent font-medium">遊戲目標</strong>：把對手的「國力」（標準 1v1 初始 25 點／北伐遠征 30 點）降至 0 以下即獲勝。每回合運用糧草部署武將、施放謀略並安排五格站位。
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1453,8 +1475,9 @@
           <div class="ui-panel p-3.5">
             <div class="ui-text-accent font-medium text-sm mb-1.5">4. 國力防線、手牌上限與組牌</div>
             <ul class="list-disc pl-4 space-y-1 text-xs ui-text-secondary leading-relaxed">
-              <li>當己方國力首次跌至 ≤ 20 時，下一個己方回合開始額外抽 1 張牌並獲得 +1 點臨時糧草（每場限 1 次）。</li>
-              <li>動態手牌上限隨國力遞減：21–30 上限 8 張、11–20 上限 6 張、1–10 上限 4 張。</li>
+              <li>當己方國力首次跌至防線（1v1 為 ≤ 15、北伐為 ≤ 20）時，下一個己方回合開始額外抽 1 張牌並獲得 +1 點臨時糧草（每場限 1 次）。</li>
+              <li>動態手牌上限隨國力遞減：1v1 為 16–25 上限 8 張、9–15 上限 6 張、1–8 上限 4 張（北伐為 21–30 / 11–20 / 1–10）。</li>
+              <li>同屏雙人與線上對戰每回合限時 20 秒，另附每場 1 分鐘不回復備用思考時間（AI 與北伐不限時）。</li>
               <li>支援 ${MAX_SAVED_DECK_SLOTS} 組自訂卡組存檔與 4 套官方推薦卡組；單人 AI 每場隨機配置合法 30 張牌組。</li>
             </ul>
           </div>
@@ -1898,7 +1921,8 @@
     ONE_TIME_BONUS: '限時全服贈禮',
     ADMIN_BONUS: '全服免費贈禮',
     ADMIN_CLAWBACK: '系統異常回收',
-    ADMIN_ADJUST: '管理員餘額調整'
+    ADMIN_ADJUST: '管理員餘額調整',
+    LOCAL_MIGRATION: '本機進度匯入'
   };
 
   function loadAccountLedger() {
@@ -1942,8 +1966,19 @@
       `;
     } else if (!user) {
       const isReg = UI.accountTab === 'REGISTER';
+      const hasLocalProgress = Boolean(
+        prof && ((prof.wallet && prof.wallet.coins > 0) ||
+        (Array.isArray(prof.achievements) && prof.achievements.length > 0) ||
+        (prof.stats && prof.stats.totalMatches > 0))
+      );
       bodyHtml = `
         <div class="p-5 space-y-4">
+          ${hasLocalProgress ? `
+            <div class="ui-panel-soft p-3 border border-[var(--accent-border)] text-xs ui-text-secondary leading-relaxed">
+              <div class="font-medium ui-text-accent mb-0.5">偵測到本機戰績與資源</div>
+              目前本機共有 <strong class="ui-text-primary num">${coins} 銅錢</strong> 與 <strong class="ui-text-primary num">${(prof.achievements || []).length} 項成就</strong>；使用「註冊新帳號」或「訪客一鍵體驗」時會自動驗證並完整保留匯入雲端。
+            </div>
+          ` : ''}
           <div class="grid grid-cols-2 gap-2">
             <button type="button" data-account-tab="LOGIN" class="ui-btn ui-btn-sm ${!isReg ? 'ui-btn-primary' : ''}">登入帳號</button>
             <button type="button" data-account-tab="REGISTER" class="ui-btn ui-btn-sm ${isReg ? 'ui-btn-primary' : ''}">註冊新帳號</button>
@@ -1990,7 +2025,7 @@
 
           ${user.isGuest ? `
             <form id="account-upgrade-form" class="ui-panel-soft p-4 space-y-2.5 border border-[var(--accent-border)]">
-              <div class="text-xs font-medium ui-text-accent">綁定正式帳密（完整保留目前 ${coins} 銅錢與已解鎖外觀）</div>
+              <div class="text-xs font-medium ui-text-accent">綁定正式帳密（完整保留目前 ${coins} 銅錢、已解鎖成就、戰績與外觀）</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input id="upgrade-username-input" type="text" required minlength="2" maxlength="20" placeholder="設定新帳號名稱" class="ui-input w-full text-xs" />
                 <input id="upgrade-password-input" type="password" required minlength="6" maxlength="64" placeholder="設定密碼（至少 6 碼）" class="ui-input w-full text-xs" />
@@ -4218,6 +4253,7 @@
           ${canActive ? `<span class="kw-badge kw-accent">主動</span>` : ''}
           ${u.id === 'wei_simayi' && !silencedNow && !(u.activeUsesTotal > 0) ? `<span class="kw-badge kw-accent num">權謀 ${u.quanmou || 0}/3</span>` : ''}
           ${unitModsHtml}
+          ${u.id === 'qun_chendeng' && !silencedNow && (slotIdx === 0 || slotIdx === BOARD_SIZE - 1) && !displayUnit.keywords.includes('SHROUD') ? keywordBadgeHtml('SHROUD') : ''}
           ${displayUnit.keywords.map(keywordBadgeHtml).join('')}
           ${effectsHtml}
         </div>
@@ -4655,7 +4691,13 @@
     }
 
     const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
-    const defenseLineLeftPct = p.maxHp > 20 ? Math.min(95, (20 / p.maxHp) * 100) : null;
+    const defaultDefLine = G.mode === 'CAMPAIGN'
+      ? (typeof DEFENSE_LINE_CAMPAIGN === 'number' ? DEFENSE_LINE_CAMPAIGN : 20)
+      : (typeof DEFENSE_LINE_1V1 === 'number' ? DEFENSE_LINE_1V1 : 15);
+    const defThreshold = (G.mode === 'CAMPAIGN' && G.campaignCache && pIdx === 0)
+      ? (G.campaignCache.defenseLineThreshold || defaultDefLine)
+      : defaultDefLine;
+    const defenseLineLeftPct = p.maxHp > defThreshold ? Math.min(95, (defThreshold / p.maxHp) * 100) : null;
     const hpBarCls = hpPct > 40 ? 'hp-fill-pos' : 'hp-fill-neg';
     const vfx = G.vfxEvents.filter(v => v.targetKey === `hero-${pIdx}`);
     const vfxHtml = vfx.map(v => `<div class="float-dmg text-base ${v.colorClass}">${escapeHtml(v.text)}</div>`).join('');
@@ -4663,7 +4705,10 @@
       ? Sanguo.getReserveFoodCap(G, pIdx)
       : (p.board.some(u => u && u.id === 'shu_liyan' && !isUnitSilenced(u)) ? MAX_RESERVE_FOOD + 1 : MAX_RESERVE_FOOD);
     const equippedCardBackCls = (Profile && Profile.getEquippedCardBack && Profile.getEquippedCardBack().previewClass) || 'cb-preview-default';
-    const handLimit = getHandLimit(p.hp);
+    const handLimit = getHandLimit(p.hp, G.mode);
+    const handLimitTooltip = G.mode === 'CAMPAIGN'
+      ? '手牌上限隨國力遞減：21–30 國力 = 8 張、11–20 = 6 張、1–10 = 4 張'
+      : '手牌上限隨國力遞減：16–25 國力 = 8 張、9–15 = 6 張、1–8 = 4 張';
     const topDiscard = p.graveyard.length > 0 ? p.graveyard[p.graveyard.length - 1] : null;
     const topDiscardCat = topDiscard ? getDiscardCategory(topDiscard) : null;
     const topDiscardMeta = topDiscardCat ? getDiscardBadgeMeta(topDiscardCat) : null;
@@ -4694,7 +4739,7 @@
               ${canHitThisHero ? `<span class="seal-stamp seal-danger">可直擊國力</span>` : ''}
             </div>
             <div class="flex items-center gap-2 mt-1">
-              <div class="hp-track" title="國力進度（金色刻度線為 20 國力防線觸發線）">
+              <div class="hp-track" title="國力進度（金色刻度線為 ${defThreshold} 國力防線觸發線）">
                 ${defenseLineLeftPct !== null ? `<span class="hp-defense-notch" style="left:${defenseLineLeftPct.toFixed(1)}%"></span>` : ''}
                 <div class="h-full transition-[width] duration-300 ${hpBarCls}" style="width:${hpPct}%"></div>
               </div>
@@ -4704,7 +4749,7 @@
                 ? `<span class="seal-stamp seal-accent">下回防線 +1牌/+1糧</span>`
                 : p.defenseLineTriggered
                   ? `<span class="seal-stamp">防線已觸發</span>`
-                  : `<span class="seal-stamp" title="國力首次跌至 ≤ 20，下回合額外抽 1 牌並獲得 +1 臨時糧">防線 ≤20</span>`}
+                  : `<span class="seal-stamp" title="國力首次跌至 ≤ ${defThreshold}，下回合額外抽 1 牌並獲得 +1 臨時糧">防線 ≤${defThreshold}</span>`}
             </div>
           </div>
         </div>
@@ -4731,7 +4776,7 @@
               ${p.hand.length > 5 ? `<span class="text-[11px] num ui-text-neg ml-0.5">+${p.hand.length - 5}</span>` : ''}
             </div>
           ` : ''}
-          <div class="ui-chip num ${p.hand.length > handLimit ? 'border-[var(--sem-neg-border)] ui-text-neg' : ''}" title="手牌上限隨國力遞減：21–30 國力 = 8 張、11–20 = 6 張、1–10 = 4 張">
+          <div class="ui-chip num ${p.hand.length > handLimit ? 'border-[var(--sem-neg-border)] ui-text-neg' : ''}" title="${handLimitTooltip}">
             ${uiIcon('cards', 'ui-ico ui-ico-sm ui-text-secondary')}
             <span>${(isOpponent && G.mode === 'CAMPAIGN' && p.enemyHandMode === 'intent_only') ? '意圖主導（無手牌）' : `手牌 ${p.hand.length}/${handLimit}`}</span>
           </div>
@@ -5017,6 +5062,11 @@
                 </button>
               `).join('')}
             </div>
+            ${pr.context && pr.context.cost ? `
+              <div class="flex justify-end pt-2 border-t ui-divider">
+                <button type="button" data-action="prompt-cancel-ally" class="ui-btn ui-btn-sm">取消施放</button>
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
@@ -5053,6 +5103,11 @@
                 </button>
               `).join('')}
             </div>
+            ${pr.context && pr.context.cost ? `
+              <div class="flex justify-end pt-2 border-t ui-divider">
+                <button type="button" data-action="prompt-cancel-ally" class="ui-btn ui-btn-sm">取消施放</button>
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
@@ -5144,6 +5199,39 @@
                 </div>
               ` : ''}
             `}
+          </div>
+        </div>
+      `;
+    }
+
+    if (pr.kind === 'ZHUGEKE_DISCARD') {
+      const selCount = UI.promptSelected.size;
+      const canConfirm = selCount >= 1 && selCount <= pr.maxDiscard && getTotalFood(p, 'TACTIC') >= 1;
+      return `
+        <div class="fixed inset-0 z-50 ui-modal-backdrop flex items-center justify-center p-4">
+          <div class="ui-modal-box max-w-3xl w-full max-h-[85vh] flex flex-col p-5 gap-4 overflow-hidden">
+            <div>
+              <h3 class="font-serif-tc text-xl font-semibold ui-text-primary">
+                ${escapeHtml(pr.sourceName)}・【${escapeHtml(pr.skillName)}】（已選 ${selCount}/${pr.maxDiscard} 張）
+              </h3>
+              <p class="text-xs ui-text-secondary mt-1">
+                消耗 1 糧，選擇 1 至 ${pr.maxDiscard} 張手牌洗回牌庫，每棄 1 張對敵全體武將造成 1 點傷害；若本次未擊殺任何敵將，己方國力 -1。
+              </p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 overflow-y-auto py-1">
+              ${p.hand.map(c => renderPromptCardTile(c, {
+                dataAttr: 'data-prompt-card',
+                dataVal: c.uid,
+                isSelected: UI.promptSelected.has(c.uid),
+                selectedLabel: '已選專權'
+              })).join('')}
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t ui-divider">
+              <button type="button" data-action="prompt-cancel-zhugeke" class="ui-btn ui-btn-sm">取消</button>
+              <button type="button" data-action="prompt-confirm" class="ui-btn ${canConfirm ? 'ui-btn-primary' : ''}" ${canConfirm ? '' : 'disabled'}>
+                確認專權（1 糧）
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -5412,6 +5500,130 @@
     `;
   }
 
+  function pauseTurnTimer(G) {
+    if (G && G.turnTimer && G.turnTimer.enabled && G.turnTimer.turnStartedAt && !G.turnTimer.pausedAt) {
+      G.turnTimer.pausedAt = Date.now();
+    }
+  }
+
+  function resumeTurnTimer(G) {
+    if (G && G.turnTimer && G.turnTimer.enabled && G.turnTimer.pausedAt) {
+      const pausedDur = Math.max(0, Date.now() - G.turnTimer.pausedAt);
+      if (G.turnTimer.turnStartedAt) G.turnTimer.turnStartedAt += pausedDur;
+      G.turnTimer.pausedAt = null;
+    }
+  }
+
+  function clearTurnClockTimer() {
+    if (UI.turnClockTimer) {
+      clearInterval(UI.turnClockTimer);
+      UI.turnClockTimer = null;
+    }
+  }
+
+  function formatClockSec(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    if (s >= 60) {
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
+    return `${s}s`;
+  }
+
+  function computeTurnClockSnapshot(G) {
+    if (!G || G.phase !== 'MAIN' || G.winner !== null || !G.turnTimer || !G.turnTimer.enabled || !G.turnTimer.turnStartedAt) {
+      return null;
+    }
+    const pIdx = G.activePlayer;
+    const baseMs = G.turnTimer.baseTurnMs || 20000;
+    const bankMs = (G.turnTimer.extraBankMs && typeof G.turnTimer.extraBankMs[pIdx] === 'number')
+      ? G.turnTimer.extraBankMs[pIdx]
+      : 0;
+    const totalAllowed = baseMs + bankMs;
+    const offset = (G.mode === 'ONLINE' && UI.onlineRole === 'GUEST') ? (UI.onlineClockOffsetMs || 0) : 0;
+    const isLocallyPaused = Boolean(G.turnTimer.pausedAt || UI.hotseatPrivacyFor !== null || (UI.isPaused && G.mode !== 'ONLINE'));
+    const effectiveNow = (G.turnTimer.pausedAt || (Date.now() - offset));
+    const elapsed = Math.max(0, effectiveNow - G.turnTimer.turnStartedAt);
+    const totalRemMs = Math.max(0, totalAllowed - elapsed);
+    const turnRemMs = Math.max(0, baseMs - elapsed);
+    const usedExtraMs = Math.max(0, elapsed - baseMs);
+    const bankRemMs = Math.max(0, bankMs - usedExtraMs);
+    const inExtra = turnRemMs <= 0 && bankRemMs > 0;
+    return {
+      pIdx,
+      turnRemSec: Math.ceil(turnRemMs / 1000),
+      bankRemSec: Math.ceil(bankRemMs / 1000),
+      totalRemMs,
+      inExtra,
+      isDanger: totalRemMs <= 10000,
+      isPaused: isLocallyPaused
+    };
+  }
+
+  function renderTurnClockHtml(G) {
+    const snap = computeTurnClockSnapshot(G);
+    if (!snap) return '';
+    const pName = (G.players[snap.pIdx] && G.players[snap.pIdx].name) || '';
+    const mainLabel = snap.inExtra ? `備用 ${formatClockSec(snap.bankRemSec)}` : `${snap.turnRemSec}s`;
+    return `
+      <div id="turn-clock-wrap" class="turn-clock-pill ${snap.inExtra ? 'is-extra' : ''} ${snap.isDanger ? 'is-danger' : ''}" title="每回合 20 秒思考時間，加上每場 1 分鐘不回復備用時間；耗盡即自動結束回合">
+        <span class="turn-clock-label">${escapeHtml(pName)}</span>
+        <span id="turn-clock-main" class="num font-bold">${mainLabel}</span>
+        <span id="turn-clock-bank" class="turn-clock-bank num">備用 ${formatClockSec(snap.bankRemSec)}</span>
+      </div>
+    `;
+  }
+
+  function updateTurnClockDomAndTimeout() {
+    if (UI.screen !== 'GAME' || !UI.G || UI.G.phase !== 'MAIN' || !UI.G.turnTimer || !UI.G.turnTimer.enabled) {
+      clearTurnClockTimer();
+      return;
+    }
+    const G = UI.G;
+    const snap = computeTurnClockSnapshot(G);
+    if (!snap) return;
+
+    const wrapEl = document.getElementById('turn-clock-wrap');
+    const mainEl = document.getElementById('turn-clock-main');
+    const bankEl = document.getElementById('turn-clock-bank');
+    if (wrapEl && mainEl && bankEl) {
+      wrapEl.classList.toggle('is-extra', snap.inExtra);
+      wrapEl.classList.toggle('is-danger', snap.isDanger);
+      mainEl.textContent = snap.inExtra ? `備用 ${formatClockSec(snap.bankRemSec)}` : `${snap.turnRemSec}s`;
+      bankEl.textContent = `備用 ${formatClockSec(snap.bankRemSec)}`;
+    }
+
+    if (snap.totalRemMs <= 0 && !snap.isPaused && typeof forceTimeoutTurnEnd === 'function') {
+      if (G.mode === 'ONLINE' && UI.onlineRole !== 'HOST') return;
+      if (forceTimeoutTurnEnd(G, { force: true })) {
+        UI.selectedHandUid = null;
+        UI.selectedAttackerSlot = null;
+        UI.promptSelected = new Set();
+        showToast('思考時間耗盡，系統已自動結束回合', 'gold');
+        if (G.mode === 'HOTSEAT' && G.phase === 'MAIN') {
+          UI.hotseatPrivacyFor = G.activePlayer;
+          pauseTurnTimer(G);
+        }
+        if (G.mode === 'ONLINE') {
+          syncOnlineStateAndRender();
+        } else {
+          render();
+        }
+      }
+    }
+  }
+
+  function ensureTurnClockInterval() {
+    if (UI.screen === 'GAME' && UI.G && UI.G.phase === 'MAIN' && UI.G.turnTimer && UI.G.turnTimer.enabled) {
+      if (!UI.turnClockTimer) {
+        UI.turnClockTimer = setInterval(updateTurnClockDomAndTimeout, 200);
+      }
+    } else {
+      clearTurnClockTimer();
+    }
+  }
+
   function renderGame() {
     const G = UI.G;
     const viewIdx = getViewingPlayerIdx();
@@ -5426,9 +5638,10 @@
     return `
       <div class="flex-1 flex flex-col w-full">
         <header class="ui-header px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
-          <div class="flex items-center gap-2 sm:gap-3">
+          <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
             <span class="font-serif-tc font-bold text-base ui-text-primary">紙上兵鋒</span>
             <span class="seal-stamp num">第 ${roundNum} 回合</span>
+            ${renderTurnClockHtml(G)}
             ${G.mode === 'AI' ? `<span class="seal-stamp">${diffCfg.name}</span>` : ''}
             ${G.mode === 'ONLINE' ? `<span class="seal-stamp seal-pos num">房號 ${escapeHtml(UI.onlineRoomCode)}・${UI.onlineRole === 'HOST' ? '房主' : '客軍'}</span>${UI.onlineReconnecting ? `<span class="seal-stamp seal-accent">自動重連中</span>` : ''}` : ''}
           </div>
@@ -5719,6 +5932,7 @@
     if (Profile) Profile.applyCosmeticsToDOM();
 
     if (SCREEN_RENDERERS[UI.screen]) {
+      clearTurnClockTimer();
       app.innerHTML = SCREEN_RENDERERS[UI.screen]();
       if (global.Sanguo.DevMod && typeof global.Sanguo.DevMod.syncUI === 'function') global.Sanguo.DevMod.syncUI();
       return;
@@ -5728,6 +5942,7 @@
       const tacticEvts = UI.G.animEvents ? UI.G.animEvents.filter(a => a.kind === 'tactic') : [];
       const skillEvts = UI.G.animEvents ? UI.G.animEvents.filter(a => a.kind === 'skill') : [];
       app.innerHTML = renderGame();
+      ensureTurnClockInterval();
       dispatchVfxFromState(UI.G);
       if (UI.G.isTutorial && Tutorial) Tutorial.applySpotlight(Tutorial.getCurrentStep(UI.G, UI));
       if (tacticEvts.length > 0) showTacticShowcase(tacticEvts[tacticEvts.length - 1]);
@@ -5809,9 +6024,13 @@
       UI.isPaused = !UI.isPaused;
       UI.pauseConfirmAction = null;
       if (UI.isPaused) {
-        if (UI.G.mode !== 'ONLINE') clearAiTimer();
+        if (UI.G.mode !== 'ONLINE') {
+          clearAiTimer();
+          pauseTurnTimer(UI.G);
+        }
         if (Sound && typeof Sound.playPause === 'function') Sound.playPause();
       } else {
+        if (UI.G.mode !== 'ONLINE' && UI.hotseatPrivacyFor === null) resumeTurnTimer(UI.G);
         if (Sound && typeof Sound.playClick === 'function') Sound.playClick();
         scheduleAITurnIfNeeded();
       }
@@ -5820,6 +6039,7 @@
     'resume-game': () => {
       UI.isPaused = false;
       UI.pauseConfirmAction = null;
+      if (UI.G && UI.G.mode !== 'ONLINE' && UI.hotseatPrivacyFor === null) resumeTurnTimer(UI.G);
       if (Sound && typeof Sound.playClick === 'function') Sound.playClick();
       render();
       scheduleAITurnIfNeeded();
@@ -5845,6 +6065,7 @@
       UI.isPaused = false;
       UI.pauseConfirmAction = null;
       clearAiTimer();
+      clearTurnClockTimer();
       resetBattleComms(true);
       if (UI.G && UI.G.mode === 'CAMPAIGN') {
         UI.G = null;
@@ -6037,6 +6258,7 @@
     },
     'dismiss-curtain': () => {
       UI.hotseatPrivacyFor = null;
+      if (UI.G && !UI.isPaused) resumeTurnTimer(UI.G);
       render();
     },
     'open-deckbuilder': () => {
@@ -6240,6 +6462,7 @@
     },
     'back-lobby': () => {
       clearAiTimer();
+      clearTurnClockTimer();
       closeModal();
       UI.isPaused = false;
       UI.pauseConfirmAction = null;
@@ -6252,6 +6475,19 @@
     },
     'prompt-cancel-target': () => {
       if (!UI.G || !UI.G.pendingPrompt || UI.G.pendingPrompt.kind !== 'TARGET_ENEMY') return;
+      dispatchGameAction('RESOLVE_PROMPT', { response: { cancel: true } }, G =>
+        resolvePendingPrompt(G, G.pendingPrompt.owner, { cancel: true })
+      );
+    },
+    'prompt-cancel-ally': () => {
+      if (!UI.G || !UI.G.pendingPrompt || UI.G.pendingPrompt.kind !== 'TARGET_ALLY') return;
+      dispatchGameAction('RESOLVE_PROMPT', { response: { cancel: true } }, G =>
+        resolvePendingPrompt(G, G.pendingPrompt.owner, { cancel: true })
+      );
+    },
+    'prompt-cancel-zhugeke': () => {
+      if (!UI.G || !UI.G.pendingPrompt || UI.G.pendingPrompt.kind !== 'ZHUGEKE_DISCARD') return;
+      UI.promptSelected = new Set();
       dispatchGameAction('RESOLVE_PROMPT', { response: { cancel: true } }, G =>
         resolvePendingPrompt(G, G.pendingPrompt.owner, { cancel: true })
       );
@@ -6302,6 +6538,7 @@
         performMulligan(G, G.mulliganActor, selected);
         if (G.mode === 'HOTSEAT') {
           UI.hotseatPrivacyFor = G.phase === 'MULLIGAN' ? G.mulliganActor : G.activePlayer;
+          pauseTurnTimer(G);
         }
         return true;
       });
@@ -6332,6 +6569,7 @@
         endTurn(G);
         if (G.mode === 'HOTSEAT' && G.phase === 'MAIN') {
           UI.hotseatPrivacyFor = G.activePlayer;
+          pauseTurnTimer(G);
         }
         return true;
       });
@@ -6643,7 +6881,9 @@
     ['data-prompt-card', (_el, val) => {
       if (!UI.G || !UI.G.pendingPrompt) return;
       const uid = Number(val);
-      const maxPick = UI.G.pendingPrompt.kind === 'ZHIHENG' ? UI.G.pendingPrompt.maxDiscard : UI.G.pendingPrompt.count;
+      const maxPick = (UI.G.pendingPrompt.kind === 'ZHIHENG' || UI.G.pendingPrompt.kind === 'ZHUGEKE_DISCARD')
+        ? UI.G.pendingPrompt.maxDiscard
+        : UI.G.pendingPrompt.count;
       if (UI.promptSelected.has(uid)) UI.promptSelected.delete(uid);
       else if (UI.promptSelected.size < maxPick) UI.promptSelected.add(uid);
       render();
@@ -7219,6 +7459,18 @@
     }
   });
 
+  function maybeAutoOpenTutorial() {
+    if (UI._tutorialAutoChecked || UI.screen !== 'LOBBY') return;
+    UI._tutorialAutoChecked = true;
+    const hasRoomParam = typeof window !== 'undefined' && window.location && /(?:\?|&)room=/.test(window.location.search || '');
+    if (hasRoomParam) return;
+    const modalRoot = document.getElementById('modal-root');
+    if (modalRoot && modalRoot.innerHTML.trim() !== '') return;
+    if (Tutorial && typeof Tutorial.shouldAutoSpawn === 'function' && Tutorial.shouldAutoSpawn()) {
+      openTutorialWelcomeModal();
+    }
+  }
+
   render();
   if (Api && typeof Api.init === 'function') {
     Api.onUpdate(() => {
@@ -7228,6 +7480,11 @@
     Api.init().then(() => {
       if (Profile) Profile.applyCosmeticsToDOM();
       render();
-    }).catch(() => {});
+      maybeAutoOpenTutorial();
+    }).catch(() => {
+      maybeAutoOpenTutorial();
+    });
+  } else {
+    maybeAutoOpenTutorial();
   }
 })(window);

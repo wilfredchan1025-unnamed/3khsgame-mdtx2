@@ -306,6 +306,9 @@
           const eu = opp.board[s];
           if (eu && !eu.fortified && !eu.immuneSingleTargetTactic) actions.push({ kind: 'PROMPT', payload: { slot: s } });
         }
+        if (actions.length === 0 && pr.context && pr.context.cost) {
+          actions.push({ kind: 'PROMPT', payload: { cancel: true } });
+        }
         return actions;
       }
       if (pr.kind === 'TARGET_ALLY') {
@@ -314,6 +317,9 @@
           if (pr.context && typeof pr.context.excludeSlot === 'number' && s === pr.context.excludeSlot) continue;
           const au = p.board[s];
           if (au && !au.fortified && (!injuredOnly || au.hp < au.maxHp)) actions.push({ kind: 'PROMPT', payload: { slot: s } });
+        }
+        if (actions.length === 0 && pr.context && pr.context.cost) {
+          actions.push({ kind: 'PROMPT', payload: { cancel: true } });
         }
         return actions;
       }
@@ -351,6 +357,19 @@
         }
         return actions;
       }
+      if (pr.kind === 'ZHUGEKE_DISCARD') {
+        const ranked = rankHandForDiscard(G, pIdx);
+        if (ranked.length >= 1) {
+          actions.push({ kind: 'PROMPT', payload: { selectedUids: [ranked[0].uid] } });
+        }
+        if (ranked.length >= 2) {
+          actions.push({ kind: 'PROMPT', payload: { selectedUids: ranked.slice(0, 2).map(c => c.uid) } });
+        }
+        if (actions.length === 0) {
+          actions.push({ kind: 'PROMPT', payload: { cancel: true } });
+        }
+        return actions;
+      }
       if (pr.kind === 'JIAXU_LUANWU') {
         actions.push({ kind: 'PROMPT', payload: { mode: 'AOE' } });
         const ranked = rankHandForDiscard(G, pIdx);
@@ -374,6 +393,7 @@
       if (canUseActiveSkill(G, pIdx, s)) {
         const u = p.board[s];
         if (u.id === 'wu_huanggai' && p.hp <= 10) continue;
+        if (u.id === 'wu_zhugeke' && !opp.board.some(eu => eu !== null)) continue;
         actions.push({ kind: 'ACTIVE_SKILL', slot: s });
       }
     }

@@ -100,7 +100,7 @@
       cost: 2,
       atk: 1,
       hp: 4,
-      armor: 3,
+      armor: 2,
       token: true,
       set: 'EXPEDITION',
       excludeFromCompendium: true,
@@ -110,7 +110,7 @@
       modes: ['expedition'],
       rarity: 'TOKEN',
       skillName: '堅壁',
-      text: '【護甲 3】駐守陳倉中路之重裝守軍。'
+      text: '【護甲 2】駐守陳倉中路之重裝守軍。'
     },
     exp_token_hubao: {
       id: 'exp_token_hubao',
@@ -305,7 +305,7 @@
       cost: 0,
       atk: 2,
       hp: 10,
-      armor: 3,
+      armor: 2,
       token: true,
       set: 'EXPEDITION',
       excludeFromCompendium: true,

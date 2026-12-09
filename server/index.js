@@ -275,8 +275,12 @@ function createApp(options = {}) {
       const body = await readJsonBody(req);
       const r = await auth.registerUser(db, body.username, body.password, authOptions);
       if (!r.ok) return sendJson(res, r.status, { ok: false, error: r.error });
+      let migration = null;
+      if (body && body.localEnvelope) {
+        migration = await economy.importLocalProfile(db, r.user.id, body.localEnvelope);
+      }
       const profile = await economy.getFullProfile(db, r.user.id);
-      return sendJson(res, 201, { ok: true, user: r.user, profile }, {
+      return sendJson(res, 201, { ok: true, user: r.user, profile, migration }, {
         'Set-Cookie': auth.buildSessionCookie(r.token, cookieOpts)
       });
     }
@@ -292,9 +296,14 @@ function createApp(options = {}) {
     }
 
     if (method === 'POST' && pathname === '/api/auth/guest') {
+      const body = await readJsonBody(req);
       const r = await auth.createGuestUser(db);
+      let migration = null;
+      if (body && body.localEnvelope) {
+        migration = await economy.importLocalProfile(db, r.user.id, body.localEnvelope);
+      }
       const profile = await economy.getFullProfile(db, r.user.id);
-      return sendJson(res, 201, { ok: true, user: r.user, profile }, {
+      return sendJson(res, 201, { ok: true, user: r.user, profile, migration }, {
         'Set-Cookie': auth.buildSessionCookie(r.token, cookieOpts)
       });
     }

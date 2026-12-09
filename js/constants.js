@@ -49,6 +49,9 @@
   const MAX_SUB_FACTION_CARDS = 10;
   const SUB_FACTION_MAX_COST = 4;
   const INITIAL_HP = 30;
+  const INITIAL_HP_1V1 = 25;
+  const DEFENSE_LINE_1V1 = 15;
+  const DEFENSE_LINE_CAMPAIGN = 20;
   const DECK_SIZE = 30;
   const MAX_COPIES = 2;
   const EXPEDITION_MIN_DECK_SIZE = 18;
@@ -112,9 +115,14 @@
     }
   };
 
-  function getHandLimit(hp) {
-    if (hp >= 21) return 8;
-    if (hp >= 11) return 6;
+  function getHandLimit(hp, mode = '1v1') {
+    if (mode === 'CAMPAIGN') {
+      if (hp >= 21) return 8;
+      if (hp >= 11) return 6;
+      return 4;
+    }
+    if (hp >= 16) return 8;
+    if (hp >= 9) return 6;
     return 4;
   }
 
@@ -247,6 +255,9 @@
     MAX_SUB_FACTION_CARDS,
     SUB_FACTION_MAX_COST,
     INITIAL_HP,
+    INITIAL_HP_1V1,
+    DEFENSE_LINE_1V1,
+    DEFENSE_LINE_CAMPAIGN,
     DECK_SIZE,
     MAX_COPIES,
     EXPEDITION_MIN_DECK_SIZE,

@@ -115,6 +115,45 @@
     return res;
   }
 
+  const EXPLICIT_LOGOUT_KEY = 'sanguo_explicit_logout';
+
+  function safeSessionGet(key) {
+    try {
+      return global.sessionStorage ? global.sessionStorage.getItem(key) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function safeSessionSet(key, val) {
+    try {
+      if (global.sessionStorage) global.sessionStorage.setItem(key, val);
+    } catch (_) {}
+  }
+
+  function safeSessionRemove(key) {
+    try {
+      if (global.sessionStorage) global.sessionStorage.removeItem(key);
+    } catch (_) {}
+  }
+
+  function getPendingLocalEnvelope() {
+    try {
+      if (global.Sanguo && global.Sanguo.Profile && typeof global.Sanguo.Profile.getSignedLocalEnvelope === 'function') {
+        return global.Sanguo.Profile.getSignedLocalEnvelope();
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function confirmMigrationIfImported(res) {
+    try {
+      if (res && res.ok && res.migration && res.migration.imported && global.Sanguo && global.Sanguo.Profile && typeof global.Sanguo.Profile.markLocalProfileMigrated === 'function') {
+        global.Sanguo.Profile.markLocalProfileMigrated();
+      }
+    } catch (_) {}
+  }
+
   async function init() {
     if (initialized) return { backendAvailable, user: currentUser };
     initialized = true;
@@ -133,6 +172,8 @@
     currentUser = me.authenticated ? me.user : null;
     if (currentUser) {
       await fetchProfile();
+    } else if (safeSessionGet(EXPLICIT_LOGOUT_KEY) !== '1') {
+      await loginAsGuest();
     } else {
       clearProfileSnapshot();
       notifyUpdate();
@@ -141,11 +182,14 @@
   }
 
   async function register(username, password) {
+    const localEnvelope = getPendingLocalEnvelope();
     const res = await requestJson('/api/auth/register', {
       method: 'POST',
-      body: { username, password }
+      body: localEnvelope ? { username, password, localEnvelope } : { username, password }
     });
     if (res.ok) {
+      safeSessionRemove(EXPLICIT_LOGOUT_KEY);
+      confirmMigrationIfImported(res);
       currentUser = res.user;
       applyProfileSnapshot(res.profile);
       notifyUpdate();
@@ -159,6 +203,7 @@
       body: { username, password }
     });
     if (res.ok) {
+      safeSessionRemove(EXPLICIT_LOGOUT_KEY);
       currentUser = res.user;
       applyProfileSnapshot(res.profile);
       notifyUpdate();
@@ -167,11 +212,14 @@
   }
 
   async function loginAsGuest() {
+    const localEnvelope = getPendingLocalEnvelope();
     const res = await requestJson('/api/auth/guest', {
       method: 'POST',
-      body: {}
+      body: localEnvelope ? { localEnvelope } : {}
     });
     if (res.ok) {
+      safeSessionRemove(EXPLICIT_LOGOUT_KEY);
+      confirmMigrationIfImported(res);
       currentUser = res.user;
       applyProfileSnapshot(res.profile);
       notifyUpdate();
@@ -193,6 +241,7 @@
   }
 
   async function logout() {
+    safeSessionSet(EXPLICIT_LOGOUT_KEY, '1');
     const res = await requestJson('/api/auth/logout', {
       method: 'POST',
       body: {}

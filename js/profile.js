@@ -153,7 +153,7 @@
     { id: 'burn_kill_3', category: '極限操作', name: '火燒連營', desc: '單回合內以灼燒或火攻擊殺 ≥ 3 名敵將', target: 1, rewardType: 'frame', rewardId: 'crimson_flame', rewardLabel: '邊框【赤焰流光框】', getVal: p => p.achievements.burn_kill_3 ? 1 : 0 },
     { id: 'defense_comeback', category: '極限操作', name: '絕地反擊', desc: '觸發國力防線補償且國力曾 ≤ 10 點下逆轉獲勝', target: 1, rewardType: 'title', rewardId: '背水奇謀', rewardLabel: '稱號【背水奇謀】', getVal: p => p.achievements.defense_comeback ? 1 : 0 },
     { id: 'burst_20', category: '極限操作', name: '一騎當千', desc: '單回合累計造成 ≥ 20 點總傷害', target: 20, rewardType: 'frame', rewardId: 'blood_ink', rewardLabel: '邊框【破軍血墨框】', getVal: p => Math.min(20, p.lifetime.maxTurnDamageEver || 0) },
-    { id: 'clean_win_25', category: '極限操作', name: '兵不血刃', desc: '以我方國力 ≥ 25 點贏得一場對局', target: 1, rewardType: 'frame', rewardId: 'jade_scroll', rewardLabel: '邊框【青玉竹簡框】', getVal: p => p.achievements.clean_win_25 ? 1 : 0 },
+    { id: 'clean_win_25', category: '極限操作', name: '兵不血刃', desc: '以我方國力 ≥ 20 點贏得 1v1 對局（北伐模式需 ≥ 25 點）', target: 1, rewardType: 'frame', rewardId: 'jade_scroll', rewardLabel: '邊框【青玉竹簡框】', getVal: p => p.achievements.clean_win_25 ? 1 : 0 },
     { id: 'luanwu_empty', category: '極限操作', name: '毒士亂武', desc: '使用賈詡【亂武】命中 0 手牌對手觸發全場 2 傷', target: 1, rewardType: 'title', rewardId: '幕後毒士', rewardLabel: '稱號【幕後毒士】', getVal: p => p.achievements.luanwu_empty ? 1 : 0 },
     { id: 'taoyuan_trio', category: '極限操作', name: '桃園結義', desc: '同一場對局中劉備、關羽、張飛同時立於我方戰場', target: 1, rewardType: 'title', rewardId: '桃園同心', rewardLabel: '稱號【桃園同心】', getVal: p => p.achievements.taoyuan_trio ? 1 : 0 },
 
@@ -565,7 +565,8 @@
       if (ps.taoyuanTrio) unlockAchievement(p, 'taoyuan_trio', newlyUnlocked);
     }
 
-    if (isWin && me && me.hp >= 25) unlockAchievement(p, 'clean_win_25', newlyUnlocked);
+    const cleanThreshold = G.mode === 'CAMPAIGN' ? 25 : 20;
+    if (isWin && me && me.hp >= cleanThreshold) unlockAchievement(p, 'clean_win_25', newlyUnlocked);
 
     // 累積型成就判定
     if ((p.factionWins.SHU || 0) >= 5) unlockAchievement(p, 'shu_5', newlyUnlocked);
@@ -1004,6 +1005,40 @@
     return (p && p.expeditionUnlocks && p.expeditionUnlocks.lastOvertimeRouteId) || null;
   }
 
+  const MIGRATED_FLAG_KEY = 'sanguo_profile_migrated_v1';
+
+  function getSignedLocalEnvelope() {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      if (localStorage.getItem(MIGRATED_FLAG_KEY) === '1') return null;
+      loadInternal();
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.v !== ENVELOPE_VERSION || !parsed.data || !verifyPayload(parsed.data, parsed.sig)) {
+        return null;
+      }
+      const d = parsed.data;
+      const hasProgress = Boolean(
+        (d.wallet && (d.wallet.coins > 0 || d.wallet.totalEarned > 0 || d.wallet.oneTimeBonusClaimed)) ||
+        (d.lifetime && d.lifetime.totalMatches > 0) ||
+        (d.achievements && Object.keys(d.achievements).length > 0) ||
+        (d.campaignClears && ((d.campaignClears.normal || 0) + (d.campaignClears.hard || 0)) > 0)
+      );
+      return hasProgress ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function markLocalProfileMigrated() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(MIGRATED_FLAG_KEY, '1');
+      }
+    } catch (_) {}
+  }
+
   Sanguo.Profile = Object.freeze({
     CARD_BACKS,
     UNIT_FRAMES,
@@ -1036,6 +1071,8 @@
     getUnlockedCount,
     getTamperStatus,
     getClawbackStatus,
-    devGrantCoins
+    devGrantCoins,
+    getSignedLocalEnvelope,
+    markLocalProfileMigrated
   });
 })(typeof window !== 'undefined' ? window : globalThis);
