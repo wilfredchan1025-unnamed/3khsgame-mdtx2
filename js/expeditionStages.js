@@ -180,7 +180,7 @@
       phase2Threshold: 0.50,
       passiveId: 'expedition_sima_yi',
       passiveName: '堅壁清野 / 鷹視狼顧',
-      passiveDesc: '司馬懿坐鎮 3 號位（3/14 甲 2，獨立擊退・免疫位移）。一階段（>50%）：在場每大回合末頂洗《內奸密信》，玩家每回合第 4 張牌起費用 +1。二階段（≤50%）：清負面並若休整則滿甲歸位、手牌塞《軍心動搖》《糧道被截》、封鎖 1 空格 2 大回合，持續頂洗《內奸密信》。',
+      passiveDesc: '司馬懿坐鎮 3 號位（3/14 甲 2，獨立擊退・免疫位移）。一階段（>50%）：在場每大回合末將《內奸密信》塞入玩家手牌，玩家每回合第 4 張牌起費用 +1。二階段（≤50%）：清負面並若休整則滿甲歸位、手牌塞《軍心動搖》《糧道被截》、封鎖 1 空格 2 大回合，持續將《內奸密信》塞入玩家手牌。',
       rewardGold: 150,
       signatureCards: ['exp_fodder_simayi_1', 'exp_fodder_simayi_2']
     }
@@ -464,10 +464,10 @@
             icon: !simayiAlive ? '🏯' : '✉️',
             summary: !simayiAlive
               ? `休整中暫停密信・第4張+1費仍生效`
-              : '在場每大回合末頂洗《內奸密信》・第4張+1費',
+              : '在場每大回合末塞《內奸密信》入手牌・第4張+1費',
             detail: !simayiAlive
-              ? '司馬懿休整中（2 回合後 50% 血歸位），暫停《內奸密信》洗入；敵主將 ≤50% 血將立刻觸發二階段！'
-              : '司馬懿坐鎮 3 號位（獨立擊退・免疫位移）；在場每大回合末將《內奸密信》洗至玩家牌庫頂，第 4 張牌起費用 +1。',
+              ? '司馬懿休整中（2 回合後 50% 血歸位），暫停塞入《內奸密信》；敵主將 ≤50% 血將立刻觸發二階段！'
+              : '司馬懿坐鎮 3 號位（獨立擊退・免疫位移）；在場每大回合末將《內奸密信》直接塞入玩家手牌（不影響抽牌），第 4 張牌起費用 +1。',
             targetSlots: [2],
             dangerLevel: 'warn'
           };
@@ -476,8 +476,8 @@
             id: 'simayi_p2',
             title: '鷹視狼顧（二階段）',
             icon: '🐺',
-            summary: simayiAlive ? '在場每大回合末頂洗《內奸密信》' : '司馬懿重傷休整中（暫停密信）',
-            detail: '二階段清除負面與封鎖我方空格，司馬懿在場期間每大回合末將《內奸密信》洗入玩家牌庫頂。',
+            summary: simayiAlive ? '在場每大回合末塞《內奸密信》入手牌' : '司馬懿重傷休整中（暫停密信）',
+            detail: '二階段清除負面與封鎖我方空格，司馬懿在場期間每大回合末將《內奸密信》直接塞入玩家手牌。',
             targetSlots: [2],
             dangerLevel: 'lethal'
           };
@@ -931,12 +931,15 @@
             }
           }
         }
-        // 第 7 關司馬懿：一階段與二階段皆在司馬懿在場時每大回合末洗入《內奸密信》至玩家牌庫頂
+        // 第 7 關司馬懿：一階段與二階段皆在司馬懿在場時每大回合末直接塞入《內奸密信》至玩家手牌（不影響抽牌）
         if (passId === 'expedition_sima_yi') {
           const simayi = p1.board.find(u => u && u.bossRole === 'simayi' && u.hp > 0);
-          if (simayi) {
-            insertCurseCard(G, 0, 'exp_curse_spy', true);
-            if (hooks.addLog) hooks.addLog(G, `✉️【司馬懿】將《內奸密信》洗入玩家牌庫頂！`);
+          if (simayi && typeof Sanguo.createCardInstance === 'function' && hooks.addCardToHand) {
+            const spy = Sanguo.createCardInstance('exp_curse_spy');
+            if (spy) {
+              hooks.addCardToHand(G, 0, spy);
+              if (hooks.addLog) hooks.addLog(G, `✉️【司馬懿】將 1 張《內奸密信》塞入玩家手牌！`);
+            }
           }
         }
       }

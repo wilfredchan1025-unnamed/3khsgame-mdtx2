@@ -545,8 +545,10 @@ S.EngineHooks.cleanupDeadUnits(g7);
 assert.equal(g7.players[1].board[2], null, '獨立擊退制司馬懿血量歸零應空出 3 號位');
 assert.ok(g7.players[1].retreatedBoss);
 const p0DeckBeforeFortified = g7.players[0].deck.length;
+const p0SpyHandBeforeFortified = g7.players[0].hand.filter(c => c.id === 'exp_curse_spy').length;
 ExpeditionStages.runStageHook(g7, 'onTurnEnd', { pIdx: 1 });
-assert.equal(g7.players[0].deck.length, p0DeckBeforeFortified, '司馬懿休整期間應暫停頂洗《內奸密信》');
+assert.equal(g7.players[0].deck.length, p0DeckBeforeFortified, '司馬懿休整期間不應變動玩家牌庫');
+assert.equal(g7.players[0].hand.filter(c => c.id === 'exp_curse_spy').length, p0SpyHandBeforeFortified, '司馬懿休整期間應暫停塞入《內奸密信》入手牌');
 // 進入二階段：若休整則滿甲歸位、塞雙詛咒至手牌、封鎖 1 空格 2 大回合
 const p0FoodBeforeP2 = g7.players[0].food;
 S.EngineHooks.dealDamageToHero(g7, 1, 30, '測試');
@@ -857,7 +859,7 @@ S.endTurn(gMuniu);
 assert.equal(gMuniu.players[0].reserveFood, 4, '回合末屯糧應可存滿至上限 4 點');
 assert.equal(gMuniu.players[0]._carryFoodNextTurn || 0, 0, '新版木牛流馬印不應保留餘糧至 _carryFoodNextTurn');
 
-// 6.10 司馬懿與《內奸密信》改版驗證（抽到不觸發 +2/+2，僅回合末滯留手牌觸發）
+// 6.10 司馬懿與《內奸密信》改版驗證（直接塞入玩家手牌不影響抽牌，且僅回合末滯留手牌觸發 +2/+2）
 const runSpyCheck = Campaign.startNewRun({ mode: 'EXPEDITION', faction: 'SHU', seed: 8802 });
 runSpyCheck.stageIdx = 6;
 const gSpyCheck = S.createGameState(Campaign.enterBattle(runSpyCheck));
@@ -865,12 +867,15 @@ S.performMulligan(gSpyCheck, 0, []);
 S.performMulligan(gSpyCheck, 1, []);
 assert.equal(S.getUnitAtk(gSpyCheck.players[1].board[2], gSpyCheck), 3);
 assert.equal(gSpyCheck.players[1].board[2].hp, 14);
-ExpeditionStages.insertCurseCard(gSpyCheck, 0, 'exp_curse_spy', true);
-S.drawCard(gSpyCheck, 0, '測試抽密信');
-assert.equal(S.getUnitAtk(gSpyCheck.players[1].board[2], gSpyCheck), 3, '抽到《內奸密信》不應讓司馬懿獲得 +2 攻');
-assert.equal(gSpyCheck.players[1].board[2].hp, 14, '抽到《內奸密信》不應讓司馬懿獲得 +2 血');
+const deckLenBeforeSimaHook = gSpyCheck.players[0].deck.length;
+const handLenBeforeSimaHook = gSpyCheck.players[0].hand.length;
+ExpeditionStages.runStageHook(gSpyCheck, 'onTurnEnd', { pIdx: 1 });
+assert.equal(gSpyCheck.players[0].deck.length, deckLenBeforeSimaHook, '司馬懿塞密信不應放進牌庫頂，必須不影響玩家抽牌');
+assert.equal(gSpyCheck.players[0].hand.length, handLenBeforeSimaHook + 1, '司馬懿回合末應直接塞 1 張《內奸密信》進玩家手牌');
 const spyHandCard = gSpyCheck.players[0].hand.find(c => c.id === 'exp_curse_spy');
-assert.ok(spyHandCard, '抽到的《內奸密信》應進入手牌');
+assert.ok(spyHandCard, '玩家手牌應直接收到《內奸密信》');
+assert.equal(S.getUnitAtk(gSpyCheck.players[1].board[2], gSpyCheck), 3, '拿到《內奸密信》時司馬懿不應立即獲得 +2 攻');
+assert.equal(gSpyCheck.players[1].board[2].hp, 14, '拿到《內奸密信》時司馬懿不應立即獲得 +2 血');
 gSpyCheck.players[0].food = 3;
 assert.equal(S.playTactic(gSpyCheck, 0, spyHandCard.uid, {}), true, '花 1 糧打出《內奸密信》應成功解除');
 assert.equal(S.getUnitAtk(gSpyCheck.players[1].board[2], gSpyCheck), 3, '打出解除《內奸密信》後司馬懿不應成長');

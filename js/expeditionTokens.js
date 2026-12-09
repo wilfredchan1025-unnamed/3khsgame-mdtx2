@@ -343,7 +343,7 @@
       modes: ['expedition'],
       rarity: 'TOKEN',
       skillName: '堅壁清野',
-      text: '【獨立擊退・Boss免疫・免疫位移】在場時每大回合末頂洗《內奸密信》；擊退後休整 2 回合，≤50% 血量進入【鷹視狼顧】二階段。'
+      text: '【獨立擊退・Boss免疫・免疫位移】在場時每大回合末將《內奸密信》塞入玩家手牌；擊退後休整 2 回合，≤50% 血量進入【鷹視狼顧】二階段。'
     },
     exp_boss_manchong: {
       id: 'exp_boss_manchong',
