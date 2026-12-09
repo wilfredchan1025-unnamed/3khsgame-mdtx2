@@ -181,8 +181,8 @@
       rarity: 'RARE',
       price: 130,
       archetype: '糧草跳費',
-      desc: '開局獲 1 點儲備糧草；回合結束若有餘糧保留 1 點至下回合。',
-      cacheMod: { startReserveFood: 1, carryFoodCap: 1 }
+      desc: '開局獲 1 點儲備糧草；糧倉上限 +1。',
+      cacheMod: { startReserveFood: 1, reserveFoodCapBonus: 1 }
     },
     {
       id: 'relic_xuantie_chain',
@@ -443,6 +443,7 @@
       postWinBonusHeal: 0,
       flankEndTurnHp: 0,
       startReserveFood: 0,
+      reserveFoodCapBonus: 0,
       carryFoodCap: 0,
       enterTempArmor: 0,
       enterTempArmorCap: 0,
@@ -475,6 +476,7 @@
       if (m.postWinBonusHeal) cache.postWinBonusHeal += m.postWinBonusHeal;
       if (m.flankEndTurnHp) cache.flankEndTurnHp += m.flankEndTurnHp;
       if (m.startReserveFood) cache.startReserveFood += m.startReserveFood;
+      if (m.reserveFoodCapBonus) cache.reserveFoodCapBonus += m.reserveFoodCapBonus;
       if (m.carryFoodCap) cache.carryFoodCap = Math.max(cache.carryFoodCap, m.carryFoodCap);
       if (m.enterTempArmor) cache.enterTempArmor += m.enterTempArmor;
       if (m.enterTempArmorCap) cache.enterTempArmorCap = Math.max(cache.enterTempArmorCap, m.enterTempArmorCap);
@@ -1193,7 +1195,10 @@
 
     if (hookName === 'onBattleStart') {
       if (cache.startReserveFood > 0) {
-        p0.reserveFood = Math.min(3, (p0.reserveFood || 0) + cache.startReserveFood);
+        const cap = (global.Sanguo && typeof global.Sanguo.getReserveFoodCap === 'function')
+          ? global.Sanguo.getReserveFoodCap(G, 0)
+          : (3 + (cache.reserveFoodCapBonus || 0));
+        p0.reserveFood = Math.min(cap, (p0.reserveFood || 0) + cache.startReserveFood);
       }
       if (cache.bossReserveCapBonus > 0) {
         p1.reserveFoodCapBonus = cache.bossReserveCapBonus;

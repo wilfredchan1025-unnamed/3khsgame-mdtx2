@@ -180,8 +180,8 @@
       modes: ['expedition'],
       rarity: 'CURSE',
       exhaustOnPlay: true,
-      curseHooks: { onDraw: 'spy_letter', onTurnEndInHand: 'spy_letter' },
-      text: '【詛咒・1糧解除】抽到時與回合結束仍在手牌時觸發——使正對己方 3 號位的敵軍永久獲得 +2/+2（0 攻建築僅加血量）；若該對位為空，改為敵方主將回復 3 血。打出則本場消耗。',
+      curseHooks: { onTurnEndInHand: 'spy_letter' },
+      text: '【詛咒・1糧解除】回合結束仍在手牌時觸發——使正對己方 3 號位的敵軍永久獲得 +2/+2（0 攻建築僅加血量）；若該對位為空，改為敵方主將回復 3 血。打出則本場消耗。',
       flavor: '「軍中機密盡洩於敵，敵師先期設伏以待。」'
     },
     exp_curse_plague: {

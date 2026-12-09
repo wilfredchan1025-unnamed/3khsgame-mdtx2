@@ -843,4 +843,42 @@ assert.equal(floorRes.run.lastDecreeResult.success, false);
 assert.equal(floorRes.run.lastDecreeResult.penaltyGold, 10);
 assert.equal(floorRes.run.gold, 0, '軍資不足 30 時失敗懲罰應扣至歸零而非負數');
 
+// 6.9 木牛流馬印驗證（開局 +1 儲備糧草；糧倉上限 +1，不保留餘糧跨回合）
+const runMuniu = Campaign.startNewRun({ mode: 'EXPEDITION', faction: 'SHU', seed: 8801 });
+runMuniu.relics = ['relic_muniu'];
+const gMuniu = S.createGameState(Campaign.enterBattle(runMuniu));
+S.performMulligan(gMuniu, 0, []);
+S.performMulligan(gMuniu, 1, []);
+assert.equal(S.getReserveFoodCap(gMuniu, 0), 4, '裝備木牛流馬印後糧倉上限應為 4');
+assert.equal(gMuniu.players[0].reserveFood, 1, '裝備木牛流馬印開局應獲 1 點儲備糧草');
+gMuniu.players[0].reserveFood = 3;
+gMuniu.players[0].food = 2;
+S.endTurn(gMuniu);
+assert.equal(gMuniu.players[0].reserveFood, 4, '回合末屯糧應可存滿至上限 4 點');
+assert.equal(gMuniu.players[0]._carryFoodNextTurn || 0, 0, '新版木牛流馬印不應保留餘糧至 _carryFoodNextTurn');
+
+// 6.10 司馬懿與《內奸密信》改版驗證（抽到不觸發 +2/+2，僅回合末滯留手牌觸發）
+const runSpyCheck = Campaign.startNewRun({ mode: 'EXPEDITION', faction: 'SHU', seed: 8802 });
+runSpyCheck.stageIdx = 6;
+const gSpyCheck = S.createGameState(Campaign.enterBattle(runSpyCheck));
+S.performMulligan(gSpyCheck, 0, []);
+S.performMulligan(gSpyCheck, 1, []);
+assert.equal(S.getUnitAtk(gSpyCheck.players[1].board[2], gSpyCheck), 3);
+assert.equal(gSpyCheck.players[1].board[2].hp, 14);
+ExpeditionStages.insertCurseCard(gSpyCheck, 0, 'exp_curse_spy', true);
+S.drawCard(gSpyCheck, 0, '測試抽密信');
+assert.equal(S.getUnitAtk(gSpyCheck.players[1].board[2], gSpyCheck), 3, '抽到《內奸密信》不應讓司馬懿獲得 +2 攻');
+assert.equal(gSpyCheck.players[1].board[2].hp, 14, '抽到《內奸密信》不應讓司馬懿獲得 +2 血');
+const spyHandCard = gSpyCheck.players[0].hand.find(c => c.id === 'exp_curse_spy');
+assert.ok(spyHandCard, '抽到的《內奸密信》應進入手牌');
+gSpyCheck.players[0].food = 3;
+assert.equal(S.playTactic(gSpyCheck, 0, spyHandCard.uid, {}), true, '花 1 糧打出《內奸密信》應成功解除');
+assert.equal(S.getUnitAtk(gSpyCheck.players[1].board[2], gSpyCheck), 3, '打出解除《內奸密信》後司馬懿不應成長');
+assert.equal(gSpyCheck.players[1].board[2].hp, 14);
+// 若回合末仍滯留手牌才觸發 +2/+2
+gSpyCheck.players[0].hand.push(S.createCardInstance('exp_curse_spy'));
+S.endTurn(gSpyCheck);
+assert.equal(S.getUnitAtk(gSpyCheck.players[1].board[2], gSpyCheck), 5, '回合末滯留《內奸密信》於手牌應使 3 號位司馬懿 +2 攻 (3->5)');
+assert.equal(gSpyCheck.players[1].board[2].hp, 16, '回合末滯留《內奸密信》於手牌應使 3 號位司馬懿 +2 血 (14->16)');
+
 console.log('ALL_EXPEDITION_VERIFICATIONS_PASSED');

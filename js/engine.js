@@ -422,7 +422,10 @@
   function getReserveFoodCap(G, pIdx) {
     const p = G.players[pIdx];
     const hasLiyan = p.board.some(u => u && u.id === 'shu_liyan' && !isUnitSilenced(u));
-    return MAX_RESERVE_FOOD + (hasLiyan ? 1 : 0);
+    const campBonus = (G.mode === 'CAMPAIGN' && G.campaignCache && pIdx === 0)
+      ? (G.campaignCache.reserveFoodCapBonus || 0)
+      : 0;
+    return MAX_RESERVE_FOOD + (hasLiyan ? 1 : 0) + (p.reserveFoodCapBonus || 0) + campBonus;
   }
 
   function getEffectiveCardCost(G, pIdx, card, targetSlot = null) {
@@ -967,7 +970,7 @@
     const gained = p.reserveFood - before;
     if (gained > 0) {
       pushVfx(G, `hero-${pIdx}`, `+${gained} 糧倉`, 'text-amber-300');
-      addLog(G, `${sourceLabel}${p.name} 糧倉存入 ${gained} 點糧草（目前 ${p.reserveFood}/${MAX_RESERVE_FOOD}）。`);
+      addLog(G, `${sourceLabel}${p.name} 糧倉存入 ${gained} 點糧草（目前 ${p.reserveFood}/${cap}）。`);
     }
     return gained;
   }
@@ -1106,19 +1109,6 @@
       });
       pushVfx(G, `hero-${pIdx}`, '💔軍心動搖 -1糧', 'text-purple-300');
       addLog(G, `💔 詛咒【軍心動搖】抽到立即觸發：${p.name} 本回合可用糧草 -1，兩翼武將本回合 -1 攻！`);
-    } else if (hook === 'spy_letter') {
-      const targetEnemy = enemy.board[2];
-      if (targetEnemy && targetEnemy.fortified) {
-        addLog(G, `✉️ 詛咒【內奸密信】抽到，但敵方 3 號位正處【固守】狀態，暫停增益！`);
-      } else if (targetEnemy) {
-        const atkGain = (targetEnemy.immuneToAtkBuff || targetEnemy.cannotAttack) ? 0 : 2;
-        buffUnitStats(G, enemyIdx, 2, atkGain, 2, '【內奸密信】');
-        pushVfx(G, `unit-${enemyIdx}-${2}`, `✉️+${atkGain}/+2`, 'text-purple-300');
-        addLog(G, `✉️ 詛咒【內奸密信】抽到觸發：敵方 3 號位【${targetEnemy.name}】獲得 +${atkGain}/+2！`);
-      } else {
-        healHero(G, enemyIdx, 3, '【內奸密信】');
-        addLog(G, `✉️ 詛咒【內奸密信】抽到觸發：敵方 3 號位空置，敵方主將回復 3 血！`);
-      }
     }
   }
 
@@ -1361,7 +1351,7 @@
 
     const roundNum = Math.ceil(G.turnNumber / 2);
     const handCap = getHandLimit(p.hp);
-    addLog(G, `——— 第 ${roundNum} 大回合｜${p.name} 回合開始（糧草 ${p.food}/${p.maxFood}｜糧倉 ${p.reserveFood}/${MAX_RESERVE_FOOD}｜手牌上限 ${handCap}） ———`);
+    addLog(G, `——— 第 ${roundNum} 大回合｜${p.name} 回合開始（糧草 ${p.food}/${p.maxFood}｜糧倉 ${p.reserveFood}/${getReserveFoodCap(G, pIdx)}｜手牌上限 ${handCap}） ———`);
 
     if (G.mode === 'CAMPAIGN' && pIdx === 1 && p.enemyHandMode === 'intent_only') {
       // intent_only 關閉敵方手牌與抽牌經濟
@@ -5298,7 +5288,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       const stored = Math.min(space, p.food);
       if (stored > 0) {
         p.reserveFood += stored;
-        addLog(G, `【屯糧】${p.name} 將剩餘 ${stored} 點糧草存入糧倉（目前 ${p.reserveFood}/${MAX_RESERVE_FOOD}）。`);
+        addLog(G, `【屯糧】${p.name} 將剩餘 ${stored} 點糧草存入糧倉（目前 ${p.reserveFood}/${getReserveFoodCap(G, pIdx)}）。`);
       }
       p.food = 0;
     }
@@ -5605,7 +5595,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       p.food = Math.max(0, Math.min(MAX_EXPANDED_FOOD_CAP, Math.floor(food)));
     }
     if (typeof reserveFood === 'number' && Number.isFinite(reserveFood)) {
-      const rCap = MAX_RESERVE_FOOD + (p.reserveFoodCapBonus || 0);
+      const rCap = getReserveFoodCap(G, pIdx);
       p.reserveFood = Math.max(0, Math.min(rCap, Math.floor(reserveFood)));
     }
     addLog(G, `🛠️ [DEV] 調整 ${p.name} 糧草：${p.food}/${p.maxFood}（儲備 ${p.reserveFood}）。`);
@@ -5809,6 +5799,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
     createUnitFromCard,
     getEffectiveCardCost,
     getTotalFood,
+    getReserveFoodCap,
     drawCard,
     addCardToHand,
     shuffleIntoDeck,

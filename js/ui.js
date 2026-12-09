@@ -4659,9 +4659,9 @@
     const hpBarCls = hpPct > 40 ? 'hp-fill-pos' : 'hp-fill-neg';
     const vfx = G.vfxEvents.filter(v => v.targetKey === `hero-${pIdx}`);
     const vfxHtml = vfx.map(v => `<div class="float-dmg text-base ${v.colorClass}">${escapeHtml(v.text)}</div>`).join('');
-    const reserveCap = p.board.some(u => u && u.id === 'shu_liyan' && !isUnitSilenced(u))
-      ? MAX_RESERVE_FOOD + 1
-      : MAX_RESERVE_FOOD;
+    const reserveCap = (typeof Sanguo.getReserveFoodCap === 'function')
+      ? Sanguo.getReserveFoodCap(G, pIdx)
+      : (p.board.some(u => u && u.id === 'shu_liyan' && !isUnitSilenced(u)) ? MAX_RESERVE_FOOD + 1 : MAX_RESERVE_FOOD);
     const equippedCardBackCls = (Profile && Profile.getEquippedCardBack && Profile.getEquippedCardBack().previewClass) || 'cb-preview-default';
     const handLimit = getHandLimit(p.hp);
     const topDiscard = p.graveyard.length > 0 ? p.graveyard[p.graveyard.length - 1] : null;

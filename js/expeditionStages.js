@@ -606,12 +606,15 @@
     const passId = cc.bossPassiveId;
 
     if (hookName === 'onBattleStart') {
+      const p0Cap = (typeof Sanguo.getReserveFoodCap === 'function')
+        ? Sanguo.getReserveFoodCap(G, 0)
+        : (3 + (cc.reserveFoodCapBonus || 0));
       if (G.campaign.nextBattleBonusFood > 0) {
-        p0.reserveFood = Math.min(3, (p0.reserveFood || 0) + G.campaign.nextBattleBonusFood);
+        p0.reserveFood = Math.min(p0Cap, (p0.reserveFood || 0) + G.campaign.nextBattleBonusFood);
         if (hooks.addLog) hooks.addLog(G, `🎒【掠奪輜重】開局額外獲得 +${G.campaign.nextBattleBonusFood} 點儲備糧草！`);
       }
       if (cc.startReserveFood > 0) {
-        p0.reserveFood = Math.min(3, (p0.reserveFood || 0) + cc.startReserveFood);
+        p0.reserveFood = Math.min(p0Cap, (p0.reserveFood || 0) + cc.startReserveFood);
       }
       if (cc.bossReserveCapBonus > 0) {
         p1.reserveFoodCapBonus = cc.bossReserveCapBonus;
@@ -787,7 +790,9 @@
       const actorP = G.players[pIdx];
       // 中軍帳存活回糧（支援雙方，且受毀營禁用檢查）
       if (actorP) {
-        const resCap = 3 + (actorP.reserveFoodCapBonus || 0);
+        const resCap = (typeof Sanguo.getReserveFoodCap === 'function')
+          ? Sanguo.getReserveFoodCap(G, pIdx)
+          : (3 + (actorP.reserveFoodCapBonus || 0));
         for (let s = 0; s < BOARD_SIZE; s++) {
           if (isSlotBuffUsable(actorP, s) && actorP.slotBuffs[s].type === 'command_tent' && actorP.board[s]) {
             const gain = actorP.slotBuffs[s].overloaded ? 2 : 1;
