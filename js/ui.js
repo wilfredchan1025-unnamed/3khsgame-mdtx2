@@ -3181,12 +3181,32 @@
       </div>
     `;
 
+    const mergeWithShopCosmetics = (baseList, category) => {
+      const merged = baseList.slice();
+      const seen = new Set(merged.map(x => x.id));
+      const shopList = (Shop && Array.isArray(Shop.SHOP_CATALOG)) ? Shop.SHOP_CATALOG : [];
+      for (const sItem of shopList) {
+        if (sItem.category !== category || seen.has(sItem.cosmeticId)) continue;
+        seen.add(sItem.cosmeticId);
+        merged.push({
+          id: sItem.cosmeticId,
+          name: sItem.name,
+          desc: sItem.desc,
+          previewClass: sItem.previewClass,
+          unlockText: `於藏寶閣以 ${sItem.price} 銅錢解鎖`
+        });
+      }
+      return merged;
+    };
+    const allCardBacks = mergeWithShopCosmetics(Profile.CARD_BACKS, 'CARD_BACK');
+    const allUnitFrames = mergeWithShopCosmetics(Profile.UNIT_FRAMES, 'UNIT_FRAME');
+
     const cosmeticsTabHtml = `
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="space-y-3">
-          <h3 class="font-serif-tc text-base font-semibold ui-text-primary border-b ui-divider pb-1.5">水墨卡背</h3>
+          <h3 class="font-serif-tc text-base font-semibold ui-text-primary border-b ui-divider pb-1.5">水墨卡背（含成就與藏寶閣）</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            ${Profile.CARD_BACKS.map(cb => renderCosmeticCard({
+            ${allCardBacks.map(cb => renderCosmeticCard({
               item: cb,
               unlocked: prof.cosmetics.unlockedCardBacks.includes(cb.id),
               equipped: prof.cosmetics.equippedCardBack === cb.id,
@@ -3198,9 +3218,9 @@
         </div>
 
         <div class="space-y-3">
-          <h3 class="font-serif-tc text-base font-semibold ui-text-primary border-b ui-divider pb-1.5">武將邊框</h3>
+          <h3 class="font-serif-tc text-base font-semibold ui-text-primary border-b ui-divider pb-1.5">武將邊框（含成就與藏寶閣）</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            ${Profile.UNIT_FRAMES.map(uf => renderCosmeticCard({
+            ${allUnitFrames.map(uf => renderCosmeticCard({
               item: uf,
               unlocked: prof.cosmetics.unlockedFrames.includes(uf.id),
               equipped: prof.cosmetics.equippedFrame === uf.id,
