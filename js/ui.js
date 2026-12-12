@@ -45,7 +45,8 @@
     SHROUD: { label: '帷幕', cls: '' },
     RUSH: { label: '突襲', cls: 'kw-rush' },
     DEATHRATTLE: { label: '遺計', cls: '' },
-    SNIPE: { label: '狙擊', cls: 'kw-accent' }
+    SNIPE: { label: '狙擊', cls: 'kw-accent' },
+    DEFLECT: { label: '卸力', cls: 'kw-guard' }
   };
 
   const TACTIC_TARGET_LABELS = {
@@ -57,6 +58,17 @@
   };
 
   const PATCH_NOTES = [
+    {
+      version: 'v4.6',
+      date: '2026-12-11',
+      title: '北伐節奏調校・Boss 鎖血與反撲機制・水墨印譜升級',
+      highlights: [
+        '雙階段 Boss（司馬懿／曹叡／孫權／武侯鏡像）實裝強制鎖血（Phase-Gate Clamp），打穿閾值立即鎖血並免疫當回合後續國力傷；第 1/2/4/6 關新增逆風閥門【急調親衛】',
+        '敵方「空場應急變招」：意圖關空場且我軍 ≥3 名時觸發【全軍反撲】（冷卻 2 回）；第 4/6 關曹真／郭淮人數落後獲 +2 糧與 +1 出牌補償',
+        '新增第 6～10 關重甲與坐陣 Boss 反制詞綴【卸力】（>5 傷超出減半）與意圖【震懾】（下回合最高攻減半）；路線 B 第 8 關新增「登場護甲 -2」',
+        '《青龍破軍偃月》調整為 +3/+2 與 50% 進位濺射＋溢出打臉；新增 75 軍資陣地【拒馬防線】；升級《武侯印譜》宣紙木刻蓋章彈窗佇列與 SFX'
+      ]
+    },
     {
       version: 'v4.5',
       date: '2026-12-09',
@@ -4308,7 +4320,7 @@
     const effectsHtml = u.effects.map(e => {
       const cls = e.type === 'burn'
         ? 'kw-offense'
-        : (e.val < 0 || e.type === 'temp_silence' || e.type === 'no_active')
+        : (e.val < 0 || e.type === 'temp_silence' || e.type === 'no_active' || e.type === 'half_atk')
         ? 'kw-guard'
         : 'kw-rush';
       return `<span class="kw-badge ${cls} num">${escapeHtml(e.label)} ${e.turns || Math.ceil((e.halfTurns || 1) / 2)}t</span>`;

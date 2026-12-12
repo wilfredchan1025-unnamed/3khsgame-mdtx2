@@ -125,12 +125,32 @@
       set: 'EXPEDITION',
       excludeFromCompendium: true,
       isEnemyMinion: true,
-      keywords: ['RUSH', 'ARMOR'],
+      keywords: ['RUSH', 'ARMOR', 'DEFLECT'],
       icon: '🐆',
       modes: ['expedition'],
       rarity: 'TOKEN',
       skillName: '虎豹突擊',
-      text: '【先攻（突襲）、護甲 2】魏明帝御林親軍，精銳無雙。'
+      text: '【先攻（突襲）、護甲 2、卸力】魏明帝御林親軍，精銳無雙（單次承受 >5 傷時超出部分減半）。'
+    },
+    exp_token_royal_guard: {
+      id: 'exp_token_royal_guard',
+      name: '親衛盾兵',
+      type: 'GENERAL',
+      faction: 'WEI',
+      cost: 2,
+      atk: 2,
+      hp: 4,
+      armor: 2,
+      token: true,
+      set: 'EXPEDITION',
+      excludeFromCompendium: true,
+      isEnemyMinion: true,
+      keywords: ['ARMOR'],
+      icon: '🛡️',
+      modes: ['expedition'],
+      rarity: 'TOKEN',
+      skillName: '急調親衛',
+      text: '【護甲 2】敵方主將危急時緊急調遣護駕之重盾親衛。'
     },
     exp_enemy_scepter: {
       id: 'exp_enemy_scepter',
@@ -220,12 +240,12 @@
       set: 'EXPEDITION',
       excludeFromCompendium: true,
       isEnemyMinion: true,
-      keywords: ['ARMOR'],
+      keywords: ['ARMOR', 'DEFLECT'],
       icon: '🛡️',
       modes: ['expedition'],
       rarity: 'TOKEN',
       skillName: '丹陽銳卒',
-      text: '【護甲 2】吳國十萬大軍精銳重步兵。'
+      text: '【護甲 2、卸力】吳國十萬大軍精銳重步兵（單次承受 >5 傷時超出部分減半）。'
     },
     exp_token_qingzhou: {
       id: 'exp_token_qingzhou',
@@ -338,12 +358,12 @@
       immuneToDisplacement: true,
       fortifyRetreat: true,
       bossRole: 'simayi',
-      keywords: ['ARMOR'],
+      keywords: ['ARMOR', 'DEFLECT'],
       icon: '🐺',
       modes: ['expedition'],
       rarity: 'TOKEN',
       skillName: '堅壁清野',
-      text: '【獨立擊退・Boss免疫・免疫位移】在場時每大回合末將《內奸密信》塞入玩家手牌；擊退後休整 2 回合，≤50% 血量進入【鷹視狼顧】二階段。'
+      text: '【獨立擊退・Boss免疫・免疫位移・卸力】在場時每大回合末將《內奸密信》塞入玩家手牌；擊退後休整 2 回合，≤50% 血量進入【鷹視狼顧】二階段。'
     },
     exp_boss_manchong: {
       id: 'exp_boss_manchong',
@@ -363,12 +383,12 @@
       immuneToDisplacement: true,
       fortifyRetreat: true,
       bossRole: 'manchong',
-      keywords: ['ARMOR'],
+      keywords: ['ARMOR', 'DEFLECT'],
       icon: '🔥',
       modes: ['expedition'],
       rarity: 'TOKEN',
       skillName: '毀營焚寨',
-      text: '【獨立擊退・Boss免疫・免疫位移】每 3 回合預告火攻我方陣地並於下回合引爆；擊退休整 2 回合可中斷蓄力。'
+      text: '【獨立擊退・Boss免疫・免疫位移・卸力】每 3 回合預告火攻我方陣地並於下回合引爆；擊退休整 2 回合可中斷蓄力。'
     },
     exp_boss_sunquan: {
       id: 'exp_boss_sunquan',
@@ -388,12 +408,12 @@
       immuneToDisplacement: true,
       fortifyRetreat: true,
       bossRole: 'sunquan',
-      keywords: ['ARMOR'],
+      keywords: ['ARMOR', 'DEFLECT'],
       icon: '👑',
       modes: ['expedition'],
       rarity: 'TOKEN',
       skillName: '坐斷東南',
-      text: '【獨立擊退・Boss免疫・免疫位移】依意圖循環制衡調度並統帥江東水師；≤50% 血開啟【吳王霸業・水火焚天】。'
+      text: '【獨立擊退・Boss免疫・免疫位移・卸力】依意圖循環制衡調度並統帥江東水師；≤50% 血開啟【吳王霸業・水火焚天】。'
     },
     exp_boss_guanyu: {
       id: 'exp_boss_guanyu',
@@ -411,12 +431,12 @@
       bossImmunity: true,
       directBodyLink: true,
       bossRole: 'guanyu',
-      keywords: ['ARMOR'],
+      keywords: ['ARMOR', 'DEFLECT'],
       icon: '🐉',
       modes: ['expedition'],
       rarity: 'TOKEN',
       skillName: '拖刀蓄勢',
-      text: '【本體直連・Boss免疫】回合結束移向我方最高攻格位；若我方整回合未對其造成傷害，永久攻擊 +2。'
+      text: '【本體直連・Boss免疫・卸力】回合結束移向我方最高攻格位；若我方整回合未對其造成傷害，永久攻擊 +2。'
     },
     exp_boss_caocao: {
       id: 'exp_boss_caocao',
@@ -436,12 +456,12 @@
       immuneToDisplacement: true,
       fortifyRetreat: true,
       bossRole: 'caocao',
-      keywords: ['ARMOR'],
+      keywords: ['ARMOR', 'DEFLECT'],
       icon: '👑',
       modes: ['expedition'],
       rarity: 'TOKEN',
       skillName: '奸雄借勢',
-      text: '【獨立擊退・Boss免疫・免疫位移】我方打出 SR/SSR 卡時護甲 +2（每回限 2 次），循環施放【短歌行】【龜雖壽】【觀滄海】。'
+      text: '【獨立擊退・Boss免疫・免疫位移・卸力】我方打出 SR/SSR 卡時護甲 +2（每回限 2 次），循環施放【短歌行】【龜雖壽】【觀滄海】。'
     },
 
     // ==========================================
@@ -650,11 +670,11 @@
       set: 'EXPEDITION',
       excludeFromCompendium: true,
       isEnemyMinion: true,
-      keywords: ['ARMOR'],
+      keywords: ['ARMOR', 'DEFLECT'],
       icon: '⚔️',
       modes: ['expedition'],
       rarity: 'TOKEN',
-      text: '【護甲 2】久經戰陣之魏軍重甲校尉。'
+      text: '【護甲 2・卸力】久經戰陣之魏軍重甲校尉（單次承受 >5 傷時超出部分減半）。'
     },
     exp_fodder_simayi_1: {
       id: 'exp_fodder_simayi_1',
@@ -726,11 +746,11 @@
       set: 'EXPEDITION',
       excludeFromCompendium: true,
       isEnemyMinion: true,
-      keywords: ['ARMOR'],
+      keywords: ['ARMOR', 'DEFLECT'],
       icon: '🛡️',
       modes: ['expedition'],
       rarity: 'TOKEN',
-      text: '【護甲 2】駐守潼關之重盾守軍。'
+      text: '【護甲 2・卸力】駐守潼關之重盾守軍（單次承受 >5 傷時超出部分減半）。'
     },
     exp_fodder_manchong_3: {
       id: 'exp_fodder_manchong_3',
@@ -745,11 +765,11 @@
       set: 'EXPEDITION',
       excludeFromCompendium: true,
       isEnemyMinion: true,
-      keywords: ['ARMOR'],
+      keywords: ['ARMOR', 'DEFLECT'],
       icon: '🛡️',
       modes: ['expedition'],
       rarity: 'TOKEN',
-      text: '【護甲 2】潼關城防重裝統領。'
+      text: '【護甲 2・卸力】潼關城防重裝統領（單次承受 >5 傷時超出部分減半）。'
     },
     exp_fodder_imperial_guard: {
       id: 'exp_fodder_imperial_guard',
@@ -764,11 +784,11 @@
       set: 'EXPEDITION',
       excludeFromCompendium: true,
       isEnemyMinion: true,
-      keywords: ['ARMOR'],
+      keywords: ['ARMOR', 'DEFLECT'],
       icon: '⚔️',
       modes: ['expedition'],
       rarity: 'TOKEN',
-      text: '【護甲 1】洛陽皇城禦前禁軍步兵。'
+      text: '【護甲 1・卸力】洛陽皇城禦前禁軍步兵（單次承受 >5 傷時超出部分減半）。'
     },
     exp_fodder_wu_sailor: {
       id: 'exp_fodder_wu_sailor',

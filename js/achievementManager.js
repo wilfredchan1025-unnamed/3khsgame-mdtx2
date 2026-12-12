@@ -22,6 +22,13 @@
       : `硃砂印章【${ach.reward.value}】`;
   }
 
+  function formatShortRewardHint(ach) {
+    if (!ach || !ach.reward) return '';
+    return ach.reward.type === 'title'
+      ? `獲得稱號：${ach.reward.value}`
+      : `獲得印章：${ach.reward.value}`;
+  }
+
   function ensureToastRoot() {
     if (typeof document === 'undefined') return null;
     let root = document.getElementById('achievement-toast-root');
@@ -33,6 +40,16 @@
       document.body.appendChild(root);
     }
     return root;
+  }
+
+  function playSealSfx() {
+    try {
+      if (Sanguo.Sound && typeof Sanguo.Sound.playSfx === 'function') {
+        Sanguo.Sound.playSfx('stamp_seal');
+      } else if (typeof Sanguo.playSfx === 'function') {
+        Sanguo.playSfx('stamp_seal');
+      }
+    } catch (_) {}
   }
 
   function drainToastQueue() {
@@ -49,14 +66,16 @@
     toastActive = true;
     const ach = toastQueue.shift();
 
+    playSealSfx();
+
     const el = document.createElement('div');
     el.className = 'ach-stamp-toast';
     el.innerHTML = `
       <div class="ach-stamp-seal">${ach.visibility === 'secret' ? '秘印' : '印譜'}</div>
       <div class="min-w-0 flex-1">
-        <div class="ach-stamp-kicker">${ach.visibility === 'secret' ? '武侯印譜・隱世成就解鎖' : '武侯印譜・密卷達成'}</div>
+        <div class="ach-stamp-kicker">${ach.visibility === 'secret' ? '【隱藏成就解鎖】' : '【青史留名】'}</div>
         <div class="ach-stamp-title">${escapeHtml(ach.name)}</div>
-        <div class="ach-stamp-reward">獲得：${escapeHtml(formatRewardLabel(ach))}</div>
+        <div class="ach-stamp-reward">${escapeHtml(formatShortRewardHint(ach))}</div>
       </div>
     `;
     root.appendChild(el);
@@ -67,8 +86,8 @@
         if (el.parentNode) el.parentNode.removeChild(el);
         toastActive = false;
         drainToastQueue();
-      }, 360);
-    }, 3400);
+      }, 300);
+    }, 3500);
   }
 
   function enqueueToasts(items) {

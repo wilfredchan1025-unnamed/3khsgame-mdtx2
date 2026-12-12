@@ -40,6 +40,14 @@
       price: 90,
       desc: '部署於此格的武將卡糧草消耗 -1，最低為 1（超載為 -2）。',
       overloadDesc: '部署減 2 費（超載）'
+    },
+    chevaux_de_frise: {
+      id: 'chevaux_de_frise',
+      name: '拒馬防線',
+      icon: '🪵',
+      price: 75,
+      desc: '此格為空且敵方正對面直擊我方主將時，傷害減半（無條件進位，至少 1）並反彈 2 點傷害給該敵軍（超載反彈 4 傷）。',
+      overloadDesc: '空路直傷減半並反彈 4 傷（超載）'
     }
   };
 

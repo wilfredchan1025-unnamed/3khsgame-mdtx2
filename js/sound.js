@@ -714,6 +714,35 @@
       [PENTA.A4, PENTA.G4, PENTA.F4, PENTA.D4, PENTA.A3].forEach((f, i) => {
         this.tone(f, 0.38, 'triangle', 0.095, 0.08 + i * 0.12);
       });
+    },
+
+    playStampSeal() {
+      // 硃砂落印：沉厚印泥重擊 + 木刻案幾回響 + 輕微金石餘韻
+      this.tone(115, 0.16, 'sine', 0.24, 0, 42);
+      this.tone(310, 0.07, 'triangle', 0.12, 0.006, 150);
+      this.noiseBurst(0.06, 1450, 1.4, 0.11, 0, 'bandpass');
+      this.tone(PENTA.D5, 0.26, 'sine', 0.07, 0.03);
+      this.tone(PENTA.A5, 0.3, 'triangle', 0.05, 0.07);
+    },
+
+    playSfx(sfxName, ...args) {
+      if (!sfxName) return;
+      const map = {
+        stamp_seal: 'playStampSeal',
+        deploy: 'playDeploy',
+        tactic: 'playTactic',
+        attack: 'playAttack',
+        shield: 'playShield',
+        kill: 'playKill',
+        turn: 'playTurn',
+        error: 'playError',
+        victory: 'playVictory',
+        defeat: 'playDefeat'
+      };
+      const fnName = map[sfxName] || sfxName;
+      if (typeof this[fnName] === 'function') {
+        this[fnName](...args);
+      }
     }
   };
 
@@ -730,4 +759,5 @@
 
   global.Sanguo = global.Sanguo || {};
   global.Sanguo.Sound = Sound;
+  global.Sanguo.playSfx = (sfxName, ...args) => Sound.playSfx(sfxName, ...args);
 })(window);

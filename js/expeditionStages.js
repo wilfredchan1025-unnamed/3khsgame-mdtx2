@@ -253,12 +253,118 @@
     }
   }
 
+  const EMERGENCY_GUARD_PASSIVES = new Set([
+    'expedition_xiahou_mao',
+    'expedition_jiang_wei',
+    'expedition_cao_zhen',
+    'expedition_guo_huai'
+  ]);
+
+  function getPhaseGateThreshold(G) {
+    if (!G || G.mode !== 'CAMPAIGN' || !G.campaignCache || G.bossPhase !== 1 || !G.players || !G.players[1]) return null;
+    const passId = G.campaignCache.bossPassiveId;
+    const maxHp = G.players[1].maxHp || 0;
+    if (passId === 'expedition_sima_yi') return Math.floor(maxHp * 0.50);
+    if (passId === 'overtime_caorui') return Math.floor(maxHp * 0.45);
+    if (passId === 'overtime_sunquan') return Math.floor(maxHp * 0.50);
+    if (passId === 'overtime_zhuge_mirror') return Math.floor(maxHp * 0.50);
+    return null;
+  }
+
+  function getStageCounterattackGuardId(G) {
+    const passId = G && G.campaignCache ? G.campaignCache.bossPassiveId : '';
+    switch (passId) {
+      case 'expedition_zhang_he': return 'exp_token_cavalry';
+      case 'expedition_hao_zhao': return 'exp_token_garrison';
+      case 'expedition_sima_yi': return 'exp_fodder_simayi_2';
+      case 'overtime_xinpi_caoyu': return 'exp_fodder_wei_escort';
+      case 'overtime_manchong': return 'exp_fodder_manchong_2';
+      case 'overtime_caorui': return G.bossPhase === 2 ? 'exp_token_hubao' : 'exp_fodder_imperial_guard';
+      case 'overtime_xusheng_dingfeng': return 'exp_fodder_wu_sailor';
+      case 'overtime_luxun': return 'exp_fodder_wu_fire';
+      case 'overtime_sunquan': return G.bossPhase === 2 ? 'exp_token_danyang' : 'exp_token_jinfan';
+      case 'overtime_caocao_phantom': return 'exp_token_qingzhou';
+      default: return 'exp_token_royal_guard';
+    }
+  }
+
+  function canTriggerCounterattack(G, checkTurnNo) {
+    if (!G || G.mode !== 'CAMPAIGN' || !G.campaign || !G.players || !G.players[0] || !G.players[1]) return false;
+    const p0 = G.players[0];
+    const p1 = G.players[1];
+    const stageDef = G.campaign.stageDef;
+    const eMode = p1.enemyHandMode || (stageDef && stageDef.enemyHandMode);
+    if (eMode !== 'intent_only' && eMode !== 'fodder_only') return false;
+    const nonBossEnemies = p1.board.filter(u => u && u.hp > 0 && !u.isBossUnit && !u.bossRole).length;
+    if (nonBossEnemies !== 0) return false;
+    const p0Units = p0.board.filter(u => u && u.hp > 0).length;
+    if (p0Units < 3) return false;
+    const lastTurn = typeof G._lastCounterattackEnemyTurn === 'number' ? G._lastCounterattackEnemyTurn : -99;
+    return (checkTurnNo - lastTurn) >= 2;
+  }
+
+  function applyIntimidateToHighestAlly(G, sourceLabel = '震懾') {
+    if (!G || !G.players || !G.players[0]) return -1;
+    const p0 = G.players[0];
+    const hooks = Sanguo.EngineHooks || {};
+    let bestSlot = -1;
+    let bestAtk = -1;
+    for (let s = 0; s < BOARD_SIZE; s++) {
+      const u = p0.board[s];
+      if (!u || u.hp <= 0) continue;
+      const a = typeof Sanguo.getUnitAtk === 'function' ? Sanguo.getUnitAtk(u, G) : u.atk;
+      if (a > bestAtk) {
+        bestAtk = a;
+        bestSlot = s;
+      }
+    }
+    if (bestSlot !== -1 && hooks.applyEffect) {
+      hooks.applyEffect(G, 0, bestSlot, { type: 'half_atk', val: 1, halfTurns: 2, label: '震懾(攻減半)' });
+      if (hooks.pushVfx) hooks.pushVfx(G, `unit-0-${bestSlot}`, '💢震懾 攻減半', 'text-rose-400');
+      if (hooks.addLog) hooks.addLog(G, `💢【${sourceLabel}】鎖定我方最高攻武將【${p0.board[bestSlot].name}】，使其下回合攻擊力暫時減半！`);
+    }
+    return bestSlot;
+  }
+
+  function checkEmergencyGuardValve(G) {
+    if (!G || G.mode !== 'CAMPAIGN' || !G.campaignCache || !G.players || !G.players[1]) return false;
+    if (G._emergencyGuardTriggered) return false;
+    const passId = G.campaignCache.bossPassiveId;
+    if (!EMERGENCY_GUARD_PASSIVES.has(passId)) return false;
+    const p1 = G.players[1];
+    if (!(p1.hp > 0 && p1.hp < (p1.maxHp || 0) * 0.5)) return false;
+    const aliveEnemyCount = p1.board.filter(u => u && u.hp > 0).length;
+    if (aliveEnemyCount > 1) return false;
+
+    const emptySlots = [0, 1, 2, 3, 4].filter(s => !p1.board[s]);
+    if (emptySlots.length === 0) return false;
+
+    G._emergencyGuardTriggered = true;
+    const hooks = Sanguo.EngineHooks || {};
+    const summoned = [];
+    for (let k = 0; k < 2 && emptySlots.length > 0; k++) {
+      const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
+      const pickSlot = emptySlots.splice(Math.floor(rand * emptySlots.length), 1)[0];
+      const guard = spawnEnemyToken(G, pickSlot, 'exp_token_royal_guard');
+      if (guard) {
+        if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${pickSlot}`, '🛡️急調親衛', 'text-amber-300');
+        summoned.push(SLOT_NAMES[pickSlot]);
+      }
+    }
+    if (summoned.length > 0 && hooks.addLog) {
+      hooks.addLog(G, `🛡️【逆風閥門・急調親衛】敵主將國力跌破 50%，緊急於 ${summoned.join('、')} 各召喚 1 名【親衛盾兵】(2/4 甲 2)！`);
+    }
+    return summoned.length > 0;
+  }
+
   function checkBossPhaseTransition(G) {
     if (!G || !G.campaignCache || !G.players || !G.players[1]) return;
     const p0 = G.players[0];
     const p1 = G.players[1];
     const hooks = Sanguo.EngineHooks || {};
     const passId = G.campaignCache.bossPassiveId;
+
+    checkEmergencyGuardValve(G);
 
     if (passId === 'expedition_sima_yi' && G.bossPhase === 1 && p1.hp > 0 && p1.hp <= Math.floor(p1.maxHp * 0.5)) {
       G.bossPhase = 2;
@@ -457,6 +563,8 @@
         break;
       case 'expedition_sima_yi': {
         const simayiAlive = p1.board.some(u => u && u.bossRole === 'simayi' && u.hp > 0);
+        const willIntimidate = simayiAlive && (nextEnemyTurn % 3 === 0);
+        const intimSuffix = willIntimidate ? '・＋震懾最高攻（下回攻減半）' : '';
         if (G.bossPhase === 1) {
           bossAction = {
             id: 'simayi_p1',
@@ -464,10 +572,10 @@
             icon: !simayiAlive ? '🏯' : '✉️',
             summary: !simayiAlive
               ? `休整中暫停密信・第4張+1費仍生效`
-              : '在場每大回合末塞《內奸密信》入手牌・第4張+1費',
+              : `在場每大回合末塞《內奸密信》入手牌・第4張+1費${intimSuffix}`,
             detail: !simayiAlive
               ? '司馬懿休整中（2 回合後 50% 血歸位），暫停塞入《內奸密信》；敵主將 ≤50% 血將立刻觸發二階段！'
-              : '司馬懿坐鎮 3 號位（獨立擊退・免疫位移）；在場每大回合末將《內奸密信》直接塞入玩家手牌（不影響抽牌），第 4 張牌起費用 +1。',
+              : `司馬懿坐鎮 3 號位（獨立擊退・免疫位移・卸力）；在場每大回合末將《內奸密信》直接塞入玩家手牌（不影響抽牌），第 4 張牌起費用 +1。${willIntimidate ? '本回合將附帶【震懾】使玩家最高攻友軍下回合攻擊力減半！' : ''}`,
             targetSlots: [2],
             dangerLevel: 'warn'
           };
@@ -476,8 +584,8 @@
             id: 'simayi_p2',
             title: '鷹視狼顧（二階段）',
             icon: '🐺',
-            summary: simayiAlive ? '在場每大回合末塞《內奸密信》入手牌' : '司馬懿重傷休整中（暫停密信）',
-            detail: '二階段清除負面與封鎖我方空格，司馬懿在場期間每大回合末將《內奸密信》直接塞入玩家手牌。',
+            summary: (simayiAlive ? '在場每大回合末塞《內奸密信》入手牌' : '司馬懿重傷休整中（暫停密信）') + intimSuffix,
+            detail: `二階段清除負面與封鎖我方空格，司馬懿在場期間每大回合末將《內奸密信》直接塞入玩家手牌。${willIntimidate ? '本回合將附帶【震懾】使玩家最高攻友軍下回合攻擊力減半！' : ''}`,
             targetSlots: [2],
             dangerLevel: 'lethal'
           };
@@ -489,6 +597,18 @@
           bossAction = Sanguo.OvertimeRegistry.computeOvertimeIntent(G, nextEnemyTurn);
         }
         break;
+    }
+
+    if (canTriggerCounterattack(G, nextEnemyTurn)) {
+      bossAction = {
+        id: 'dynamic_counterattack',
+        title: '🚨 應急變招・全軍反撲',
+        icon: '🚨',
+        summary: '空場且我軍 ≥3：補召 2 名 +2甲守軍・全場 2 傷・震懾最高攻',
+        detail: '敵方空場（不含坐陣本體）且我方存活友軍 ≥ 3 名，敵將下回合初將暫停原定意圖並強制發動【全軍反撲】：補召 2 名額外 +2 護甲守軍、對我方全體造成 2 點阻擊傷（護甲可擋），並【震懾】我方最高攻友軍（冷卻 2 回合）。',
+        targetSlots: [0, 1, 2, 3, 4].filter(s => Boolean(p0.board[s])),
+        dangerLevel: 'lethal'
+      };
     }
 
     const unitIntents = Array.from({ length: BOARD_SIZE }, (_, s) => {
@@ -762,6 +882,47 @@
         if (hooks.addLog) hooks.addLog(G, `🎯【渭水截擊・郭淮】第 ${roundNum} 大回合鎖定我方 ${picked.map(s => SLOT_NAMES[s]).join('、')} 掛上【箭雨預警】！`);
       }
 
+      if (pIdx === 1) {
+        if (passId === 'expedition_cao_zhen' || passId === 'expedition_guo_huai') {
+          const enemyCnt = p1.board.filter(u => u && u.hp > 0).length;
+          const playerCnt = p0.board.filter(u => u && u.hp > 0).length;
+          if (playerCnt - enemyCnt >= 2) {
+            p1.tempFood = (p1.tempFood || 0) + 2;
+            p1._extraPlaysThisTurn = (p1._extraPlaysThisTurn || 0) + 1;
+            if (hooks.pushVfx) hooks.pushVfx(G, 'hero-1', '📯兵少補償 +2糧+1出牌', 'text-amber-300');
+            if (hooks.addLog) hooks.addLog(G, `📯【兵少補償】敵軍人數少於我軍 2 名以上（${enemyCnt} vs ${playerCnt}），本回合額外獲 +2 糧草與 +1 出牌上限！`);
+          }
+        }
+        if (canTriggerCounterattack(G, p1.turnsTaken)) {
+          G._lastCounterattackEnemyTurn = p1.turnsTaken;
+          G._counterattackOverrideEnemyTurn = p1.turnsTaken;
+          const guardId = getStageCounterattackGuardId(G);
+          const emptySlots = [0, 1, 2, 3, 4].filter(s => !p1.board[s]);
+          const summonedNames = [];
+          for (let k = 0; k < 2 && emptySlots.length > 0; k++) {
+            const rand = typeof Sanguo.nextRand === 'function' ? Sanguo.nextRand(G) : 0;
+            const sIdx = emptySlots.splice(Math.floor(rand * emptySlots.length), 1)[0];
+            const guard = spawnEnemyToken(G, sIdx, guardId);
+            if (guard) {
+              guard.baseArmor = (guard.baseArmor || 0) + 2;
+              guard.armor = (guard.armor || 0) + 2;
+              if (!guard.keywords.includes('ARMOR')) guard.keywords.push('ARMOR');
+              if (hooks.pushVfx) hooks.pushVfx(G, `unit-1-${sIdx}`, '🛡️反撲+2甲', 'text-amber-300');
+              summonedNames.push(`${SLOT_NAMES[sIdx]}【${guard.name}】`);
+            }
+          }
+          for (let s = 0; s < BOARD_SIZE; s++) {
+            if (p0.board[s] && hooks.dealDamageToUnit) {
+              hooks.dealDamageToUnit(G, 0, s, 2, '【全軍反撲·阻擊】', { allowArmorBlock: true, isNormalAttack: false, sourceOwner: 1 });
+            }
+          }
+          if (hooks.cleanupDeadUnits) hooks.cleanupDeadUnits(G);
+          applyIntimidateToHighestAlly(G, '全軍反撲');
+          if (hooks.pushVfx) hooks.pushVfx(G, 'hero-1', '🚨全軍反撲！', 'text-rose-400');
+          if (hooks.addLog) hooks.addLog(G, `🚨【應急變招・全軍反撲】暫停原定意圖，補召 ${summonedNames.join('、') || '守軍'}（+2 甲），對我方全體造成 2 點阻擊傷害並震懾最高攻友軍！`);
+        }
+      }
+
       if (Sanguo.OvertimeRegistry && typeof Sanguo.OvertimeRegistry.runOvertimeHook === 'function') {
         Sanguo.OvertimeRegistry.runOvertimeHook(G, 'onTurnStart', ctx);
       }
@@ -804,6 +965,7 @@
           if (hooks.addLog) hooks.addLog(G, `🚧【街亭急襲・張郃】第 ${roundNum} 回合末 1 與 5 號位皆空，洗入 1 張《糧道被截》至牌庫！`);
         }
       } else if (pIdx === 1) {
+        const counterattackOverridden = (G._counterattackOverrideEnemyTurn === p1.turnsTaken);
         // 第 2 關姜維：敵方回合結束跳向正對玩家最高攻武將的空格並護甲 +1
         if (passId === 'expedition_jiang_wei') {
           let bestP0Slot = -1, bestP0Atk = -1;
@@ -829,7 +991,7 @@
           }
         }
         // 第 3 關張郃意圖循環：R1 隨機於 1 或 5 號位召喚《街亭輕騎》 -> R2 兩翼合圍 -> R3 急行變陣
-        if (passId === 'expedition_zhang_he') {
+        if (passId === 'expedition_zhang_he' && !counterattackOverridden) {
           const mod = p1.turnsTaken % 3;
           if (mod === 1) {
             const emptyFlanks = [0, 4].filter(s => !p1.board[s]);
@@ -881,7 +1043,7 @@
           hooks.healUnit(G, 1, 2, 2, '【帥帳】');
         }
         // 第 5 關郝昭 3 大回合循環（郝昭在場時執行）：R1 補滿中路+2甲（1大回合） -> R2 塞《營中疫病》入手牌 -> R3 休息
-        if (passId === 'expedition_hao_zhao') {
+        if (passId === 'expedition_hao_zhao' && !counterattackOverridden) {
           const haozhaoAlive = p1.board.some(u => u && u.bossRole === 'haozhao' && u.hp > 0);
           if (haozhaoAlive) {
             const mod = p1.turnsTaken % 3;
@@ -911,8 +1073,8 @@
             }
           }
         }
-        // 第 7 關司馬懿：一階段與二階段皆在司馬懿在場時每大回合末直接塞入《內奸密信》至玩家手牌（不影響抽牌）
-        if (passId === 'expedition_sima_yi') {
+        // 第 7 關司馬懿：一階段與二階段皆在司馬懿在場時每大回合末直接塞入《內奸密信》至玩家手牌（不影響抽牌），並每 3 回合附帶【震懾】
+        if (passId === 'expedition_sima_yi' && !counterattackOverridden) {
           const simayi = p1.board.find(u => u && u.bossRole === 'simayi' && u.hp > 0);
           if (simayi && typeof Sanguo.createCardInstance === 'function' && hooks.addCardToHand) {
             const spy = Sanguo.createCardInstance('exp_curse_spy');
@@ -920,6 +1082,9 @@
               hooks.addCardToHand(G, 0, spy);
               if (hooks.addLog) hooks.addLog(G, `✉️【司馬懿】將 1 張《內奸密信》塞入玩家手牌！`);
             }
+          }
+          if (simayi && p1.turnsTaken % 3 === 0) {
+            applyIntimidateToHighestAlly(G, '司馬懿·震懾');
           }
         }
       }
@@ -939,6 +1104,10 @@
     modifyCombatDamage,
     runStageHook,
     checkBossPhaseTransition,
+    checkEmergencyGuardValve,
+    getPhaseGateThreshold,
+    applyIntimidateToHighestAlly,
+    canTriggerCounterattack,
     insertCurseCard,
     spawnEnemyToken
   };

@@ -324,10 +324,11 @@
     if (eMode === 'intent_only') return 0;
     if (eMode === 'fodder_only') return 1;
     const sd = G.campaign.stageDef;
+    const extra = (p1 && p1._extraPlaysThisTurn) ? p1._extraPlaysThisTurn : 0;
     if (typeof sd.enemyMaxPlaysLateTurn === 'number' && p1 && p1.turnsTaken >= sd.enemyMaxPlaysLateTurn && typeof sd.enemyMaxPlaysLate === 'number') {
-      return sd.enemyMaxPlaysLate;
+      return sd.enemyMaxPlaysLate + extra;
     }
-    if (typeof sd.enemyMaxPlaysPerTurn === 'number') return sd.enemyMaxPlaysPerTurn;
+    if (typeof sd.enemyMaxPlaysPerTurn === 'number') return sd.enemyMaxPlaysPerTurn + extra;
     return Infinity;
   }
 
@@ -396,7 +397,11 @@
         }
       }
     }
-    return Math.max(0, total);
+    const clamped = Math.max(0, total);
+    if (unit.effects && unit.effects.some(e => e.type === 'half_atk') && clamped > 0) {
+      return Math.max(1, Math.floor(clamped / 2));
+    }
+    return clamped;
   }
 
   function getUnitMaxAttacks(unit) {
@@ -1051,6 +1056,7 @@
       eff.type === 'chained' ||
       eff.type === 'no_active' ||
       eff.type === 'no_guard' ||
+      eff.type === 'half_atk' ||
       (eff.type === 'atk_buff' && eff.val < 0);
     if (hasEnemyScepterAura(G, ownerIdx) && isNegativeEffect) {
       addLog(G, `👑【天子節杖】在場，【${u.name}】免疫負面狀態【${eff.label || eff.type}】！`);
@@ -1081,6 +1087,14 @@
     if (normalized.type === 'poison') {
       if (u.effects.some(e => e.type === 'poison')) {
         return false; // 中毒不能疊加
+      }
+    }
+    if (normalized.type === 'half_atk') {
+      const existingHalf = u.effects.find(e => e.type === 'half_atk');
+      if (existingHalf) {
+        existingHalf.halfTurns = Math.max(existingHalf.halfTurns || 0, normalized.halfTurns);
+        existingHalf.turns = Math.max(1, Math.ceil(existingHalf.halfTurns / 2));
+        return true;
       }
     }
     u.effects.push(normalized);
@@ -1298,9 +1312,12 @@
     G.turnNumber += 1;
     G.actedThisTurn = false;
     G.pendingPrompt = null;
+    G._bossPhaseGateImmuneThisTurn = false;
+    G._phaseGateTriggeredNow = false;
     const p = G.players[pIdx];
     p.turnsTaken += 1;
     p.cardsPlayedThisTurn = 0;
+    p._extraPlaysThisTurn = 0;
     p.foodSpentThisTurn = 0;
     p.killsThisTurn = 0;
     p.handCostDiscountThisTurn = 0;
@@ -1651,9 +1668,9 @@
       return { actualHpLoss: 0, killed: false, totalDmg: 0, shieldBroken: false };
     }
 
-    // v3.2: 只有普通攻擊傷害才能以護甲抵銷（謀略／技能／灼燒皆無視護甲）
+    // v3.2: 只有普通攻擊傷害才能以護甲抵銷（謀略／技能／灼燒皆無視護甲，unless allowArmorBlock）
     const isNormalAttack = Boolean(opts.isNormalAttack);
-    const ignoreArmor = Boolean(opts.ignoreArmor) || !isNormalAttack;
+    const ignoreArmor = Boolean(opts.ignoreArmor) || (!isNormalAttack && !opts.allowArmorBlock);
     const isChainedBefore = unit.effects.some(e => e.type === 'chained');
     let totalDmg = baseDmg;
     // 武侯鏡像 R2【空城疑兵】：陣地格武將本回合首次受傷減半
@@ -1709,6 +1726,12 @@
         attackerSlot: opts.attackerSlot
       });
     }
+    if (!isUnitSilenced(unit) && Array.isArray(unit.keywords) && unit.keywords.includes('DEFLECT') && totalDmg > 5 && !opts.isDot && !opts.selfDamage) {
+      const beforeDeflect = totalDmg;
+      totalDmg = 5 + Math.floor((totalDmg - 5) / 2);
+      pushVfx(G, `unit-${targetOwner}-${targetSlot}`, `🌀卸力 ${beforeDeflect}→${totalDmg}`, 'text-sky-300');
+      addLog(G, `🌀【卸力】【${unit.name}】卸去重擊，傷害由 ${beforeDeflect} 降為 ${totalDmg}！`);
+    }
     const isFlooded = Boolean(G.players[targetOwner].floodedSlots && G.players[targetOwner].floodedSlots[targetSlot] > 0);
     if (isFlooded) unit.armor = 0;
     const armorBefore = unit.armor;
@@ -1722,6 +1745,9 @@
     }
     if (targetOwner === 1 && unit.directBodyLink) {
       G.players[1].hp = Math.max(0, unit.hp);
+      if (G.mode === 'CAMPAIGN' && unit.hp > 0 && global.Sanguo && global.Sanguo.ExpeditionStages) {
+        global.Sanguo.ExpeditionStages.checkBossPhaseTransition(G);
+      }
     }
     if (unit.id === 'exp_enemy_decoy' && unit.hp <= 0) {
       unit.disguised = null;
@@ -1831,6 +1857,11 @@
   function dealDamageToHero(G, targetOwner, dmg, sourceLabel = '', opts = {}) {
     if (dmg <= 0) return;
     const p = G.players[targetOwner];
+    if (targetOwner === 1 && G.mode === 'CAMPAIGN' && G._bossPhaseGateImmuneThisTurn) {
+      pushVfx(G, 'hero-1', '🛡️轉階段鎖血', 'text-amber-300');
+      addLog(G, `🔒【鎖血護體】${p.name} 本回合已強制轉階段，免疫後續國力傷害！`);
+      return;
+    }
     if (targetOwner === 1 && G.directBodyLink) {
       const direct = findDirectBodyBoss(G);
       if (direct) {
@@ -1864,6 +1895,16 @@
     if (remaining <= 0) {
       addLog(G, `${sourceLabel}被 ${p.name} 的主將護甲完全格擋（剩餘護甲 ${p.heroArmor}）。`);
       return;
+    }
+    if (targetOwner === 1 && G.mode === 'CAMPAIGN' && global.Sanguo && global.Sanguo.ExpeditionStages && typeof global.Sanguo.ExpeditionStages.getPhaseGateThreshold === 'function') {
+      const gateHp = global.Sanguo.ExpeditionStages.getPhaseGateThreshold(G);
+      if (typeof gateHp === 'number' && gateHp > 0 && p.hp > gateHp && (p.hp - remaining) <= gateHp) {
+        remaining = p.hp - gateHp;
+        G._bossPhaseGateImmuneThisTurn = true;
+        G._phaseGateTriggeredNow = true;
+        pushVfx(G, 'hero-1', '🔒鎖血轉階段！', 'text-amber-300');
+        addLog(G, `🔒【強制鎖血】${p.name} 國力鎖定於 ${gateHp}，溢出傷害歸零並立刻觸發二階段轉身！`);
+      }
     }
     p.hp -= remaining;
     pushVfx(G, `hero-${targetOwner}`, `-${remaining} 國力`, 'text-red-400');
@@ -5248,10 +5289,10 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
         }
         const au = p.board[targetSlot];
         if (au) {
-          buffUnitStats(G, pIdx, targetSlot, 4, 2, '【青龍破軍偃月】');
+          buffUnitStats(G, pIdx, targetSlot, 3, 2, '【青龍破軍偃月】');
           au.qinglongEquipped = true;
-          pushVfx(G, `unit-${pIdx}-${targetSlot}`, '🌙青龍偃月 +4/+2', 'text-emerald-300');
-          addLog(G, `🌙【青龍破軍偃月】裝備於【${au.name}】，獲得 +4/+2、相鄰濺射與破陣直擊！`);
+          pushVfx(G, `unit-${pIdx}-${targetSlot}`, '🌙青龍偃月 +3/+2', 'text-emerald-300');
+          addLog(G, `🌙【青龍破軍偃月】裝備於【${au.name}】，獲得 +3/+2、50% 相鄰濺射與破陣直擊！`);
         }
         break;
       }
@@ -5361,6 +5402,16 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
           attackerSlot
         });
       }
+      let chevauxReflectDmg = 0;
+      if (G.mode === 'CAMPAIGN' && !enemy.board[attackerSlot] && isSlotBuffActive(enemy, attackerSlot) && enemy.slotBuffs[attackerSlot].type === 'chevaux_de_frise') {
+        const sb = enemy.slotBuffs[attackerSlot];
+        if (dmg > 0) {
+          const beforeChevaux = dmg;
+          dmg = Math.max(1, Math.ceil(dmg / 2));
+          pushVfx(G, `hero-${enemyIdx}`, `🪵拒馬減半 ${beforeChevaux}→${dmg}`, 'text-sky-300');
+        }
+        chevauxReflectDmg = sb.overloaded ? 4 : 2;
+      }
       const hadHeroPierce = !isUnitSilenced(attacker) && (attacker.keywords.includes('PIERCE') || attacker.effects.some(e => e.type === 'pierce_buff' || e.type === 'next_attack_pierce'));
       dealDamageToHero(G, enemyIdx, dmg, `【${attacker.name}】直擊`, {
         isNormalAttack: true,
@@ -5370,6 +5421,12 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
         attackerOwner: pIdx,
         attackerSlot
       });
+      G._phaseGateTriggeredNow = false;
+      if (chevauxReflectDmg > 0 && attacker.hp > 0) {
+        pushVfx(G, `unit-${pIdx}-${attackerSlot}`, `🪵拒馬反彈-${chevauxReflectDmg}`, 'text-rose-400');
+        addLog(G, `🪵【拒馬防線】空路直擊傷減半為 ${dmg}，並反彈 ${chevauxReflectDmg} 點傷害給【${attacker.name}】！`);
+        dealDamageToUnit(G, pIdx, attackerSlot, chevauxReflectDmg, '【拒馬防線·反彈】', { isNormalAttack: false, sourceOwner: enemyIdx });
+      }
       if (ziwuSelfDmg && attacker.hp > 0) {
         dealDamageToUnit(G, pIdx, attackerSlot, 1, '【魏延·子午反噬】', { selfDamage: true });
       }
@@ -5380,7 +5437,7 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
         applyEffect(G, pIdx, attackerSlot, { type: 'armor_buff', val: 1, halfTurns: 2, label: '龍膽+1甲' });
         pushVfx(G, `unit-${pIdx}-${attackerSlot}`, '🛡️+1甲(龍膽)', 'text-sky-300');
       }
-      if (ziwuSelfDmg) cleanupDeadUnits(G);
+      if (ziwuSelfDmg || chevauxReflectDmg > 0) cleanupDeadUnits(G);
       // v3.3 關平【龍吟】：相鄰友軍發動普通攻擊後
       for (const adj of [attackerSlot - 1, attackerSlot + 1]) {
         const gp = adj >= 0 && adj < BOARD_SIZE ? p.board[adj] : null;
@@ -5549,20 +5606,28 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
         addLog(G, `🔥 軍印【無雙戰意印】【${attacker.name}】斬將獲得永久 +1/+1 並回復 1 血！`);
       }
 
-      // v3.8 馬超【神威】：擊殺敵將時溢出傷害貫穿敵方國力（上限 3）
+      let phaseGateInterrupted = false;
+      // v3.8 馬超【神威】：擊殺敵將時溢出傷害貫穿敵方國力（上限 2）
       if (attacker.id === 'shu_machao' && !isUnitSilenced(attacker) && atkRes.killed) {
         const overflow = Math.min(2, Math.max(0, atkRes.totalDmg - defHpBeforeMaChao));
         if (overflow > 0) {
           pushSkillAnim(G, pIdx, attacker, '神威', `溢出傷害貫穿敵方國力 ${overflow} 點！`, 'slash');
           dealDamageToHero(G, enemyIdx, overflow, '【馬超·神威】');
+          if (G._phaseGateTriggeredNow) {
+            G._phaseGateTriggeredNow = false;
+            phaseGateInterrupted = true;
+          }
         }
       }
 
-      // 《青龍破軍偃月》裝備：對目標左右相鄰格位造成等量濺射傷害；擊殺正對面敵軍溢出傷直擊敵主將
-      if (attacker.qinglongEquipped) {
-        for (const adj of [targetSlot - 1, targetSlot + 1]) {
-          if (adj >= 0 && adj < BOARD_SIZE && enemy.board[adj]) {
-            dealDamageToUnit(G, enemyIdx, adj, atkDmg, '【青龍破軍偃月·濺射】', { isNormalAttack: false, sourceOwner: pIdx, sourceUnit: attacker });
+      // 《青龍破軍偃月》裝備：對目標左右相鄰格位造成 50% 攻擊力（無條件進位）濺射傷害；擊殺正對面敵軍溢出傷直擊敵主將
+      if (!phaseGateInterrupted && attacker.qinglongEquipped) {
+        const splashDmg = Math.ceil(atkDmg * 0.5);
+        if (splashDmg > 0) {
+          for (const adj of [targetSlot - 1, targetSlot + 1]) {
+            if (adj >= 0 && adj < BOARD_SIZE && enemy.board[adj]) {
+              dealDamageToUnit(G, enemyIdx, adj, splashDmg, '【青龍破軍偃月·濺射】', { isNormalAttack: false, sourceOwner: pIdx, sourceUnit: attacker });
+            }
           }
         }
         if (targetSlot === attackerSlot && atkRes.killed) {
@@ -5570,6 +5635,10 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
           if (overflow > 0) {
             pushVfx(G, `hero-${enemyIdx}`, `🌙溢出直擊 -${overflow}`, 'text-rose-400');
             dealDamageToHero(G, enemyIdx, overflow, '【青龍破軍偃月】');
+            if (G._phaseGateTriggeredNow) {
+              G._phaseGateTriggeredNow = false;
+              phaseGateInterrupted = true;
+            }
           }
         }
       }
@@ -5601,13 +5670,14 @@ if (prompt.context.type === 'ZHAOYUN_QIJIN') {
       }
 
       // v3.3 紀靈【雙刃】：主動攻擊敵將時，對相鄰敵將造 1 傷；主目標陣亡對敵國力造 1 傷
-      if (attacker.id === 'qun_jiling' && !isUnitSilenced(attacker)) {
+      if (!phaseGateInterrupted && attacker.id === 'qun_jiling' && !isUnitSilenced(attacker)) {
         for (const adj of [targetSlot - 1, targetSlot + 1]) {
           if (adj >= 0 && adj < BOARD_SIZE && enemy.board[adj]) {
             dealDamageToUnit(G, enemyIdx, adj, 1, '【紀靈·雙刃】');
           }
         }
         if (atkRes.killed) dealDamageToHero(G, enemyIdx, 1, '【紀靈·雙刃】');
+        G._phaseGateTriggeredNow = false;
       }
 
       // v3.3 關平【龍吟】
